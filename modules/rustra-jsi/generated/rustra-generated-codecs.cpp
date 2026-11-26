@@ -1254,7 +1254,7 @@ static void encode_body_bookmarkOpen(jsi::Runtime& rt, const jsi::Object& argsOb
   const auto& _prop_2 = _properties[2];
   { auto _v = argsObj.getProperty(rt, _prop_0).getString(rt).utf8(rt); w.push_string(_v); }
   { auto _v = argsObj.getProperty(rt, _prop_1).getString(rt).utf8(rt); w.push_string(_v); }
-  { auto _v = argsObj.getProperty(rt, _prop_2).getBool(); w.push_bool(_v); }
+  { auto _v = argsObj.getProperty(rt, _prop_2); w.push_bool(_v.isBool() ? _v.getBool() : false); }
 }
 static void encode_bookmarkOpen(jsi::Runtime& rt, const jsi::Value& args, rc::Writer& w) {
   w.push_u8(33); w.push_u8(0); // cmd_id = 33 LE
@@ -2872,8 +2872,8 @@ static void encode_body_tabCreate(jsi::Runtime& rt, const jsi::Object& argsObj, 
   const auto& _prop_3 = _properties[3];
   { auto _v = argsObj.getProperty(rt, _prop_0).getString(rt).utf8(rt); w.push_string(_v); }
   { auto _v = argsObj.getProperty(rt, _prop_1).getString(rt).utf8(rt); w.push_string(_v); }
-  { auto _v = argsObj.getProperty(rt, _prop_2).getBool(); w.push_bool(_v); }
-  { auto _v = argsObj.getProperty(rt, _prop_3).getBool(); w.push_bool(_v); }
+  { auto _v = argsObj.getProperty(rt, _prop_2); w.push_bool(_v.isBool() ? _v.getBool() : false); }
+  { auto _v = argsObj.getProperty(rt, _prop_3); w.push_bool(_v.isBool() ? _v.getBool() : false); }
 }
 static void encode_tabCreate(jsi::Runtime& rt, const jsi::Value& args, rc::Writer& w) {
   w.push_u8(7); w.push_u8(0); // cmd_id = 7 LE
