@@ -3,7 +3,9 @@ set -eu
 cd "$(dirname "$0")/.."
 # This Git-ignored dependency layout matches Cargo, Bun and generated native paths.
 RUSTRA_SOURCE=.deps/rustra-main
-RUSTRA_REV=d5d3ba87cf5b04ec9de00be61141d153113c3c92
+# 3fe5b9a6 is d5d3ba87 plus the optional-bool codec fix, published on the yeoyu/pin
+# branch; upstream main moved on to the unikit-bridge package layout.
+RUSTRA_REV=3fe5b9a6a2d93dca9157143150608994a56fe0f0
 if [ ! -d "$RUSTRA_SOURCE/.git" ]; then
  mkdir -p .deps
  git clone https://github.com/loopy-lim/rustra.git "$RUSTRA_SOURCE"
