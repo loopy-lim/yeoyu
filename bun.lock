@@ -10,7 +10,7 @@
         "@noble/hashes": "2.4.0",
         "@unikit-bridge/generated-react-native": "workspace:*",
         "@unikit-bridge/rustra": "file:.deps/unikit-bridge/packages/rustra",
-        "@unikit-bridge/ui": "0.4.1",
+        "@unikit-bridge/ui": "0.5.0",
         "class-variance-authority": "0.7.1",
         "clsx": "2.1.1",
         "lucide-react": "1.75.0",
@@ -465,7 +465,7 @@
 
     "@unikit-bridge/rustra": ["@unikit-bridge/rustra@file:.deps/unikit-bridge/packages/rustra", { "dependencies": { "picomatch": "^4.0.7", "smol-toml": "^1.9.0" }, "devDependencies": { "@types/bun": "^1.4.0", "@types/node": "^26.3.0", "@types/picomatch": "^4.0.3", "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0", "@types/react-test-renderer": "^19.0.0", "react": "19.3.0", "react-dom": "19.3.0", "react-test-renderer": "19.3.0", "typescript": "^5.9.0" }, "peerDependencies": { "react": ">=18.0.0", "react-native": ">=0.76" }, "optionalPeers": ["react", "react-native"], "bin": { "unikit": "./dist/cli/index.js" } }],
 
-    "@unikit-bridge/ui": ["@unikit-bridge/ui@0.4.1", "", { "peerDependencies": { "@tiptap/extensions": "^3.0.0", "@tiptap/markdown": "^3.0.0", "@tiptap/pm": "^3.0.0", "@tiptap/react": "^3.0.0", "@tiptap/starter-kit": "^3.0.0", "class-variance-authority": "^0.7.0", "clsx": "^2.1.0", "lucide-react": "^1.71.0", "lucide-react-native": "^1.71.0", "react": "^18.0.0 || ^19.0.0", "react-dom": "^18.0.0 || ^19.0.0", "react-hook-form": "^7.0.0", "react-native": ">=0.81.0", "react-native-svg": ">=15.0.0", "react-native-webview": "^14.0.0", "tailwind-merge": "^3.0.0", "uniwind": ">=1.13.0" }, "optionalPeers": ["@tiptap/extensions", "@tiptap/markdown", "@tiptap/pm", "@tiptap/react", "@tiptap/starter-kit", "lucide-react", "lucide-react-native", "react-dom", "react-hook-form", "react-native", "react-native-svg", "react-native-webview", "uniwind"] }, "sha512-FiDewQPX3Xxk4KaStRaGi3Atvi9y0/Wk0kV5kqrwT0SjXiKv3e579bkhtZbtAf/csvweyakDu03mGlPZPK9+2Q=="],
+    "@unikit-bridge/ui": ["@unikit-bridge/ui@0.5.0", "", { "peerDependencies": { "@tiptap/extensions": "^3.0.0", "@tiptap/markdown": "^3.0.0", "@tiptap/pm": "^3.0.0", "@tiptap/react": "^3.0.0", "@tiptap/starter-kit": "^3.0.0", "@ui-sdk/core": "0.1.0-beta.6", "class-variance-authority": "^0.7.0", "clsx": "^2.1.0", "lucide-react": "^1.71.0", "lucide-react-native": "^1.71.0", "react": "^18.0.0 || ^19.0.0", "react-dom": "^18.0.0 || ^19.0.0", "react-hook-form": "^7.0.0", "react-native": ">=0.81.0", "react-native-svg": ">=15.0.0", "react-native-webview": "^14.0.0", "tailwind-merge": "^3.0.0", "uniwind": ">=1.13.0" }, "optionalPeers": ["@tiptap/extensions", "@tiptap/markdown", "@tiptap/pm", "@tiptap/react", "@tiptap/starter-kit", "@ui-sdk/core", "lucide-react", "lucide-react-native", "react-dom", "react-hook-form", "react-native", "react-native-svg", "react-native-webview", "uniwind"] }, "sha512-xjCaS/ONUj6pFGp8Fh5Q21akM7Qm4RsRtVuzEChGdYRjP/yFkoVJGHbWOtz2pG7TyD8nXU61XGoTqFkhvNm3kQ=="],
 
     "@vscode/sudo-prompt": ["@vscode/sudo-prompt@9.3.2", "", {}, "sha512-gcXoCN00METUNFeQOFJ+C9xUI0DKB+0EGMVg7wbVYRHBw2Eq3fKisDZOkRdOz3kqXRKOENMfShPOmypw1/8nOw=="],
 

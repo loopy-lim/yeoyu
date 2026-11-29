@@ -17,7 +17,7 @@
     "@noble/hashes": "2.4.0",
     "@unikit-bridge/generated-react-native": "workspace:*",
     "@unikit-bridge/rustra": "file:.deps/unikit-bridge/packages/rustra",
-    "@unikit-bridge/ui": "0.4.1",
+    "@unikit-bridge/ui": "0.5.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "lucide-react": "1.75.0",
