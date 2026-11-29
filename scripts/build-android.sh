@@ -3,6 +3,9 @@ set -eu
 cd "$(dirname "$0")/.."
 export JAVA_HOME="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+# AGP signs debug builds with $XDG_CONFIG_HOME/.android/debug.keystore when that
+# variable is set. Pin ~/.android so every local build signs with the released key.
+export ANDROID_USER_HOME="${ANDROID_USER_HOME:-$HOME/.android}"
 export ANDROID_ABIS="${ANDROID_ABIS:-aarch64-linux-android}"
 export GRADLE_USER_HOME="${GRADLE_USER_HOME:-$HOME/.gradle}"
 export CCACHE_DIR="${CCACHE_DIR:-$PWD/.cache/ccache}"
