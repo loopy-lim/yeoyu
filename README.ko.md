@@ -66,7 +66,7 @@ cargo install cargo-ndk --version 4.1.2 --locked
 bun start
 ```
 
-`bootstrap.sh`는 고정된 [Rustra](https://github.com/loopy-lim/rustra) 소스를 무시 경로 `.deps/`에 받고, 의존성을 설치한 뒤 generated binding을 검증합니다. 기본 ABI는 `arm64-v8a`입니다.
+`bootstrap.sh`는 고정된 [Unikit](https://github.com/loopy-lim/unikit-bridge) 소스를 무시 경로 `.deps/`에 받고, 의존성을 설치한 뒤 generated binding을 검증합니다. 기본 ABI는 `arm64-v8a`입니다.
 
 기기 설치·빌드 프로필·환경 변수·전체 검증은 [개발 가이드](docs/development.ko.md).
 
@@ -77,7 +77,7 @@ bun start
 | `src/` | React Native chrome, controller, policy, UI 상태 |
 | `native/` | Rust workspace / tab / bookmark 도메인과 snapshot 검증 |
 | `android/` | GeckoView surface, session, Android 연동, 앱 shell |
-| `modules/rustra-jsi/` | generated Rust ↔ React Native bridge |
+| `modules/unikit-jsi/` | generated Rust ↔ React Native bridge |
 | `generated/` | generated TypeScript contract·codec |
 | `tests/` | policy·UI·controller·acceptance helper |
 | `docs/` | 아키텍처·개발·프로젝트 상태 |

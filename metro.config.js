@@ -13,7 +13,6 @@ const contains = (root, file) => {
 };
 const defaultConfig = getDefaultConfig(__dirname);
 const config = mergeConfig(defaultConfig, {
-  watchFolders: [path.resolve(__dirname, ".deps/rustra-main/packages")],
   resolver: {
     sourceExts: [...defaultConfig.resolver.sourceExts, "mjs"],
     nodeModulesPaths: [path.resolve(__dirname, "node_modules")],
@@ -50,16 +49,7 @@ const config = mergeConfig(defaultConfig, {
             : null;
         if (target) return context.resolveRequest(context, target, platform);
       }
-      if (name === "@rustra/types")
-        return context.resolveRequest(
-          context,
-          path.resolve(
-            __dirname,
-            ".deps/rustra-main/packages/types/dist/index.js"
-          ),
-          platform
-        );
-      // Rustra emits ESM .js specifiers; the consumer bundles the generated .ts sources.
+      // Unikit emits ESM .js specifiers; the consumer bundles the generated .ts sources.
       if (
         context.originModulePath.startsWith(
           path.join(__dirname, "generated")

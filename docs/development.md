@@ -24,7 +24,7 @@ cargo install cargo-ndk --version 4.1.2 --locked
 ./scripts/bootstrap.sh
 ```
 
-Bootstrap clones the exact Rustra revision declared in `scripts/bootstrap.sh` into `.deps/rustra-main`, installs its packages, installs this repository's packages, generates bindings, and checks that the output is current. An existing Rustra checkout at another revision is never overwritten.
+Bootstrap clones the exact Unikit revision declared in `scripts/bootstrap.sh` into `.deps/unikit-bridge`, installs its packages, installs this repository's packages, generates bindings, and checks that the output is current. An existing Unikit checkout at another revision is never overwritten.
 
 ## UI styles and imports
 
@@ -39,7 +39,7 @@ TypeScript and Metro share these application import aliases:
 | `@generated/*` | `generated/*` |
 | `@styles/global.css` | `global.css` (exact import) |
 
-Metro keeps dependency namespaces separate and resolves Rustra's generated `.js` specifiers to their TypeScript sources. Keep the aliases aligned in `tsconfig.json` and `metro.config.js`.
+Metro keeps dependency namespaces separate and resolves Unikit's generated `.js` specifiers to their TypeScript sources. Keep the aliases aligned in `tsconfig.json` and `metro.config.js`.
 
 ## Host verification
 
@@ -113,7 +113,7 @@ The validator rejects missing or partial inputs, non-increasing versions, and th
 
 ## Pull request checklist
 
-- Keep generated bindings in sync with `rustra.json`.
+- Keep generated bindings in sync with `unikit.json`.
 - Add focused tests for changed domain or browser behavior.
 - Run `./scripts/check.sh`.
 - Run Android JUnit when Android/native policy changes.

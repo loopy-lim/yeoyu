@@ -38,7 +38,7 @@ Include:
 - any behavior not tested on a physical device, external provider, or long-duration run;
 - screenshots only when they contain sanitized fixture data.
 
-Generated contracts must match `rustra.json`. If a generated file changes, include the source/schema change that produced it.
+Generated contracts must match `unikit.json`. If a generated file changes, include the source/schema change that produced it.
 
 By submitting a contribution, you agree that it is licensed under the [Apache License 2.0](LICENSE) unless you explicitly state otherwise.
 

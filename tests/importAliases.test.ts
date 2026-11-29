@@ -8,6 +8,20 @@ const projectRoot = path.resolve(import.meta.dir, "..");
 const require = createRequire(import.meta.url);
 const config = require("../metro.config.js");
 
+function closestPackage(absolutePath: string) {
+  for (let dir = path.dirname(absolutePath); ; dir = path.dirname(dir)) {
+    const packageJsonPath = path.join(dir, "package.json");
+    if (existsSync(packageJsonPath)) {
+      return {
+        rootPath: dir,
+        packageJson: JSON.parse(readFileSync(packageJsonPath, "utf8")),
+        packageRelativePath: path.relative(dir, absolutePath),
+      };
+    }
+    if (path.dirname(dir) === dir) return null;
+  }
+}
+
 function metroModule(specifier: string, origin = "src/App.tsx") {
   const context: CustomResolutionContext = {
     originModulePath: path.resolve(projectRoot, origin),
@@ -29,7 +43,8 @@ function metroModule(specifier: string, origin = "src/App.tsx") {
     dev: true,
     getPackage: (file) =>
       existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null,
-    getPackageForModule: () => null,
+    getPackageForModule: closestPackage,
+    isESMImport: true,
     mainFields: config.resolver.resolverMainFields,
     nodeModulesPaths: config.resolver.nodeModulesPaths,
     preferNativePlatform: true,
@@ -66,7 +81,7 @@ test("app aliases resolve to the same source files in Bun and native Metro", () 
   }
 });
 
-test("app aliases preserve Uniwind internal sources and Rustra generated specifiers", () => {
+test("app aliases preserve Uniwind internal sources and Unikit generated specifiers", () => {
   expect(
     metroModule("@/common/consts", "node_modules/uniwind/src/bundler/config.ts")
   ).toEqual({
@@ -80,11 +95,18 @@ test("app aliases preserve Uniwind internal sources and Rustra generated specifi
     type: "sourceFile",
     filePath: path.join(projectRoot, "generated/contract.ts"),
   });
-  expect(metroModule("@rustra/types")).toEqual({
+  expect(metroModule("@unikit-bridge/rustra/types")).toEqual({
     type: "sourceFile",
     filePath: path.join(
       projectRoot,
-      ".deps/rustra-main/packages/types/dist/index.js"
+      "node_modules/@unikit-bridge/rustra/dist/types/index.js"
+    ),
+  });
+  expect(metroModule("@unikit-bridge/rustra/react-native")).toEqual({
+    type: "sourceFile",
+    filePath: path.join(
+      projectRoot,
+      "node_modules/@unikit-bridge/rustra/dist/react-native/index.js"
     ),
   });
   expect(() =>

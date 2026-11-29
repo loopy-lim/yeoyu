@@ -21,7 +21,7 @@ jobs:
           bun-version-file: .bun-version
       - name: Install pinned Rust toolchain
         run: rustup toolchain install 1.99.0 --profile minimal --component rustfmt --component clippy && rustup default 1.99.0
-      - name: Bootstrap pinned Rustra and JavaScript dependencies
+      - name: Bootstrap pinned Unikit Bridge and JavaScript dependencies
         run: sh scripts/bootstrap.sh
       - name: Rust, controller, UI contracts and code generation
         run: sh scripts/check.sh

@@ -29,12 +29,12 @@ case "$PROFILE" in
 esac
 # The generated Gradle task does not track the workspace lockfile or ABI
 # selection. Cargo's own incremental dependency graph is authoritative.
-if [ "$PROFILE" = Debug ]; then RUSTRA_PROFILE=debug; else RUSTRA_PROFILE=release; fi
-export RUSTRA_PROFILE
-sh modules/rustra-jsi/android/build-rust-android.sh
+if [ "$PROFILE" = Debug ]; then UNIKIT_PROFILE=debug; else UNIKIT_PROFILE=release; fi
+export UNIKIT_PROFILE
+sh modules/unikit-jsi/android/build-rust-android.sh
 # The wrapper has already built the exact ABI/profile. The generated task only
 # recognizes names containing 'release' and would rebuild Acceptance as debug.
-android/gradlew -p android ":app:assemble$PROFILE" --no-daemon -PreactNativeArchitectures="${BROWSER_ARCHS:-arm64-v8a}" -x :rustra-jsi:buildRustAndroid
+android/gradlew -p android ":app:assemble$PROFILE" --no-daemon -PreactNativeArchitectures="${BROWSER_ARCHS:-arm64-v8a}" -x :unikit-jsi:buildRustAndroid
 
 mkdir -p dist
 case "$PROFILE" in Debug) ARTIFACT_PROFILE=debug;; Acceptance) ARTIFACT_PROFILE=acceptance;; *) ARTIFACT_PROFILE=release;; esac

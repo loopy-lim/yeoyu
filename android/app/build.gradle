@@ -139,7 +139,7 @@ tasks.configureEach { task ->
 }
 
 dependencies {
-    implementation project(":rustra-jsi")
+    implementation project(":unikit-jsi")
     implementation("org.mozilla.geckoview:geckoview:157.0.20261005135250")
     // MediaStyle notification + MediaSessionCompat for background media controls.
     implementation("androidx.media:media:1.7.0")

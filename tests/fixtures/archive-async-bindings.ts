@@ -10,7 +10,7 @@ const generatedSync = async () => {
   throw new Error("sync JSI must not run archive commands");
 };
 mock.module("@generated/react-native", () => ({
-  rustra: { ready: async () => {} },
+  unikit: { ready: async () => {} },
   workArchiveExport: generatedSync,
   browserSnapshot: generatedSync,
 }));
@@ -19,13 +19,13 @@ const { GENERATED_CONTRACT_HASH } = await import("@generated/contract");
 const { browserSnapshotCodec, workArchiveExportCodec } = await import(
   "@generated/frame-codecs"
 );
-type RustraJSIAsyncNative = import("@rustra/react-native").RustraJSIAsyncNative;
+type UnikitJSIAsyncNative = import("@unikit-bridge/rustra/react-native").UnikitJSIAsyncNative;
 
 function makeAsyncByIdNative() {
   const byIdCalls: { cmdId: number; args: unknown }[] = [];
   const cancelIds: number[] = [];
 
-  const native: RustraJSIAsyncNative = {
+  const native: UnikitJSIAsyncNative = {
     invoke() {
       return new ArrayBuffer(0);
     },
@@ -65,7 +65,7 @@ function makeAsyncByIdNative() {
 }
 
 const harness = makeAsyncByIdNative();
-(globalThis as { __rustraNative?: RustraJSIAsyncNative }).__rustraNative =
+(globalThis as { __unikitNative?: UnikitJSIAsyncNative }).__unikitNative =
   harness.native;
 
 const archive = await import("../../src/archiveAsyncInvoke");

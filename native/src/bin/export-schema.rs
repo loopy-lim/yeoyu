@@ -2,9 +2,9 @@ use std::path::PathBuf;
 
 use yeoyu_core::browser_package;
 
-fn main() -> rustra::Result<()> {
+fn main() -> unikit_bridge::Result<()> {
     let generated = browser_package().generate_typescript()?;
-    let out = match std::env::var_os("RUSTRA_SCHEMA_OUT") {
+    let out = match std::env::var_os("UNIKIT_SCHEMA_OUT") {
         Some(path) if !path.is_empty() => PathBuf::from(path).join("schema.json"),
         _ => PathBuf::from("generated/schema.json"),
     };

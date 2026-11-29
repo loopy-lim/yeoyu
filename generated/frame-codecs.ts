@@ -1,7 +1,7 @@
-// ── rustra generated ────────────────────────────────────────
+// ── unikit generated ────────────────────────────────────────
 // File:   frame-codecs.ts
 // Source: schema.json (single source of truth for this file)
-// Regen:  rustra codegen --config rustra.json
+// Regen:  unikit codegen --config unikit.json
 // Stage:  schema → ts codec renderer
 // DO NOT EDIT — changes will be overwritten and fail codegen --check.
 // ────────────────────────────────────────────────────────────
@@ -32,12 +32,12 @@ function _pcDecodeVarint(buf: Uint8Array, offset: number): { value: number; byte
   let bytesRead = 0;
   while (true) {
     const b = buf[offset + bytesRead];
-    if (b === undefined) throw new Error('varint out of bounds');
+    if (b === undefined) throw new Error('unikit: varint out of bounds (offset ' + (offset + bytesRead) + ')');
     value += (b & 0x7f) * multiplier;
     bytesRead++;
     if ((b & 0x80) === 0) break;
     multiplier *= 128;
-    if (bytesRead > 10) throw new Error('varint too long');
+    if (bytesRead > 10) throw new Error('unikit: varint too long (offset ' + (offset + bytesRead) + ')');
   }
   return { value, bytesRead };
 }
@@ -79,7 +79,7 @@ function _pcDecodeVarint64(buf: Uint8Array, offset: number): { value: number | b
   let bytesRead = 0;
   while (true) {
     const b = buf[offset + bytesRead];
-    if (b === undefined) throw new Error('varint out of bounds');
+    if (b === undefined) throw new Error('unikit: varint out of bounds (offset ' + (offset + bytesRead) + ')');
     bytesRead++;
     if (bytesRead <= 7) {
       num += (b & 0x7f) * multiplier;
@@ -89,12 +89,12 @@ function _pcDecodeVarint64(buf: Uint8Array, offset: number): { value: number | b
       if (bytesRead === 8) big = BigInt(num);
       big |= BigInt(b & 0x7f) << BigInt(7 * (bytesRead - 1));
       if ((b & 0x80) === 0) {
-        if (bytesRead === 10 && (b & 0x7f) > 0x01) throw new Error('varint exceeds 64 bits');
+        if (bytesRead === 10 && (b & 0x7f) > 0x01) throw new Error('unikit: varint exceeds 64 bits (offset ' + (offset + bytesRead) + ')');
         const asNumber = Number(big);
         return { value: Number.isSafeInteger(asNumber) ? asNumber : big, bytesRead };
       }
     }
-    if (bytesRead >= 10) throw new Error('varint too long');
+    if (bytesRead >= 10) throw new Error('unikit: varint too long (offset ' + (offset + bytesRead) + ')');
   }
 }
 
@@ -135,15 +135,20 @@ function _utf8Encode(s: string): Uint8Array {
 
 function _utf8Decode(bytes: Uint8Array, start: number, end: number): string {
   // end 가 버퍼를 넘으면 즉시 실패 — 잘린 프레임에서 while (i < end) 가
-  // undefined 바이트를 수없이 돌아 런타임이 멈추는 것을 막는다.
-  if (end > bytes.length) throw new Error('string out of bounds');
+  // undefined 바이트를 수없이 돌아 런타임이 멈추는 것을 막는다. 오류는
+  // 'unikit: <원인> (offset N)' 계약(postcard-primitive 주석)으로 보고한다 —
+  // 읽으려다 만 지점(end)이 실패 경계다.
+  if (end > bytes.length) throw new Error('unikit: string out of bounds (offset ' + end + ')');
   let s = ''; let i = start;
   while (i < end) {
-    const b = bytes[i];
+    // 리드 바이트는 i < end <= bytes.length 로 항상 존재한다(함수 머리의
+    // bounds 검사). 연속 바이트는 잘린 시퀀스에서 undefined 일 수 있어
+    // ?? 0 으로 기존 강제 변환(undefined & 0x3f === 0)과 동일하게 읽는다.
+    const b = bytes[i]!;
     if (b < 0x80) { s += String.fromCharCode(b); i += 1; }
-    else if ((b & 0xe0) === 0xc0) { s += String.fromCharCode(((b & 0x1f) << 6) | (bytes[i + 1] & 0x3f)); i += 2; }
-    else if ((b & 0xf0) === 0xe0) { s += String.fromCharCode(((b & 0x0f) << 12) | ((bytes[i + 1] & 0x3f) << 6) | (bytes[i + 2] & 0x3f)); i += 3; }
-    else if ((b & 0xf8) === 0xf0) { const cp = ((b & 0x07) << 18) | ((bytes[i + 1] & 0x3f) << 12) | ((bytes[i + 2] & 0x3f) << 6) | (bytes[i + 3] & 0x3f); const adj = cp - 0x10000; s += String.fromCharCode(0xd800 + (adj >> 10), 0xdc00 + (adj & 0x3ff)); i += 4; }
+    else if ((b & 0xe0) === 0xc0) { s += String.fromCharCode(((b & 0x1f) << 6) | ((bytes[i + 1] ?? 0) & 0x3f)); i += 2; }
+    else if ((b & 0xf0) === 0xe0) { s += String.fromCharCode(((b & 0x0f) << 12) | (((bytes[i + 1] ?? 0) & 0x3f) << 6) | ((bytes[i + 2] ?? 0) & 0x3f)); i += 3; }
+    else if ((b & 0xf8) === 0xf0) { const cp = ((b & 0x07) << 18) | (((bytes[i + 1] ?? 0) & 0x3f) << 12) | (((bytes[i + 2] ?? 0) & 0x3f) << 6) | ((bytes[i + 3] ?? 0) & 0x3f); const adj = cp - 0x10000; s += String.fromCharCode(0xd800 + (adj >> 10), 0xdc00 + (adj & 0x3ff)); i += 4; }
     else i += 1;
   }
   return s;
@@ -160,8 +165,8 @@ function _pcDecodeF64(buf: Uint8Array, offset: number): { value: number; bytesRe
 function _pcEncodeF32(n: number): Uint8Array { const buf = new ArrayBuffer(4); new DataView(buf).setFloat32(0, n, true); return new Uint8Array(buf); }
 function _pcDecodeF32(buf: Uint8Array, offset: number): { value: number; bytesRead: number } { return { value: new DataView(buf.buffer, buf.byteOffset + offset, 4).getFloat32(0, true), bytesRead: 4 }; }
 
-import { createComplexCodec } from '@rustra/types';
-import type { FrameCodec, RustraError, ComplexSchema } from '@rustra/types';
+import { createComplexCodec } from '@unikit-bridge/rustra/types';
+import type { FrameCodec, UnikitError, ComplexSchema } from '@unikit-bridge/rustra/types';
 import type { Bookmark, BookmarkCreateInput, BookmarkFolder, BookmarkFolderCreateInput, BookmarkFolderIdInput, BookmarkFolderRenameInput, BookmarkFolderSetParentInput, BookmarkIdInput, BookmarkMoveInput, BookmarkOpenInput, BookmarkSetFolderInput, BookmarkUpdateInput, BrowserSnapshotInput, KeyBinding, KeymapSetInput, Snapshot, SnapshotRestoreInput, SplitGroup, SplitGroupIdInput, SplitGroupSaveInput, Tab, TabCreateInput, TabFavoriteInput, TabIdInput, TabMoveInput, TabNavigatedInput, TabOpenExternalInput, TabPinnedInput, TabRenameInput, TabWorkspaceInput, WorkArchiveExportInput, WorkArchiveExportOutput, WorkArchiveImportInput, WorkArchivePrepareInput, WorkArchivePreview, WorkArchivePreviewInput, Workspace, WorkspaceCreateInput, WorkspaceIdInput, WorkspaceMoveInput, WorkspaceRenameInput } from './types.js';
 
 export const bookmarkCreateCodec: FrameCodec<BookmarkCreateInput, Snapshot> = {
@@ -192,13 +197,13 @@ export const bookmarkCreateCodec: FrameCodec<BookmarkCreateInput, Snapshot> = {
     };
     ensure(2);
     out[w++] = 23; out[w++] = 0;
-    { const _s = args.title; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
-    { const _s = args.url; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
-    { const _s = args.folderId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.title; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.url; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.folderId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -211,7 +216,7 @@ export const bookmarkCreateCodec: FrameCodec<BookmarkCreateInput, Snapshot> = {
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -566,12 +571,12 @@ export const bookmarkFolderCreateCodec: FrameCodec<BookmarkFolderCreateInput, Sn
     };
     ensure(2);
     out[w++] = 27; out[w++] = 0;
-    { const _s = args.title; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
-    { const _s = args.parentFolderId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.title; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.parentFolderId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -584,7 +589,7 @@ export const bookmarkFolderCreateCodec: FrameCodec<BookmarkFolderCreateInput, Sn
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -938,11 +943,11 @@ export const bookmarkFolderRemoveCodec: FrameCodec<BookmarkFolderIdInput, Snapsh
     };
     ensure(2);
     out[w++] = 30; out[w++] = 0;
-    { const _s = args.folderId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.folderId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -955,7 +960,7 @@ export const bookmarkFolderRemoveCodec: FrameCodec<BookmarkFolderIdInput, Snapsh
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -1310,12 +1315,12 @@ export const bookmarkFolderRenameCodec: FrameCodec<BookmarkFolderRenameInput, Sn
     };
     ensure(2);
     out[w++] = 28; out[w++] = 0;
-    { const _s = args.folderId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
-    { const _s = args.title; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.folderId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.title; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -1328,7 +1333,7 @@ export const bookmarkFolderRenameCodec: FrameCodec<BookmarkFolderRenameInput, Sn
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -1683,12 +1688,12 @@ export const bookmarkFolderSetParentCodec: FrameCodec<BookmarkFolderSetParentInp
     };
     ensure(2);
     out[w++] = 29; out[w++] = 0;
-    { const _s = args.folderId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
-    { const _s = args.parentFolderId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.folderId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.parentFolderId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -1701,7 +1706,7 @@ export const bookmarkFolderSetParentCodec: FrameCodec<BookmarkFolderSetParentInp
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -2056,12 +2061,12 @@ export const bookmarkMoveCodec: FrameCodec<BookmarkMoveInput, Snapshot> = {
     };
     ensure(2);
     out[w++] = 26; out[w++] = 0;
-    { const _s = args.bookmarkId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
-    { let _v = args.index; do { ensure(1); out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; }
+    { const _s = args.bookmarkId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
+    { let _v = args.index; do { ensure(1); out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -2074,7 +2079,7 @@ export const bookmarkMoveCodec: FrameCodec<BookmarkMoveInput, Snapshot> = {
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -2430,13 +2435,13 @@ export const bookmarkOpenCodec: FrameCodec<BookmarkOpenInput, Snapshot> = {
     };
     ensure(2);
     out[w++] = 33; out[w++] = 0;
-    { const _s = args.bookmarkId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
-    { const _s = args.reuseTabId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.bookmarkId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.reuseTabId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     { ensure(1); out[w++] = args.private ? 1 : 0; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -2449,7 +2454,7 @@ export const bookmarkOpenCodec: FrameCodec<BookmarkOpenInput, Snapshot> = {
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -2803,11 +2808,11 @@ export const bookmarkRemoveCodec: FrameCodec<BookmarkIdInput, Snapshot> = {
     };
     ensure(2);
     out[w++] = 25; out[w++] = 0;
-    { const _s = args.bookmarkId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.bookmarkId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -2820,7 +2825,7 @@ export const bookmarkRemoveCodec: FrameCodec<BookmarkIdInput, Snapshot> = {
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -3175,12 +3180,12 @@ export const bookmarkSetFolderCodec: FrameCodec<BookmarkSetFolderInput, Snapshot
     };
     ensure(2);
     out[w++] = 31; out[w++] = 0;
-    { const _s = args.bookmarkId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
-    { const _s = args.folderId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.bookmarkId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.folderId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -3193,7 +3198,7 @@ export const bookmarkSetFolderCodec: FrameCodec<BookmarkSetFolderInput, Snapshot
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -3549,13 +3554,13 @@ export const bookmarkUpdateCodec: FrameCodec<BookmarkUpdateInput, Snapshot> = {
     };
     ensure(2);
     out[w++] = 24; out[w++] = 0;
-    { const _s = args.bookmarkId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
-    { const _s = args.title; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
-    { const _s = args.url; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.bookmarkId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.title; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.url; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -3568,7 +3573,7 @@ export const bookmarkUpdateCodec: FrameCodec<BookmarkUpdateInput, Snapshot> = {
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -3923,7 +3928,7 @@ export const browserSnapshotCodec: FrameCodec<BrowserSnapshotInput, Snapshot> = 
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -3936,7 +3941,7 @@ export const browserSnapshotCodec: FrameCodec<BrowserSnapshotInput, Snapshot> = 
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -4291,7 +4296,7 @@ export const keymapDefaultsCodec: FrameCodec<BrowserSnapshotInput, KeymapSetInpu
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: KeymapSetInput; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: KeymapSetInput; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -4304,7 +4309,7 @@ export const keymapDefaultsCodec: FrameCodec<BrowserSnapshotInput, KeymapSetInpu
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -4375,18 +4380,18 @@ export const keymapSetCodec: FrameCodec<KeymapSetInput, Snapshot> = {
       const _arr = args.bindings;
       parts.push(_pcEncodeVarint(_arr.length));
       for (let _i = 0; _i < _arr.length; _i++) {
-        parts.push(_pcEncodeString(args.bindings[_i].key));
-        parts.push(new Uint8Array([args.bindings[_i].meta ? 1 : 0]));
-        parts.push(new Uint8Array([args.bindings[_i].ctrl ? 1 : 0]));
-        parts.push(new Uint8Array([args.bindings[_i].alt ? 1 : 0]));
-        parts.push(new Uint8Array([args.bindings[_i].shift ? 1 : 0]));
-        parts.push(_pcEncodeString(args.bindings[_i].command));
+        parts.push(_pcEncodeString(args.bindings[_i]!.key));
+        parts.push(new Uint8Array([args.bindings[_i]!.meta ? 1 : 0]));
+        parts.push(new Uint8Array([args.bindings[_i]!.ctrl ? 1 : 0]));
+        parts.push(new Uint8Array([args.bindings[_i]!.alt ? 1 : 0]));
+        parts.push(new Uint8Array([args.bindings[_i]!.shift ? 1 : 0]));
+        parts.push(_pcEncodeString(args.bindings[_i]!.command));
       }
     }
     return _pcConcatUint8Arrays(parts).buffer as ArrayBuffer;
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -4399,7 +4404,7 @@ export const keymapSetCodec: FrameCodec<KeymapSetInput, Snapshot> = {
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -4753,11 +4758,11 @@ export const snapshotRestoreCodec: FrameCodec<SnapshotRestoreInput, Snapshot> = 
     };
     ensure(2);
     out[w++] = 20; out[w++] = 0;
-    { const _s = args.json; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.json; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -4770,7 +4775,7 @@ export const snapshotRestoreCodec: FrameCodec<SnapshotRestoreInput, Snapshot> = 
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -5124,11 +5129,11 @@ export const splitGroupRemoveCodec: FrameCodec<SplitGroupIdInput, Snapshot> = {
     };
     ensure(2);
     out[w++] = 35; out[w++] = 0;
-    { const _s = args.splitGroupId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.splitGroupId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -5141,7 +5146,7 @@ export const splitGroupRemoveCodec: FrameCodec<SplitGroupIdInput, Snapshot> = {
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -5498,7 +5503,7 @@ export const splitGroupSaveCodec: FrameCodec<SplitGroupSaveInput, Snapshot> = {
     return _pcConcatUint8Arrays(parts).buffer as ArrayBuffer;
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -5511,7 +5516,7 @@ export const splitGroupSaveCodec: FrameCodec<SplitGroupSaveInput, Snapshot> = {
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -5865,11 +5870,11 @@ export const tabActivateCodec: FrameCodec<TabIdInput, Snapshot> = {
     };
     ensure(2);
     out[w++] = 9; out[w++] = 0;
-    { const _s = args.tabId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.tabId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -5882,7 +5887,7 @@ export const tabActivateCodec: FrameCodec<TabIdInput, Snapshot> = {
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -6236,11 +6241,11 @@ export const tabCloseCodec: FrameCodec<TabIdInput, Snapshot> = {
     };
     ensure(2);
     out[w++] = 10; out[w++] = 0;
-    { const _s = args.tabId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.tabId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -6253,7 +6258,7 @@ export const tabCloseCodec: FrameCodec<TabIdInput, Snapshot> = {
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -6609,14 +6614,14 @@ export const tabCreateCodec: FrameCodec<TabCreateInput, Snapshot> = {
     };
     ensure(2);
     out[w++] = 7; out[w++] = 0;
-    { const _s = args.workspaceId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
-    { const _s = args.url; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.workspaceId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.url; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     { ensure(1); out[w++] = args.private ? 1 : 0; }
     { ensure(1); out[w++] = args.panel ? 1 : 0; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -6629,7 +6634,7 @@ export const tabCreateCodec: FrameCodec<TabCreateInput, Snapshot> = {
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -6984,12 +6989,12 @@ export const tabMoveCodec: FrameCodec<TabMoveInput, Snapshot> = {
     };
     ensure(2);
     out[w++] = 14; out[w++] = 0;
-    { const _s = args.tabId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
-    { let _v = args.index; do { ensure(1); out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; }
+    { const _s = args.tabId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
+    { let _v = args.index; do { ensure(1); out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -7002,7 +7007,7 @@ export const tabMoveCodec: FrameCodec<TabMoveInput, Snapshot> = {
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -7358,13 +7363,13 @@ export const tabNavigatedCodec: FrameCodec<TabNavigatedInput, Snapshot> = {
     };
     ensure(2);
     out[w++] = 11; out[w++] = 0;
-    { const _s = args.tabId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
-    { const _s = args.url; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
-    { const _s = args.title; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.tabId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.url; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.title; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -7377,7 +7382,7 @@ export const tabNavigatedCodec: FrameCodec<TabNavigatedInput, Snapshot> = {
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -7732,12 +7737,12 @@ export const tabOpenExternalCodec: FrameCodec<TabOpenExternalInput, Snapshot> = 
     };
     ensure(2);
     out[w++] = 8; out[w++] = 0;
-    { const _s = args.requestId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
-    { const _s = args.url; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.requestId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.url; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -7750,7 +7755,7 @@ export const tabOpenExternalCodec: FrameCodec<TabOpenExternalInput, Snapshot> = 
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -8105,12 +8110,12 @@ export const tabRenameCodec: FrameCodec<TabRenameInput, Snapshot> = {
     };
     ensure(2);
     out[w++] = 36; out[w++] = 0;
-    { const _s = args.tabId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
-    { const _s = args.title; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.tabId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.title; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -8123,7 +8128,7 @@ export const tabRenameCodec: FrameCodec<TabRenameInput, Snapshot> = {
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -8477,11 +8482,11 @@ export const tabResetCodec: FrameCodec<TabIdInput, Snapshot> = {
     };
     ensure(2);
     out[w++] = 32; out[w++] = 0;
-    { const _s = args.tabId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.tabId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -8494,7 +8499,7 @@ export const tabResetCodec: FrameCodec<TabIdInput, Snapshot> = {
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -8849,12 +8854,12 @@ export const tabSetFavoriteCodec: FrameCodec<TabFavoriteInput, Snapshot> = {
     };
     ensure(2);
     out[w++] = 12; out[w++] = 0;
-    { const _s = args.tabId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.tabId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     { ensure(1); out[w++] = args.favorite ? 1 : 0; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -8867,7 +8872,7 @@ export const tabSetFavoriteCodec: FrameCodec<TabFavoriteInput, Snapshot> = {
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -9222,12 +9227,12 @@ export const tabSetPinnedCodec: FrameCodec<TabPinnedInput, Snapshot> = {
     };
     ensure(2);
     out[w++] = 13; out[w++] = 0;
-    { const _s = args.tabId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.tabId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     { ensure(1); out[w++] = args.pinned ? 1 : 0; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -9240,7 +9245,7 @@ export const tabSetPinnedCodec: FrameCodec<TabPinnedInput, Snapshot> = {
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -9595,12 +9600,12 @@ export const tabSetWorkspaceCodec: FrameCodec<TabWorkspaceInput, Snapshot> = {
     };
     ensure(2);
     out[w++] = 15; out[w++] = 0;
-    { const _s = args.tabId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
-    { const _s = args.workspaceId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.tabId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.workspaceId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -9613,7 +9618,7 @@ export const tabSetWorkspaceCodec: FrameCodec<TabWorkspaceInput, Snapshot> = {
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -9963,7 +9968,7 @@ export const workArchiveExportCodec: FrameCodec<WorkArchiveExportInput, WorkArch
     return _pcConcatUint8Arrays(parts).buffer as ArrayBuffer;
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: WorkArchiveExportOutput; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: WorkArchiveExportOutput; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -9976,7 +9981,7 @@ export const workArchiveExportCodec: FrameCodec<WorkArchiveExportInput, WorkArch
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -10030,14 +10035,14 @@ export const workArchiveImportCodec: FrameCodec<WorkArchiveImportInput, Snapshot
     };
     ensure(2);
     out[w++] = 5; out[w++] = 0;
-    { const _s = args.json; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.json; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     { ensure(1); out[w++] = args.includeFavorites ? 1 : 0; }
     { ensure(1); out[w++] = args.restoreKeymap ? 1 : 0; }
-    { let _v = args.expectedRevision; do { ensure(1); out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; }
+    { let _v = args.expectedRevision; do { ensure(1); out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -10050,7 +10055,7 @@ export const workArchiveImportCodec: FrameCodec<WorkArchiveImportInput, Snapshot
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -10406,13 +10411,13 @@ export const workArchivePrepareCodec: FrameCodec<WorkArchivePrepareInput, Snapsh
     };
     ensure(2);
     out[w++] = 4; out[w++] = 0;
-    { const _s = args.json; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.json; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     { ensure(1); out[w++] = args.includeFavorites ? 1 : 0; }
     { ensure(1); out[w++] = args.restoreKeymap ? 1 : 0; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -10425,7 +10430,7 @@ export const workArchivePrepareCodec: FrameCodec<WorkArchivePrepareInput, Snapsh
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -10779,11 +10784,11 @@ export const workArchivePreviewCodec: FrameCodec<WorkArchivePreviewInput, WorkAr
     };
     ensure(2);
     out[w++] = 3; out[w++] = 0;
-    { const _s = args.json; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.json; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: WorkArchivePreview; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: WorkArchivePreview; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -10796,7 +10801,7 @@ export const workArchivePreviewCodec: FrameCodec<WorkArchivePreviewInput, WorkAr
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -10890,11 +10895,11 @@ export const workspaceActivateCodec: FrameCodec<WorkspaceIdInput, Snapshot> = {
     };
     ensure(2);
     out[w++] = 16; out[w++] = 0;
-    { const _s = args.workspaceId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.workspaceId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -10907,7 +10912,7 @@ export const workspaceActivateCodec: FrameCodec<WorkspaceIdInput, Snapshot> = {
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -11261,11 +11266,11 @@ export const workspaceCreateCodec: FrameCodec<WorkspaceCreateInput, Snapshot> = 
     };
     ensure(2);
     out[w++] = 6; out[w++] = 0;
-    { const _s = args.name; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.name; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -11278,7 +11283,7 @@ export const workspaceCreateCodec: FrameCodec<WorkspaceCreateInput, Snapshot> = 
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -11633,12 +11638,12 @@ export const workspaceMoveCodec: FrameCodec<WorkspaceMoveInput, Snapshot> = {
     };
     ensure(2);
     out[w++] = 19; out[w++] = 0;
-    { const _s = args.workspaceId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
-    { let _v = args.index; do { ensure(1); out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; }
+    { const _s = args.workspaceId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
+    { let _v = args.index; do { ensure(1); out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -11651,7 +11656,7 @@ export const workspaceMoveCodec: FrameCodec<WorkspaceMoveInput, Snapshot> = {
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -12005,11 +12010,11 @@ export const workspaceRemoveCodec: FrameCodec<WorkspaceIdInput, Snapshot> = {
     };
     ensure(2);
     out[w++] = 18; out[w++] = 0;
-    { const _s = args.workspaceId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.workspaceId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -12022,7 +12027,7 @@ export const workspaceRemoveCodec: FrameCodec<WorkspaceIdInput, Snapshot> = {
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {
@@ -12377,12 +12382,12 @@ export const workspaceRenameCodec: FrameCodec<WorkspaceRenameInput, Snapshot> = 
     };
     ensure(2);
     out[w++] = 17; out[w++] = 0;
-    { const _s = args.workspaceId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
-    { const _s = args.name; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] &= 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.workspaceId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
+    { const _s = args.name; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: RustraError } {
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
     // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
     // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
     // (buf.buffer, byteOffset) 로 정규화한다.
@@ -12395,7 +12400,7 @@ export const workspaceRenameCodec: FrameCodec<WorkspaceRenameInput, Snapshot> = 
       : new DataView(buf);
     if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
-      let err: RustraError = { code: 'invoke.failed', message: 'invoke failed' };
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
         const errLen = view.getUint16(8, true);
         if (errLen > 0) {

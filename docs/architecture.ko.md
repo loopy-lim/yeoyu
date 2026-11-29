@@ -13,7 +13,7 @@
 | React Native (`src/`) | 브라우저 chrome, overlay, 사용자 의도, controller 조정, 보이는 split layout | 영속 domain 규칙, 실제 Gecko engine object |
 | Browser controller | typed storage/native port, command 순서, 저장 retry, reconciliation | UI rendering, Rust state-transition 규칙 |
 | Rust (`native/`) | workspace·tab·bookmark·folder·keymap ID, validation, revision, import 준비 | Android view, `GeckoSession`, network·disk API |
-| Generated JSI (`generated/`, `modules/rustra-jsi/`) | TypeScript와 Rust 사이의 typed transport | 제품 policy |
+| Generated JSI (`generated/`, `modules/unikit-jsi/`) | TypeScript와 Rust 사이의 typed transport | 제품 policy |
 | Android (`android/`) | `GeckoSession` registry, browser surface, system intent, permission, file, download, media 연동 | 영속 workspace 의미 |
 
 ## 상태 흐름
@@ -42,7 +42,7 @@ Work archive는 private tab, cookie, credential, permission grant, history, 불�
 
 ## Generated code
 
-Rustra는 commit으로 고정되며 Git에서 제외된 `.deps/rustra-main`에 bootstrap됩니다. `rustra.json`이 generated contract의 source configuration입니다. `generated/`와 generated bridge output은 직접 수정하지 않습니다.
+Unikit은 commit으로 고정되며 Git에서 제외된 `.deps/unikit-bridge`에 bootstrap됩니다. `unikit.json`이 generated contract의 source configuration입니다. `generated/`와 generated bridge output은 직접 수정하지 않습니다.
 
 ```sh
 bun run codegen

@@ -328,34 +328,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "rustra"
-version = "0.12.0"
-dependencies = [
- "hex",
- "postcard",
- "rustra-macros",
- "rustra-naming",
- "schemars",
- "serde",
- "serde_json",
- "sha2",
-]
-
-[[package]]
-name = "rustra-macros"
-version = "0.12.0"
-dependencies = [
- "proc-macro2",
- "quote",
- "rustra-naming",
- "syn 3.0.5",
-]
-
-[[package]]
-name = "rustra-naming"
-version = "0.12.0"
-
-[[package]]
 name = "schemars"
 version = "0.8.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -534,6 +506,28 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e6e4313cd5fcd3dad5cafa179702e2b244f760991f45397d14d4ebf38247da75"
 
 [[package]]
+name = "unikit-bridge"
+version = "0.13.0"
+dependencies = [
+ "hex",
+ "postcard",
+ "schemars",
+ "serde",
+ "serde_json",
+ "sha2",
+ "unikit-bridge-macros",
+]
+
+[[package]]
+name = "unikit-bridge-macros"
+version = "0.13.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.5",
+]
+
+[[package]]
 name = "url"
 version = "2.5.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -567,10 +561,10 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 name = "yeoyu-core"
 version = "0.1.0"
 dependencies = [
- "rustra",
  "schemars",
  "serde",
  "serde_json",
+ "unikit-bridge",
  "url",
 ]
 

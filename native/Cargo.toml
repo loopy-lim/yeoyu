@@ -8,7 +8,7 @@ publish = false
 crate-type = ["rlib", "cdylib", "staticlib"]
 
 [dependencies]
-rustra = { path = "../.deps/rustra-main/crates/rustra" }
+unikit-bridge = { path = "../.deps/unikit-bridge/crates/unikit-bridge" }
 schemars = { version = "0.8", features = ["derive", "preserve_order"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }

@@ -1,4 +1,4 @@
 [workspace]
 members = ["native"]
-exclude = [".deps/rustra-main", ".deps/rustra-main/crates/*"]
+exclude = [".deps/unikit-bridge", ".deps/unikit-bridge/crates/*"]
 resolver = "3"

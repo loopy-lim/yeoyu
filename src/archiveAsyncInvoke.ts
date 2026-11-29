@@ -3,10 +3,10 @@ import { frameRegistry } from "@generated/frame-registry";
 import { GENERATED_CONTRACT_HASH, SCHEMA_VERSION } from "@generated/contract";
 import {
   createAsyncEngine,
-  getRustraNative,
+  getUnikitNative,
   type ReactNativeEngine,
-} from "@rustra/react-native";
-import type { InvokeOptions } from "@rustra/types";
+} from "@unikit-bridge/rustra/react-native";
+import type { InvokeOptions } from "@unikit-bridge/rustra/types";
 
 export type ArchiveCommand =
   | "workArchiveExport"
@@ -19,9 +19,9 @@ export type AsyncFrameCommand = ArchiveCommand | "browserSnapshot";
 let archiveAsyncEngine: ReactNativeEngine | null = null;
 
 async function archiveEngine(): Promise<ReactNativeEngine> {
-  await commands.rustra.ready();
+  await commands.unikit.ready();
   if (!archiveAsyncEngine) {
-    archiveAsyncEngine = createAsyncEngine(getRustraNative(), {
+    archiveAsyncEngine = createAsyncEngine(getUnikitNative(), {
       frameCodecs: frameRegistry,
       contractHash: GENERATED_CONTRACT_HASH,
       contractVerification: "strict",

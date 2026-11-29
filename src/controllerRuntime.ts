@@ -12,7 +12,7 @@ export const controller = new BrowserController(
     workArchivePreview: bindAsyncFrameCommand("workArchivePreview"),
     workArchivePrepare: bindAsyncFrameCommand("workArchivePrepare"),
     workArchiveImport: bindAsyncFrameCommand("workArchiveImport"),
-    ready: () => commands.rustra.ready(),
+    ready: () => commands.unikit.ready(),
   },
   platform,
 );

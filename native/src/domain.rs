@@ -1,8 +1,8 @@
 use std::collections::{HashMap, HashSet};
 
-use rustra::{Result, RustraError};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use unikit_bridge::{Result, UnikitError};
 
 pub const SNAPSHOT_VERSION: u32 = 1;
 /// Bumped when default chords change in a way that existing installs must
@@ -1631,8 +1631,8 @@ fn next_id(ids: &[&str], prefix: &str) -> Result<u64> {
         .ok_or_else(|| domain_error("numeric ID space exhausted"))
 }
 
-fn domain_error(message: &str) -> RustraError {
-    RustraError::custom("browser.invalid_state", message)
+fn domain_error(message: &str) -> UnikitError {
+    UnikitError::custom("browser.invalid_state", message)
 }
 
 fn validate_folder_parent(

@@ -24,18 +24,18 @@ allprojects { repositories { maven { url "https://maven.mozilla.org/maven2/" } }
 
 // Keep the generated Rust library's native ABIs aligned with the host build.
 subprojects { sub ->
-    if (sub.name == 'rustra-jsi') {
+    if (sub.name == 'unikit-jsi') {
         sub.afterEvaluate {
             // Preserve generated artifacts while replacing only the unsafe Kotlin installer.
             sub.android.sourceSets.main.java.setSrcDirs([
-                rootProject.file('compat/rustra-jsi/src/main/java')
+                rootProject.file('compat/unikit-jsi/src/main/java')
             ])
-            // rustra path dependency(.deps/rustra-main) lives outside the generated
+            // unikit path dependency(.deps/unikit-bridge) lives outside the generated
             // task's native/ input watch — track its revision explicitly so a pin
             // bump rebuilds libyeoyu_core.a instead of linking a stale archive.
             sub.tasks.matching { it.name == 'buildRustAndroid' }.configureEach {
-                inputs.property('rustraRev', providers.exec {
-                    commandLine 'git', '-C', rootProject.file('../.deps/rustra-main'), 'rev-parse', 'HEAD'
+                inputs.property('unikitRev', providers.exec {
+                    commandLine 'git', '-C', rootProject.file('../.deps/unikit-bridge'), 'rev-parse', 'HEAD'
                 }.standardOutput.asText.get().trim())
             }
             sub.android.defaultConfig.ndk.abiFilters.clear()

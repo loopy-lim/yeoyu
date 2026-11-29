@@ -1,9 +1,9 @@
 //! Portable work data. This is deliberately distinct from the persistence snapshot.
 use std::collections::HashSet;
 
-use rustra::{Result, RustraError};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use unikit_bridge::{Result, UnikitError};
 
 use crate::domain::{
     Bookmark, BookmarkFolder, BrowserState, KeyBinding, Snapshot, Tab, Workspace,
@@ -67,8 +67,8 @@ pub struct WorkArchivePreview {
     pub has_key_bindings: bool,
     pub presentation: Option<String>,
 }
-fn invalid() -> RustraError {
-    RustraError::custom(
+fn invalid() -> UnikitError {
+    UnikitError::custom(
         "browser.invalid_work_archive",
         "invalid or unsupported work archive",
     )
@@ -404,7 +404,7 @@ impl BrowserState {
         expected_revision: u32,
     ) -> Result<Snapshot> {
         if self.snapshot.revision != expected_revision {
-            return Err(RustraError::custom(
+            return Err(UnikitError::custom(
                 "browser.work_archive_conflict",
                 "browser state changed; prepare the import again",
             ));

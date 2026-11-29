@@ -4,8 +4,8 @@ pub mod domain;
 use std::sync::{Mutex, OnceLock};
 
 use domain::{BrowserState, KeyBinding, Snapshot};
-use rustra::ffi::FfiFormat;
-use rustra::prelude::*;
+use unikit_bridge::ffi::FfiFormat;
+use unikit_bridge::prelude::*;
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
 pub struct BrowserSnapshotInput {}
@@ -282,7 +282,7 @@ fn state() -> &'static Mutex<BrowserState> {
 }
 fn lock_state() -> Result<std::sync::MutexGuard<'static, BrowserState>> {
     state().lock().map_err(|_| {
-        RustraError::custom(
+        UnikitError::custom(
             "browser.state_unavailable",
             "browser state lock is poisoned",
         )
@@ -481,4 +481,4 @@ pub fn browser_package() -> Package {
         .clone()
 }
 
-rustra::native_entry!(browser_package);
+unikit_bridge::native_entry!(browser_package);

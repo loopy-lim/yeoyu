@@ -24,7 +24,7 @@ cargo install cargo-ndk --version 4.1.2 --locked
 ./scripts/bootstrap.sh
 ```
 
-Bootstrap은 `scripts/bootstrap.sh`에 선언된 정확한 Rustra revision을 `.deps/rustra-main`에 clone하고, Rustra와 이 저장소의 package를 설치한 뒤 binding을 생성·검사합니다. 이미 다른 revision인 Rustra checkout은 덮어쓰지 않습니다.
+Bootstrap은 `scripts/bootstrap.sh`에 선언된 정확한 Unikit revision을 `.deps/unikit-bridge`에 clone하고, Unikit과 이 저장소의 package를 설치한 뒤 binding을 생성·검사합니다. 이미 다른 revision인 Unikit checkout은 덮어쓰지 않습니다.
 
 ## UI style과 import
 
@@ -39,7 +39,7 @@ TypeScript와 Metro는 다음 application import alias를 공유합니다.
 | `@generated/*` | `generated/*` |
 | `@styles/global.css` | `global.css` (정확히 일치하는 import) |
 
-Metro는 dependency의 namespace를 분리하고 Rustra가 생성한 `.js` specifier를 TypeScript source로 해석합니다. `tsconfig.json`과 `metro.config.js`의 alias를 일치시킵니다.
+Metro는 dependency의 namespace를 분리하고 Unikit이 생성한 `.js` specifier를 TypeScript source로 해석합니다. `tsconfig.json`과 `metro.config.js`의 alias를 일치시킵니다.
 
 ## Host 검증
 
@@ -131,7 +131,7 @@ Validator는 누락·부분 입력, 증가하지 않은 version, Android debug c
 
 ## Pull request checklist
 
-- `rustra.json`과 generated binding을 일치시킵니다.
+- `unikit.json`과 generated binding을 일치시킵니다.
 - 바뀐 domain·browser 동작에 focused test를 추가합니다.
 - `./scripts/check.sh`를 실행합니다.
 - Android/native policy가 바뀌면 Android JUnit을 실행합니다.

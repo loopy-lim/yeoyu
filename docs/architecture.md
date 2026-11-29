@@ -13,7 +13,7 @@ Yeoyu keeps the durable browser model independent from the web engine and UI fra
 | React Native (`src/`) | Browser chrome, overlays, user intent, controller orchestration, visible split layout | Durable domain rules or live Gecko engine objects |
 | Browser controller | Typed storage/native ports, command ordering, save retries, reconciliation | UI rendering or Rust state-transition rules |
 | Rust (`native/`) | Workspace, tab, bookmark, folder and keymap identities; validation; revisions; import preparation | Android views, `GeckoSession`, network or disk APIs |
-| Generated JSI (`generated/`, `modules/rustra-jsi/`) | Typed transport between TypeScript and Rust | Product policy |
+| Generated JSI (`generated/`, `modules/unikit-jsi/`) | Typed transport between TypeScript and Rust | Product policy |
 | Android (`android/`) | `GeckoSession` registry, browser surfaces, system intents, permissions, files, downloads and media integration | Durable workspace semantics |
 
 ## State flow
@@ -42,7 +42,7 @@ Work-archive export intentionally omits private tabs, cookies, credentials, perm
 
 ## Generated code
 
-Rustra is pinned by commit and bootstrapped into the ignored `.deps/rustra-main` directory. `rustra.json` is the source configuration for generated contracts. Files under `generated/` and generated bridge outputs should not be edited by hand.
+Unikit is pinned by commit and bootstrapped into the ignored `.deps/unikit-bridge` directory. `unikit.json` is the source configuration for generated contracts. Files under `generated/` and generated bridge outputs should not be edited by hand.
 
 ```sh
 bun run codegen

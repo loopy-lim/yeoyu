@@ -16,7 +16,7 @@ class MainApplication : Application(), ReactApplication {
         PackageList(this).packages.apply {
           // Packages that cannot be autolinked yet can be added manually here, for example:
           add(dev.browser.BrowserPackage())
-          add(dev.rustra.bridge.RustraBridgePackage())
+          add(dev.unikit.bridge.UnikitBridgePackage())
         },
     )
   }

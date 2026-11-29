@@ -66,7 +66,7 @@ cargo install cargo-ndk --version 4.1.2 --locked
 bun start
 ```
 
-`bootstrap.sh` pulls the pinned [Rustra](https://github.com/loopy-lim/rustra) source into ignored `.deps/`, installs deps, and verifies generated bindings. Default ABI: `arm64-v8a`.
+`bootstrap.sh` pulls the pinned [Unikit](https://github.com/loopy-lim/unikit-bridge) source into ignored `.deps/`, installs deps, and verifies generated bindings. Default ABI: `arm64-v8a`.
 
 Device install, build profiles, env vars, and the full verification flow: [Development](docs/development.md).
 
@@ -77,7 +77,7 @@ Device install, build profiles, env vars, and the full verification flow: [Devel
 | `src/` | React Native chrome, controllers, policies, UI state |
 | `native/` | Rust workspace / tab / bookmark domain and snapshot validation |
 | `android/` | GeckoView surfaces, sessions, Android integrations, app shell |
-| `modules/rustra-jsi/` | Generated Rust ↔ React Native bridge |
+| `modules/unikit-jsi/` | Generated Rust ↔ React Native bridge |
 | `generated/` | Generated TypeScript contracts and codecs |
 | `tests/` | Policy, UI, controller, and acceptance helpers |
 | `docs/` | Architecture, development, and project status |
