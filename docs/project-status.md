@@ -20,6 +20,7 @@ This document describes the current public source. It deliberately avoids promot
 - Android separate windows, share input, background media controls, download recovery, and live-runtime web notifications.
 - Shared React-host lifecycle coordination for simultaneously resumed windows, stable window/tab bindings, and owner-scoped permissions and file-picker results.
 - Compatible Mozilla extension search/install, toolbar actions, permission review/revocation, and extension-page controls.
+- Startup no longer restarts the packaged extensions, and a session's first document loads only after both have settled. This removes the `EventDispatcher.shutdownNative` crash that killed the process when a port queued during an extension restart was replayed.
 - Nameable saved split groups that survive restarts (orientation/ratio restore), tab rename (released on navigation to a different URL), and tab multi-select with batch close and move-to-Space.
 - Secure DNS settings (auto/off/custom HTTPS resolver) and page capture to PDF via the Android share sheet.
 - Reload affordances that switch to stop while loading (sidebar, compact toolbar, secondary windows), content-menu link/image downloads with open-in-new-private-tab, and sidebar-menu access to find-in-page, page-link sharing, the download list, and per-site desktop mode.
@@ -48,6 +49,7 @@ These gates establish source and build behavior. They do not, by themselves, est
 - Passkeys, autofill, OAuth, DRM media, accessibility, downloads under process death, and provider-specific behavior require dedicated device/account validation.
 - Automated accessibility and layout checks do not establish manual TalkBack speech/gesture acceptance or long-duration device reliability. Device acceptance must identify the exact source and APK being exercised.
 - Engine upgrades require fresh compilation, session restoration, permission, media, surface, and device checks.
+- The packaged-extension restart fix is confirmed by unit tests and x86_64 emulator release runs only. Physical-device confirmation, and the path where Gecko restarts an extension on its own, remain device acceptance items.
 
 ## Evidence policy
 

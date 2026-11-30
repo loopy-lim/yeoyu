@@ -5,6 +5,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import org.json.JSONObject
+import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.WebExtension
@@ -28,6 +29,8 @@ internal object BrowserVideoRegions {
     private var extension: WebExtension? = null
     private var initializing = false
     private var diagnostics = false
+    private val settled = GeckoResult<Void>()
+    private var settledFinished = false
     private fun diagnosticSession(session: GeckoSession) = diagnostics && !session.settings.usePrivateMode
 
     internal fun tracePixelRejection(session: GeckoSession, region: VideoRegion,
@@ -65,8 +68,9 @@ internal object BrowserVideoRegions {
             " deadline=${watch.policy.deadlineAt} detail=$detail")
     }
 
-    fun initialize(runtime: GeckoRuntime, diagnostics: Boolean = false) {
-        if (initializing || extension != null) return
+    /** Completes once no restart of this extension is pending: ready, unusable, or failed. */
+    fun initialize(runtime: GeckoRuntime, diagnostics: Boolean = false): GeckoResult<Void>? {
+        if (initializing || extension != null) return null
         this.diagnostics = diagnostics
         initializing = true
         if (diagnostics) Log.d("YeoyuVideoRegion", "extension-install-start")
@@ -76,11 +80,14 @@ internal object BrowserVideoRegions {
                 extension = value
                 if (diagnostics) Log.d("YeoyuVideoRegion", "extension-install-ready=${value != null}")
                 if (value != null) bindings.values.toList().forEach { attachDelegate(it, value) }
+                finishSettled()
             }
             // Only our packaged observer gets private access; no user extension is changed.
             if (installed == null || installed.id != EXTENSION_ID || !installed.isBuiltIn) {
                 ready(null)
                 bindings.values.toList().forEach(::invalidate)
+            } else if (!BuiltInPrivateBrowsing.needsGrant(installed.metaData.allowedInPrivateBrowsing)) {
+                ready(installed)
             } else {
                 runtime.webExtensionController.setAllowedInPrivateBrowsing(installed, true).accept({ allowed ->
                     ready(allowed)
@@ -95,7 +102,15 @@ internal object BrowserVideoRegions {
             if (diagnostics) Log.d("YeoyuVideoRegion", "extension-install-failed")
             // Browsing remains available. Without a verified region, PiP cannot show page content.
             bindings.values.toList().forEach(::invalidate)
+            finishSettled()
         })
+        return settled
+    }
+
+    private fun finishSettled() {
+        if (settledFinished) return
+        settledFinished = true
+        settled.complete(null)
     }
 
     fun bind(session: GeckoSession, current: () -> Boolean, generation: () -> Long) {
@@ -113,11 +128,11 @@ internal object BrowserVideoRegions {
                     sender.session !== binding.session || sender.webExtension.id != EXTENSION_ID || !sender.isTopLevel ||
                     sender.environmentType != WebExtension.MessageSender.ENV_TYPE_CONTENT_SCRIPT ||
                     !(sender.url.startsWith("https://") || sender.url.startsWith("http://"))) {
-                    port.disconnect()
+                    runCatching { port.disconnect() }
                     return
                 }
                 val peer = Peer(binding, port, binding.generation())
-                if (binding.candidates.size >= 4) { port.disconnect(); return }
+                if (binding.candidates.size >= 4) { runCatching { port.disconnect() }; return }
                 binding.candidates.add(peer)
                 peer.handshakeTimeout = Runnable { closePeer(peer, retireDocument = false, reason = "handshake-expired") }
                     .also { main.postDelayed(it, 1_000L) }

@@ -32,6 +32,8 @@
 
 Split layout은 React의 화면 상태이며 저장되는 split group은 아닙니다. 보이는 tab, private tab, media 재생, recording, upload, dialog, permission 처리 등 안전하게 복원할 수 없는 상태는 release하지 않도록 보호합니다.
 
+내장 확장 `reader-mode@yeoyu`과 `video-pip@yeoyu`의 content script이 session delegate보다 먼저 port를 연결하면 GeckoView는 그 연결을 큐잉했다가 delegate가 붙을 때 재생합니다. 그 사이에 확장이 재시작하면 port의 native dispatcher는 이미 파괴되어 있고, 재생은 `EventDispatcher.shutdownNative` NPE로 프로세스를 죽입니다. 그래서 private browsing 허용은 프로필당 한 번만 요청하고, session의 첫 문서는 두 확장이 settle한 뒤에 적재합니다. settle에는 실패도 포함되고, 4초가 지나면 더 기다리지 않습니다.
+
 Android 별도 창은 하나의 React host를 공유하면서 안정적인 window/tab 소유권을 유지합니다. 각 Activity는 자신의 surface와 lifecycle을 유지하고, host는 활성 owner를 따르며 resumed root가 없어질 때만 pause합니다. 권한 요청과 file-picker 결과는 소유한 창으로 전달하고 닫혔거나 오래된 owner의 응답은 거부합니다. 입력 viewport도 Activity별로 측정하므로 화면 키보드는 해당 창의 overlay에만 영향을 줍니다.
 
 ## Privacy 경계
@@ -60,5 +62,5 @@ Theme role, contrast, motion은 `src/theme.ts`, `src/themeGates.ts`, `src/chrome
 - Rust domain test: validation, identity, migration, archive, state-transition 규칙.
 - Bun test: controller, browser policy, UI model, hook, generated contract.
 - Python check: layout과 acceptance helper.
-- Android JUnit: native session, storage, permission, media, activity policy.
+- Android JUnit: native session, storage, permission, media, activity, 내장 확장 시작 순서 policy.
 - 실기기 acceptance: unit test와 APK assembly만으로 engine/provider/device 동작을 증명할 수 없으므로 별도 gate입니다.

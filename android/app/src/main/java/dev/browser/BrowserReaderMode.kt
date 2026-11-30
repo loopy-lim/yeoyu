@@ -4,6 +4,7 @@ import android.os.Handler
 import android.os.Looper
 import com.facebook.react.bridge.Arguments
 import org.json.JSONObject
+import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.WebExtension
@@ -22,6 +23,8 @@ internal object BrowserReaderMode {
     private var extension: WebExtension? = null
     private var initializing = false
     private var currentStyle = ReaderStyle()
+    private val settled = GeckoResult<Void>()
+    private var settledFinished = false
 
     private class Binding(
         val tabId: String,
@@ -41,8 +44,9 @@ internal object BrowserReaderMode {
         val timeout: Runnable,
     )
 
-    fun initialize(runtime: GeckoRuntime) {
-        if (initializing || extension != null) return
+    /** Completes once no restart of this extension is pending: ready, unusable, or failed. */
+    fun initialize(runtime: GeckoRuntime): GeckoResult<Void>? {
+        if (initializing || extension != null) return null
         initializing = true
         runtime.webExtensionController
             .ensureBuiltIn("resource://android/assets/yeoyu-reader/", EXTENSION_ID)
@@ -53,9 +57,12 @@ internal object BrowserReaderMode {
                     if (value != null) {
                         bindings.values.toList().forEach { attachDelegate(it, value) }
                     }
+                    finishSettled()
                 }
                 if (installed == null || installed.id != EXTENSION_ID || !installed.isBuiltIn) {
                     ready(null)
+                } else if (!BuiltInPrivateBrowsing.needsGrant(installed.metaData.allowedInPrivateBrowsing)) {
+                    ready(installed)
                 } else {
                     runtime.webExtensionController
                         .setAllowedInPrivateBrowsing(installed, true)
@@ -63,7 +70,15 @@ internal object BrowserReaderMode {
                 }
             }, {
                 initializing = false
+                finishSettled()
             })
+        return settled
+    }
+
+    private fun finishSettled() {
+        if (settledFinished) return
+        settledFinished = true
+        settled.complete(null)
     }
 
     fun bind(tabId: String, session: GeckoSession, current: () -> Boolean, generation: () -> Long) {
@@ -86,7 +101,7 @@ internal object BrowserReaderMode {
                     sender.environmentType != WebExtension.MessageSender.ENV_TYPE_CONTENT_SCRIPT ||
                     !isEligibleReaderUrl(sender.url)
                 ) {
-                    port.disconnect()
+                    runCatching { port.disconnect() }
                     return
                 }
                 if (binding.port !== port) {

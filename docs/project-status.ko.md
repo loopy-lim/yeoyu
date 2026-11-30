@@ -20,6 +20,7 @@
 - Android 별도 창, 공유 받기, 백그라운드 미디어, 다운로드 복구, 앱 실행 중 웹 알림.
 - 동시에 resumed 상태인 창을 위한 공유 React host lifecycle 조정, 안정적인 window/tab binding, 소유한 창별 권한·file-picker 결과 처리.
 - 호환되는 Mozilla 확장 검색·설치, 툴바 동작, 권한 검토·철회, 확장 페이지 제어.
+- 시작할 때 내장 확장을 재시작하지 않고, session의 첫 문서는 두 내장 확장이 settle한 뒤 적재합니다. 확장 재시작 중 큐잉된 port가 재생되며 죽던 `EventDispatcher.shutdownNative` 크래시를 제거합니다.
 - 재시작 후에도 남는 이름 지정 가능한 저장 split group(방향·비율 복원), 탭 이름 변경(다른 URL 이동 시 해제), 일괄 닫기·스페이스 이동이 있는 탭 멀티 셀렉트.
 - 보안 DNS(auto/off/HTTPS 사용자 지정 리졸버) 설정과 페이지를 PDF로 캡처해 공유 시트로 보내는 기능.
 - 로딩 중 주소 영역 새로고침 버튼의 정지 전환(사이드바·컴팩트 툴바·보조 창), 콘텐츠 메뉴의 링크·이미지 다운로드와 새 비공개 탭 열기, 사이드바 메뉴의 페이지 내 찾기·페이지 링크 공유·다운로드 목록·사이트별 데스크톱 모드 전환.
@@ -48,6 +49,7 @@
 - Passkey, autofill, OAuth, DRM media, accessibility, process death 중 download, provider별 동작은 전용 device/account validation이 필요합니다.
 - 자동 accessibility·layout 검사는 수동 TalkBack 음성·gesture acceptance나 장시간 기기 안정성을 증명하지 않습니다. Device acceptance는 실행한 정확한 source와 APK를 명시해야 합니다.
 - Engine update마다 compilation, session restore, permission, media, surface, device check가 새로 필요합니다.
+- 내장 확장 재시작 크래시 수정은 unit test와 x86_64 에뮬레이터 release 빌드 실행으로 확인했습니다. 실기기 확인과 Gecko가 확장을 스스로 재시작하는 경로는 device acceptance 항목으로 남습니다.
 
 ## 근거 정책
 

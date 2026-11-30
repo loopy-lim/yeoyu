@@ -32,6 +32,8 @@ Each tab has a stable Rust-owned ID. Android maps that ID to a live `GeckoSessio
 
 Split layout is presentational React state. Saved split groups are not part of the durable model. A tab can be protected from release when it is visible, private, playing media, recording, uploading, showing a dialog, handling a permission, or otherwise unsafe to restore.
 
+A content script of `reader-mode@yeoyu` or `video-pip@yeoyu` that connects a port before its session has a delegate is queued by GeckoView and replayed when the delegate is attached. If the extension restarts in between, the port's native dispatcher is already destroyed and the replay kills the process with an `EventDispatcher.shutdownNative` NPE. Yeoyu therefore requests private-browsing permission once per profile and loads a session's first document only after both extensions settle. Settling includes failure, and the wait ends after 4 seconds.
+
 Separate Android windows keep stable window/tab ownership while sharing one React host. Each Activity retains its own surface and lifecycle; the host follows the active owner and pauses only when no root remains resumed. Permission requests and file-picker results are routed to their owning window, with stale or closed owners rejected. Input viewport measurements also belong to each Activity, so an on-screen keyboard changes only the affected window's overlays.
 
 ## Privacy boundary
@@ -60,5 +62,5 @@ Theme roles, contrast, and motion remain defined in `src/theme.ts`, `src/themeGa
 - Rust domain tests cover validation, identity, migration, archive, and state-transition rules.
 - Bun tests cover controllers, browser policies, UI models, hooks, and generated contracts.
 - Python checks cover layout and acceptance helpers.
-- Android JUnit tests cover native session, storage, permission, media, and activity policies.
+- Android JUnit tests cover native session, storage, permission, media, activity, and packaged-extension startup-order policies.
 - Physical-device acceptance remains a separate gate because unit tests and APK assembly do not prove engine/provider/device behavior.

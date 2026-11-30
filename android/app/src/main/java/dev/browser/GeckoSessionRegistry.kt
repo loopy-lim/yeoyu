@@ -17,6 +17,9 @@ import java.util.concurrent.atomic.AtomicInteger
 
 private const val PERMISSION_REQUEST_TIMEOUT_MS = 60_000L
 
+/** Upper bound on waiting for the packaged extensions; browsing resumes even if one never settles. */
+private const val BUILT_IN_SETTLE_TIMEOUT_MS = 4_000L
+
 /** FxA webchannel redirect URN prefix (urn:ietf:wg:oauth:2.0:oob:…). */
 private const val SYNC_LOGIN_REDIRECT_PREFIX = "urn:ietf:wg:oauth:2.0:oob"
 
@@ -57,6 +60,7 @@ object GeckoSessionRegistry {
     private val writeGate = SessionWriteGate()
     private val isolation = SessionIsolationBarrier()
     private val recoveryBudget = SessionRecoveryBudget()
+    private val builtIns = BuiltInReadyGate { error -> storageError("A deferred tab could not start: ${error.message}") }
     private val savedStates = linkedMapOf<String, StoredSessionState>()
     private data class PendingStateWrite(val token: SessionWriteGate.Token, val value: StoredSessionState)
     private val pendingStateWrites = linkedMapOf<String, PendingStateWrite>()
@@ -357,6 +361,7 @@ object GeckoSessionRegistry {
 
     fun load(app: Context, id: String, url: String) {
         if (activeIds?.contains(id) == false) return
+        if (!builtIns.isReady) { builtIns.whenReady { load(app, id, url) }; return }
         if (!isolation.resume(id)) {
             suspended[id] = SuspendedTab(url, "data-cleared")
             if (persistedPausedIds.add(id)) persistPausedIds()
@@ -403,8 +408,18 @@ object GeckoSessionRegistry {
         BrowserWebNotifications.initialize(app, it)
         installNotificationWindowDelegate(it)
         BrowserExtensionHost.initialize(it)
-        BrowserVideoRegions.initialize(it, diagnostics = (app.packageName == "ll3.kr.yeoyu.acceptance" || app.packageName.startsWith("com.workspacebrowser.acceptance.")))
-        BrowserReaderMode.initialize(it)
+        awaitBuiltIns(listOfNotNull(
+            BrowserVideoRegions.initialize(it, diagnostics = (app.packageName == "ll3.kr.yeoyu.acceptance" || app.packageName.startsWith("com.workspacebrowser.acceptance."))),
+            BrowserReaderMode.initialize(it),
+        ))
+    }
+
+    /** No document may run a packaged content script while its extension is still restarting. */
+    private fun awaitBuiltIns(settled: List<GeckoResult<Void>>) {
+        val open = Runnable { builtIns.open() }
+        if (settled.isEmpty()) { open.run(); return }
+        GeckoResult.allOf(settled).accept({ main.post(open) }, { main.post(open) })
+        main.postDelayed(open, BUILT_IN_SETTLE_TIMEOUT_MS)
     }
 
     private fun applyRuntimeSettings(rt: GeckoRuntime) {
@@ -1288,24 +1303,37 @@ object GeckoSessionRegistry {
                 traceBootstrap("open-before")
                 session.open(rt)
                 traceBootstrap("open-after")
-                val saved = savedStates[id]?.takeIf { it.url == initialUrl }
-                val restored = saved?.let { snapshot -> runCatching {
-                    GeckoSession.SessionState.fromString(snapshot.state)?.takeIf { it.size > 0 && it.currentIndex in 0 until it.size }
-                }.getOrNull() }
-                if (restored != null) {
-                    traceBootstrap("restore", initialUrl)
-                    session.restoreState(restored)
-                } else {
-                    if (saved != null) {
-                        savedStates.remove(id)
-                        io.execute { try { store?.remove(id) } catch (_: Exception) { main.post { storageError("An invalid tab state could not be removed") } } }
-                        storageError("A saved tab was invalid; its URL was opened instead")
+                // The restored or initial document waits for the packaged extensions, so its content
+                // scripts never reach a session that has no delegate for them yet.
+                fun startDocument(): Exception? {
+                    if (entries[id] !== e) return null
+                    try {
+                        val saved = savedStates[id]?.takeIf { it.url == initialUrl }
+                        val restored = saved?.let { snapshot -> runCatching {
+                            GeckoSession.SessionState.fromString(snapshot.state)?.takeIf { it.size > 0 && it.currentIndex in 0 until it.size }
+                        }.getOrNull() }
+                        if (restored != null) {
+                            traceBootstrap("restore", initialUrl)
+                            session.restoreState(restored)
+                        } else {
+                            if (saved != null) {
+                                savedStates.remove(id)
+                                io.execute { try { store?.remove(id) } catch (_: Exception) { main.post { storageError("An invalid tab state could not be removed") } } }
+                                storageError("A saved tab was invalid; its URL was opened instead")
+                            }
+                            traceBootstrap("load", initialUrl)
+                            session.loadUri(initialUrl)
+                        }
+                        suspended.remove(id)
+                        updateActive(e)
+                        return null
+                    } catch (error: Exception) {
+                        retireEntry(id, "open-failed")
+                        return error
                     }
-                    traceBootstrap("load", initialUrl)
-                    session.loadUri(initialUrl)
                 }
-                suspended.remove(id)
-                updateActive(e)
+                if (builtIns.isReady) startDocument()?.let { throw it }
+                else builtIns.whenReady { if (startDocument() != null) sessionBlocked(id, "open-failed") }
             } catch (error: Exception) {
                 retireEntry(id, "open-failed")
                 throw error
