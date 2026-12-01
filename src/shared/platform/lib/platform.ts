@@ -1,4 +1,6 @@
-import { NativeModules } from "react-native";
+import type React from "react";
+import * as ReactNative from "react-native";
+import type { View } from "react-native";
 export interface BrowserRuntime {
   getDeviceLanguage?(): Promise<string>;
   setAppLanguage?(language: "system" | "ko" | "en"): void;
@@ -86,6 +88,7 @@ export interface BrowserRuntime {
   configureKeys(json: string): void;
   setAddressInputActive?(enabled: boolean): void;
   ensureAddressImeSession?(): void;
+  focusChromeControl(tag: number): void;
   setChromeModalActive?(enabled: boolean): void;
   reconcileTabs(tabs: { id: string; private: boolean }[]): void;
   setTabMetadataCount?(count: number): void;
@@ -120,6 +123,8 @@ export interface BrowserRuntime {
   readFavicon(host: string): Promise<string | null>;
   saveFavicon(host: string, data: string): Promise<void>;
   clearFavicon(host: string): void;
+  readClosedTabs(): Promise<string | null>;
+  saveClosedTabs(json: string): Promise<void>;
   readHistory(): Promise<string | null>;
   saveHistory(json: string): Promise<void>;
   getAndroidPermissionStatus?(): Promise<string>;
@@ -161,4 +166,10 @@ export interface BrowserRuntime {
    *  armed with a tabId, only that tab's navigation is intercepted. */
   setSyncLoginCapture?(enabled: boolean, tabId?: string | null): void;
 }
-export const platform = NativeModules.BrowserRuntime as BrowserRuntime;
+export const platform = ReactNative.NativeModules?.BrowserRuntime as BrowserRuntime;
+
+export function focusChromeControl(control: React.ComponentRef<typeof View> | null) {
+  if (!control) return;
+  const tag = ReactNative.findNodeHandle(control);
+  if (typeof tag === "number") platform.focusChromeControl(tag);
+}

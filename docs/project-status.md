@@ -22,6 +22,7 @@ This document describes the current public source. It deliberately avoids promot
 - Compatible Mozilla extension search/install, toolbar actions, permission review/revocation, and extension-page controls.
 - Startup no longer restarts the packaged extensions, and a session's first document loads only after both have settled. This removes the `EventDispatcher.shutdownNative` crash that killed the process when a port queued during an extension restart was replayed.
 - Nameable saved split groups that survive restarts (orientation/ratio restore), tab rename (released on navigation to a different URL), and tab multi-select with batch close and move-to-Space.
+- History → Recently closed tabs lists the last 12 ordinary web tabs by Space. Their URLs and titles stay on the device. Private tabs, pinned tabs, favorites, web panels, and page input are not included.
 - Secure DNS settings (auto/off/custom HTTPS resolver) and page capture to PDF via the Android share sheet.
 - Reload affordances that switch to stop while loading (sidebar, compact toolbar, secondary windows), content-menu link/image downloads with open-in-new-private-tab, and sidebar-menu access to find-in-page, page-link sharing, the download list, and per-site desktop mode.
 - New tab dashboard with a clock, a background tinted with the theme accent, and an editable pinned-site shortcut grid (up to 12). Quick open stays as an overlay above it.
@@ -34,8 +35,8 @@ The public source provides:
 
 - `./scripts/check.sh` for Rust, Bun, Python, contrast, TypeScript, and generated-code checks.
 - Android JUnit coverage for native policies.
-- CI assembly of a local test APK.
-- Explicit build profiles that separate development, acceptance, and distribution signing.
+- Android CI publishes a separate-slot Acceptance APK with its source revision and checksum.
+- Distribution builds require a [physical tablet report](tablet-acceptance.ko.md) for that exact Acceptance APK.
 
 These gates establish source and build behavior. They do not, by themselves, establish a safe daily-driver browser, public-release signing, store distribution, or universal website compatibility.
 

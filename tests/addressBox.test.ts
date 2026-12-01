@@ -45,6 +45,12 @@ test("a fresh address presentation restores native focus after retained-input bl
   });
 });
 
+test("Tab selection stays in the editor and announces the selected result", () => {
+  const result = Bun.spawnSync([process.execPath, "tests/fixtures/address-box.tsx", "tab-selection"],
+    { cwd: `${import.meta.dir}/..`, stdout: "pipe", stderr: "pipe" });
+  expect({ code: result.exitCode, output: result.stderr.toString() }).toEqual({ code: 0, output: "" });
+});
+
 test("keyboard-invoked editors start an IME session for hardware composition", () => {
   const result = Bun.spawnSync(
     [process.execPath, "tests/fixtures/address-box.tsx", "ime"],

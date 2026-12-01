@@ -123,6 +123,7 @@ android {
             resValue "string", "app_name", (acceptanceProfile ? "Yeoyu Check ${acceptanceProfile}" : "Yeoyu Acceptance")
             // RN configures this placeholder only for its named built-in types.
             manifestPlaceholders["usesCleartextTraffic"] = "false"
+            manifestPlaceholders["acceptanceSource"] = System.getenv("YEORYU_ACCEPTANCE_SOURCE") ?: "unrecorded"
         }
     }
     testOptions {

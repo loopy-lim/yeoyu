@@ -110,6 +110,7 @@ export function HistoryDialog({
   entries,
   syncedVisits,
   onOpen,
+  onShowClosed,
   onClear,
   onClose,
 }: {
@@ -117,6 +118,7 @@ export function HistoryDialog({
   /** Newest synced history visits (receive-only); hidden while null/empty. */
   syncedVisits?: readonly SyncedHistoryVisit[] | null;
   onOpen: (url: string) => void;
+  onShowClosed: () => void;
   onClear: () => void;
   onClose: () => void;
 }) {
@@ -162,7 +164,20 @@ export function HistoryDialog({
         windowSize={5}
         maxToRenderPerBatch={12}
         keyExtractor={historyKey}
-        ListHeaderComponent={syncedHeader ?? undefined}
+        ListHeaderComponent={
+          <>
+            <Pressable
+              accessibilityRole="button"
+              className={cn(dialogClasses.historyRow, "focus:bg-sunken")}
+              onPress={onShowClosed}
+            >
+              <ChromeIcon name="history" size={16} />
+              <Text className={cn(dialogControls.rowTitle, "flex-1")}>{tr("closedTabs.title")}</Text>
+              <ChromeIcon name="chevronRight" size={16} />
+            </Pressable>
+            {syncedHeader}
+          </>
+        }
         ListEmptyComponent={
           <Text className={dialogControls.emptyState}>{tr("dialog.noHistory")}</Text>
         }

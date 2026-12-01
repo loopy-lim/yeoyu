@@ -1,5 +1,6 @@
 import { basename, join } from "node:path";
 import { existsSync } from "node:fs";
+import { validateTabletAcceptance } from "./tablet-acceptance";
 
 export function validateReleaseInputs(env: Record<string, string | undefined>, mode: "local" | "distribution") {
   if (mode === "local") return { mode, versionCode: 1, versionName: "1.0-local" };
@@ -28,7 +29,8 @@ if (import.meta.main) {
       if (certificate.exitCode !== 0) throw Error("Distribution signing certificate could not be verified");
       if (/CN\s*=\s*Android Debug/i.test(certificate.stdout.toString())) throw Error("Distribution certificate is an Android debug certificate");
     }
-    process.stdout.write(JSON.stringify(result) + "\n");
+    const tabletAcceptance = mode === "distribution" ? await validateTabletAcceptance(process.env) : undefined;
+    process.stdout.write(JSON.stringify({ ...result, tabletAcceptance }) + "\n");
   } catch (error) {
     // Names only: never print environment contents or signing credentials.
     process.stderr.write((error instanceof Error ? error.message : "Invalid release inputs") + "\n");

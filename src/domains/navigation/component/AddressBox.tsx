@@ -7,6 +7,7 @@ import React, {
   useState,
 } from "react";
 import {
+  AccessibilityInfo,
   AppState,
   DeviceEventEmitter,
   Pressable,
@@ -61,6 +62,10 @@ type Result =
   | { kind: "site"; url: string; label: string }
   | { kind: "siteHint"; keyword: string; label: string }
   | { kind: "page"; page: Suggestion };
+const resultTitle = (result: Result) =>
+  result.kind === "command" ? result.command.title
+  : result.kind === "page" ? result.page.title || result.page.url
+  : result.label;
 const resultKey = (result: Result) =>
   result.kind === "command"
     ? `command:${result.command.id}`
@@ -218,28 +223,23 @@ export const AddressBox = forwardRef<
     const currentHighlight = results.findIndex(
       (result) => resultKey(result) === selectedKey.current
     );
-    if (key === "ArrowDown")
-      updateSelection(
-        results[Math.min(currentHighlight + 1, results.length - 1)]
-          ? resultKey(
-              results[Math.min(currentHighlight + 1, results.length - 1)]
-            )
-          : null
-      );
-    else if (key === "ArrowUp")
-      updateSelection(
-        currentHighlight > 0 ? resultKey(results[currentHighlight - 1]) : null
-      );
+    const highlightResult = (index: number) => {
+      const result = results[index];
+      if (index === currentHighlight) return;
+      updateSelection(result ? resultKey(result) : null);
+      if (result) AccessibilityInfo.announceForAccessibility(tr("address.resultSelected", {
+        index: index + 1, total: results.length, title: resultTitle(result),
+      }));
+    };
+    if (key === "ArrowDown") highlightResult(Math.min(currentHighlight + 1, results.length - 1));
+    else if (key === "ArrowUp") highlightResult(currentHighlight - 1);
     else if (key === "Tab") {
-      if (currentHighlight >= 0) {
-        const highlighted = results[currentHighlight];
-        if (highlighted?.kind === "siteHint") {
-          select(highlighted);
-          return;
-        }
-      }
-      enterSiteSearchMode();
-    } else if (key === "Enter")
+      const highlighted = results[currentHighlight];
+      if (highlighted?.kind === "siteHint") select(highlighted);
+      else if (currentHighlight >= 0 || !enterSiteSearchMode())
+        highlightResult(Math.min(currentHighlight + 1, results.length - 1));
+    } else if (key === "ShiftTab") highlightResult(currentHighlight < 0 ? results.length - 1 : Math.max(0, currentHighlight - 1));
+    else if (key === "Enter")
       select(currentHighlight >= 0 ? results[currentHighlight] : undefined);
     else if (key === "Escape") props.onDismiss?.();
   };
@@ -332,12 +332,7 @@ export const AddressBox = forwardRef<
             const page = result.kind === "page" ? result.page : null;
             const site = result.kind === "site" ? result : null;
             const siteHint = result.kind === "siteHint" ? result : null;
-            const title =
-              command?.title ??
-              site?.label ??
-              siteHint?.label ??
-              page?.title ??
-              "";
+            const title = resultTitle(result);
             return (
               <Pressable
                 key={resultKey(result)}
@@ -360,8 +355,8 @@ export const AddressBox = forwardRef<
                 }}
                 className={cn(
                   rowVariants({ density: "bookmark" }),
-                  "px-xxl py-md rounded-[8px] gap-xl active:bg-sunken",
-                  highlight === index && "bg-sunken"
+                  "px-xxl py-md rounded-[8px] gap-xl border border-transparent active:bg-sunken",
+                  highlight === index && "bg-sunken border-pane-focus"
                 )}
               >
                 {command ? (

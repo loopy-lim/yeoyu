@@ -266,6 +266,14 @@ class BrowserModule(context:ReactApplicationContext):ReactContextBaseJavaModule(
    imm.showSoftInput(view, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
   }
  }
+ @ReactMethod fun focusChromeControl(reactTag:Int) {
+  UiThreadUtil.runOnUiThread {
+   val activity=reactApplicationContext.currentActivity ?: return@runOnUiThread
+   if(!activity.hasWindowFocus()) return@runOnUiThread
+   val control=activity.findViewById<android.view.View>(reactTag) ?: return@runOnUiThread
+   if(control.isShown && control.isEnabled && control.isFocusable) control.requestFocusFromTouch()
+  }
+ }
  @ReactMethod fun setChromeModalActive(enabled:Boolean) {
   UiThreadUtil.runOnUiThread {
    InputRouter.engine.chromeModalActive=enabled && reactApplicationContext.currentActivity?.hasWindowFocus()==true
@@ -435,6 +443,14 @@ class BrowserModule(context:ReactApplicationContext):ReactContextBaseJavaModule(
   val activity=reactApplicationContext.currentActivity
   if(activity == null) { promise.resolve(false); return }
   UiThreadUtil.runOnUiThread { PermissionCoordinator.request(activity,wanted,promise) }
+ }
+ @ReactMethod fun readClosedTabs(promise:Promise) {
+  promise.resolve(reactApplicationContext.getSharedPreferences("browser-closed-tabs",0).getString("entries",null))
+ }
+ @ReactMethod fun saveClosedTabs(json:String,promise:Promise) {
+  val edit=reactApplicationContext.getSharedPreferences("browser-closed-tabs",0).edit()
+  if(json=="[]") edit.remove("entries") else edit.putString("entries",json)
+  if(edit.commit()) promise.resolve(null) else promise.reject("STORAGE","Recently closed tabs write failed")
  }
  @ReactMethod fun readHistory(promise:Promise) {
   promise.resolve(reactApplicationContext.getSharedPreferences("browser-history",0).getString("entries",null))

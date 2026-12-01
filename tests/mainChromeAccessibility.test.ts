@@ -52,6 +52,7 @@ const modalStates = [
   "ctxMenuTabId",
   "sidebarMenu",
   "splitPickerTabId",
+  "splitGroupDialog",
   "newFolderOpen",
 ];
 function bodyProps(active?: string) {

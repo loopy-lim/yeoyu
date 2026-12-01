@@ -25,6 +25,7 @@ const labels = {
   "private.newTab": { title: "New private tab", keywords: "incognito" },
   "tab.close": { title: "Close tab" },
   "tab.reopen": { title: "Reopen closed tab", keywords: "restore undo" },
+  "tabs.recentlyClosed": { title: "Recently closed tabs", keywords: "history restore undo" },
   "tab.next": { title: "Next tab" },
   "tab.prev": { title: "Previous tab" },
   "location.focus": { title: "Edit address", keywords: "url location" },
@@ -85,7 +86,7 @@ const labels = {
 
 const commandKeys: Record<keyof typeof labels, TranslationKey> = {
   "tab.new": "command.newTab", "private.newTab": "command.privateTab", "tab.close": "command.closeTab",
-  "tab.reopen": "command.reopenTab", "tab.next": "command.nextTab", "tab.prev": "command.previousTab",
+  "tab.reopen": "command.reopenTab", "tabs.recentlyClosed": "closedTabs.title", "tab.next": "command.nextTab", "tab.prev": "command.previousTab",
   "location.focus": "command.editAddress", "commandPalette.open": "command.searchCommands",
   "history.open": "command.history", "find.open": "command.find", "browser.copyUrl": "command.copyUrl",
   "browser.copyUrlMarkdown": "command.copyUrlMarkdown",

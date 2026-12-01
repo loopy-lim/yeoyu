@@ -16,26 +16,22 @@ class RemapEngine {
     var chromeModalActive = false
     private val held = mutableMapOf<String, KeyAction>()
     fun route(key: String, down: Boolean, meta: Boolean = false, ctrl: Boolean = false,
-        alt: Boolean = false, shift: Boolean = false): KeyAction {
+        alt: Boolean = false, shift: Boolean = false, composing: Boolean = false): KeyAction {
         val previous = held[key]
         if (!down) { held.remove(key); return previous ?: KeyAction.Pass }
         if (previous != null) return previous
-        if (addressInputActive && !meta && !ctrl && !alt && !shift) {
-            // Enter stays out of the InputKey capture so the editor's submit
-            // flows through the standard EditText editor-action path
-            // (onSubmitEditing), matching IME composition commit behavior
-            // instead of a pre-IME shortcut.
-            val inputKey = when (key) {
-                "DPAD_UP" -> "ArrowUp"
-                "DPAD_DOWN" -> "ArrowDown"
-                "ESCAPE" -> "Escape"
-                // Arc Site Search: bare Tab enters keyword mode in AddressBox.
-                "TAB" -> "Tab"
+        if (addressInputActive && !meta && !ctrl && !alt) {
+            val inputKey = when {
+                key == "TAB" -> if (shift) "ShiftTab" else "Tab"
+                shift -> null
+                key == "DPAD_UP" -> "ArrowUp"
+                key == "DPAD_DOWN" -> "ArrowDown"
+                key == "ESCAPE" -> "Escape"
                 else -> null
             }
             if (inputKey != null) {
-                held[key] = KeyAction.Consume
-                return KeyAction.InputKey(inputKey)
+                held[key] = if (composing) KeyAction.Pass else KeyAction.Consume
+                return if (composing) KeyAction.Pass else KeyAction.InputKey(inputKey)
             }
         }
         if (chromeModalActive && key == "ESCAPE" && !meta && !ctrl && !alt && !shift) {

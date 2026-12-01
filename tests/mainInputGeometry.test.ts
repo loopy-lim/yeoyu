@@ -156,14 +156,18 @@ test("closing the address sheet blurs its retained input before leaving the back
     addressInputRef,
     "setQuickOpen",
     "setQuickOpenEdit",
+    "setFocusPaneOnCommit",
+    "target",
     `return (${closeAddressSheet});`
   )(
     ownerInput,
     (open: boolean) => events.push(`sheet ${open}`),
-    (edit: boolean) => events.push(`edit ${edit}`)
+    (edit: boolean) => events.push(`edit ${edit}`),
+    (id: string) => events.push(`focus ${id}`),
+    "return-tab"
   );
   dismiss();
-  expect(events).toEqual(["owner blurred", "sheet false", "edit false"]);
+  expect(events).toEqual(["owner blurred", "sheet false", "edit false", "focus return-tab"]);
   // An already unmounted input must still permit closing the sheet.
   ownerInput.current = null;
   expect(() => dismiss()).not.toThrow();

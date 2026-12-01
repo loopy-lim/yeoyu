@@ -15,5 +15,5 @@ class BrowserInputRoot(context: Context, private val routePreIme: Boolean = true
   }
 
   override fun dispatchKeyEventPreIme(event: KeyEvent): Boolean =
-    if (!routePreIme) super.dispatchKeyEventPreIme(event) else InputRouter.dispatch(event) { original -> super.dispatchKeyEventPreIme(original) }
+    if (!routePreIme) super.dispatchKeyEventPreIme(event) else InputRouter.dispatch(event, findFocus()) { original -> super.dispatchKeyEventPreIme(original) }
 }

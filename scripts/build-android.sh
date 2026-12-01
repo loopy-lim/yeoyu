@@ -21,6 +21,11 @@ case "$PROFILE" in
   ;;
  Acceptance)
   export YEORYU_LOCAL_RELEASE=1
+  export YEORYU_ACCEPTANCE_SOURCE=unrecorded
+  ACCEPTANCE_STATUS=$(git status --porcelain)
+  if [ -z "$ACCEPTANCE_STATUS" ]; then
+   YEORYU_ACCEPTANCE_SOURCE=$(git rev-parse HEAD)
+  fi
   ARTIFACT_NAME=acceptance
   bun scripts/validate-release.ts local
   ;;

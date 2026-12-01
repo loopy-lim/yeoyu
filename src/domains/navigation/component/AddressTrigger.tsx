@@ -1,5 +1,5 @@
 import React from "react";
-import { Text, View } from "react-native";
+import { Text, View, type Pressable as NativePressable } from "react-native";
 import { SidebarPressable as Pressable } from "@/domains/workspaces/component/SidebarInteraction";
 import { cn } from "@/shared/ui/lib/cn";
 import { textVariants } from "@/shared/ui/lib/variants";
@@ -47,11 +47,13 @@ export function AddressTrigger({
   compact = false,
   security,
   onPress,
+  controlRef,
 }: {
   url: string;
   compact?: boolean;
   security?: BrowserSecurity;
   onPress: () => void;
+  controlRef?: React.Ref<React.ComponentRef<typeof NativePressable>>;
 }) {
   const t = useTheme();
   const { tr } = useI18n();
@@ -64,6 +66,7 @@ export function AddressTrigger({
     shield === "secure" ? "lock" : shield === "attention" ? "warning" : null;
   return (
     <Pressable
+      ref={controlRef}
       accessibilityRole="button"
       accessibilityLabel={tr("address.edit")}
       accessibilityHint={
@@ -76,7 +79,7 @@ export function AddressTrigger({
       )}
       onPress={onPress}
       className={cn(
-        "justify-center rounded-[9px] active:opacity-pressed",
+        "justify-center rounded-[9px] active:opacity-pressed focus:bg-sunken",
         compact
           ? cn(
               "flex-1 h-address-compact bg-sunken border border-hairline",

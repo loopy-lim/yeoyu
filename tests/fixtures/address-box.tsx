@@ -10,6 +10,7 @@ const scrolls: Array<{ y: number; animated: boolean }> = [];
 const submissions: string[] = [];
 const focusEvents: string[] = [];
 const imeSessions: string[] = [];
+const announcements: string[] = [];
 const Input = React.forwardRef((props: any, ref) => {
   React.useImperativeHandle(ref, () => ({
     focus: () => {
@@ -31,6 +32,7 @@ const Scroll = React.forwardRef((props: any, ref) => {
   return React.createElement("ScrollView", props, props.children);
 });
 mock.module("react-native", () => ({
+  AccessibilityInfo: { announceForAccessibility: (message: string) => announcements.push(message) },
   AppState: { addEventListener: () => ({ remove() {} }) },
   DeviceEventEmitter: {
     addListener: (name: string, callback: (event: unknown) => void) => {
@@ -108,6 +110,18 @@ try {
       1,
       "the touch path leaves the IME to the standard focus flow"
     );
+  } else if (process.argv[2] === "tab-selection") {
+    await act(() => { tree = create(scene(1, true, false)); });
+    const sendKey = (key: string) => act(() => listeners.get("BrowserInputKey")?.({ key }));
+    await sendKey("Tab");
+    await sendKey("Tab");
+    await sendKey("ShiftTab");
+    const rows = tree.root.findAllByType("Pressable" as React.ElementType);
+    const selected = rows.filter((row) => row.props.accessibilityState.selected);
+    assert.equal(selected.length, 1);
+    assert.equal(selected[0].props.accessibilityLabel, "Go to Page 1");
+    assert.deepEqual(announcements, [`1 of ${rows.length}: Page 1`, `2 of ${rows.length}: Page 2`, `1 of ${rows.length}: Page 1`]);
+    assert.deepEqual(focusEvents, ["focus"]);
   } else if (process.argv[2] === "presentation") {
     await act(() => {
       tree = create(scene(1, true));

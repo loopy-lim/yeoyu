@@ -76,6 +76,7 @@ mock.module("react-native", () => ({
 mock.module("react-native-svg", () => ({ default: "Svg", Path: "Path" }));
 
 const { HistoryDialog } = await import("../../src/domains/navigation/component/HistoryDialog");
+const { RecentlyClosedTabsDialog } = await import("../../src/domains/tabs/component/RecentlyClosedTabsDialog");
 
 const trees: ReactTestRenderer[] = [];
 async function mount(element: React.ReactElement) {
@@ -123,6 +124,7 @@ const syncedVisits = [
 const emptyProps = {
   entries: [],
   onOpen: () => {},
+  onShowClosed: () => {},
   onClear: () => {},
   onClose: () => {},
 };
@@ -152,6 +154,30 @@ test("without synced visits the section stays hidden", async () => {
     <HistoryDialog {...emptyProps} syncedVisits={[]} />
   );
   expect(syncedSectionButton(empty)).toBeUndefined();
+});
+
+test("history exposes Space-grouped closed tabs and each row reopens its own entry", async () => {
+  let requested = false;
+  const history = await mount(<HistoryDialog {...emptyProps} onShowClosed={() => { requested = true; }} />);
+  const listLink = history.root.findAllByType("Pressable" as React.ElementType)
+    .find((row) => row.findAllByType("Text" as React.ElementType).some((text) => text.props.children === "Recently closed tabs"));
+  expect(listLink).toBeDefined();
+  await act(() => listLink!.props.onPress());
+  expect(requested).toBe(true);
+
+  const reopened: string[] = [];
+  const url = "https://example.test/";
+  const closed = await mount(<RecentlyClosedTabsDialog
+    entries={[{ workspaceId: "work", url, title: "Work page" }, { workspaceId: "home", url, title: "Home page" }]}
+    activeId="home" workspaces={[{ id: "work", name: "Work" }, { id: "home", name: "Home" }]}
+    storageError={false} onReopen={(key) => reopened.push(key)} onClose={() => {}}
+  />);
+  expect(texts(closed).filter((text) => text === "Home" || text === "Work")).toEqual(["Home", "Work"]);
+  const workRow = closed.root.findAllByType("Pressable" as React.ElementType)
+    .find((row) => row.props.accessibilityLabel === "Reopen Work page");
+  expect(workRow).toBeDefined();
+  await act(() => workRow!.props.onPress());
+  expect(reopened).toEqual([JSON.stringify(["work", url])]);
 });
 
 test("synced rows open through the dialog's onOpen", async () => {

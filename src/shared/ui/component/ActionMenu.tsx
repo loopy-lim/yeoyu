@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { Pressable, ScrollView, Text } from "react-native";
 import { Kbd, Separator } from "@unikit-bridge/ui";
 import { ChromeIcon, type IconName } from "@/shared/ui/component/ChromeIcon";
@@ -6,6 +6,7 @@ import { AnchoredMenuSurface } from "@/shared/ui/component/AnchoredMenuSurface";
 import type { MenuAnchor } from "@/shared/ui/lib/menuLayout";
 import { cva } from "class-variance-authority";
 import { cn } from "@/shared/ui/lib/cn";
+import { focusChromeControl } from "@/shared/platform/lib/platform";
 
 export type { MenuAnchor } from "@/shared/ui/lib/menuLayout";
 export interface MenuItem {
@@ -32,12 +33,21 @@ export function ActionMenu({
   anchor,
   items,
   onClose,
+  autoFocusFirst = false,
 }: {
   title: string;
   anchor?: MenuAnchor;
   items: MenuItem[];
   onClose: () => void;
+  autoFocusFirst?: boolean;
 }) {
+  const first = useRef<React.ComponentRef<typeof Pressable>>(null);
+  const firstEnabled = autoFocusFirst ? items.findIndex((item) => !item.disabled) : -1;
+  useEffect(() => {
+    if (firstEnabled < 0) return;
+    const frame = requestAnimationFrame(() => focusChromeControl(first.current));
+    return () => cancelAnimationFrame(frame);
+  }, [firstEnabled]);
   return (
     <AnchoredMenuSurface
       title={title}
@@ -57,6 +67,7 @@ export function ActionMenu({
               <Separator className="my-xs w-auto mx-sm bg-tile-border" />
             )}
             <Pressable
+              ref={index === firstEnabled ? first : undefined}
               accessibilityRole="button"
               accessibilityLabel={item.label}
               accessibilityState={{ disabled: !!item.disabled }}
@@ -65,7 +76,7 @@ export function ActionMenu({
                 onClose();
                 item.onPress();
               }}
-              className={cn(menuRowVariants({ disabled: !!item.disabled }))}
+              className={cn(menuRowVariants({ disabled: !!item.disabled }), "focus:bg-sunken")}
             >
               <ChromeIcon
                 name={item.icon ?? "chevronRight"}

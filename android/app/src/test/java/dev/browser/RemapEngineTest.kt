@@ -72,6 +72,18 @@ class RemapEngineTest {
   assertEquals(KeyAction.Pass, e.route("NUMPAD_ENTER", true))
   assertEquals(KeyAction.Pass, e.route("NUMPAD_ENTER", false))
  }
+ @Test fun composingAddressLetsImeHandleMovementAndEscapeWithoutDismissingTheModal() {
+  val e = RemapEngine()
+  e.addressInputActive = true
+  e.chromeModalActive = true
+  for (key in listOf("DPAD_UP", "DPAD_DOWN", "TAB", "ESCAPE", "ENTER")) {
+   assertEquals(KeyAction.Pass, e.route(key, true, composing=true))
+   assertEquals(KeyAction.Pass, e.route(key, true, composing=false))
+   assertEquals(KeyAction.Pass, e.route(key, false))
+  }
+  assertEquals(KeyAction.InputKey("Escape"), e.route("ESCAPE", true))
+  assertEquals(KeyAction.InputKey("ShiftTab"), e.route("TAB", true, shift=true))
+ }
  @Test fun addressCapturePreservesModifiedShortcutsAndOrdinaryTyping() {
   val e = RemapEngine()
   e.addressInputActive = true

@@ -129,7 +129,7 @@ class MainActivity : ReactActivity() {
     return super.dispatchGenericMotionEvent(event)
   }
   override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean =
-      dev.browser.InputRouter.dispatch(event) { super.dispatchKeyEvent(it) }
+      dev.browser.InputRouter.dispatch(event, currentFocus) { super.dispatchKeyEvent(it) }
   override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
       dev.browser.PermissionCoordinator.handle(requestCode, grantResults)
       super.onRequestPermissionsResult(requestCode, permissions, grantResults)

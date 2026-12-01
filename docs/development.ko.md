@@ -74,7 +74,7 @@ Native/unit gate이며 앱을 설치하거나 특정 Android 기기·외부 iden
 | `./scripts/build-android.sh Debug` | `ll3.kr.yeoyu` | Metro에 연결되는 개발 APK |
 | `./scripts/build-android.sh LocalRelease` | `ll3.kr.yeoyu` | 이 기기의 Android debug key로 서명한 optimized test APK |
 | `./scripts/build-android.sh Acceptance` | `ll3.kr.yeoyu.acceptance` | destructive acceptance를 위한 별도 data slot |
-| `./scripts/build-android.sh Release` | `ll3.kr.yeoyu` | 실제 서명과 증가한 version이 필요한 distribution candidate |
+| `./scripts/build-android.sh Release` | `ll3.kr.yeoyu` | 실제 서명, 증가한 version, [실기기 태블릿 검증](tablet-acceptance.ko.md)이 필요한 배포 후보 |
 
 Build output은 Git에서 제외된 `dist/`로 복사됩니다. 저장소에는 signing key를 포함하지 않습니다. Debug, LocalRelease, Acceptance는 Android의 일반적인 기기별 debug key를 사용합니다.
 
@@ -92,7 +92,7 @@ bun start
 adb devices
 adb -s DEVICE_ID reverse tcp:8081 tcp:8081
 adb -s DEVICE_ID install -r android/app/build/outputs/apk/debug/app-debug.apk
-adb -s DEVICE_ID shell am start -n ll3.kr.yeoyu/.MainActivity
+adb -s DEVICE_ID shell am start -n ll3.kr.yeoyu/com.workspacebrowser.MainActivity
 ```
 
 일반 업데이트 과정에서 uninstall이나 app data 초기화를 사용하지 마세요. 기존 tab과 setting은 중요한 test data일 수 있습니다.
@@ -126,8 +126,10 @@ restore 전에 대상 앱을 한 번 실행해 데이터 디렉터리를 초기�
 - `YEORYU_VERSION_CODE`
 - `YEORYU_PREVIOUS_VERSION_CODE`
 - `YEORYU_VERSION_NAME`
+- `YEORYU_ACCEPTANCE_APK`
+- `YEORYU_ACCEPTANCE_REPORT`
 
-Validator는 누락·부분 입력, 증가하지 않은 version, Android debug certificate를 거부합니다. Signing file이나 값을 commit하지 마세요. 로컬에서 Release APK를 만들었더라도 certificate, version, hash, 설치·migration, distribution channel을 별도로 확인하기 전에는 public release가 아닙니다.
+[실기기 태블릿 검증](tablet-acceptance.ko.md)에 APK와 보고서 준비 방법이 있습니다. Validator는 누락·부분 입력, 증가하지 않은 version, Android debug certificate를 거부합니다. Signing file이나 값을 commit하지 마세요. 로컬에서 Release APK를 만들었더라도 certificate, version, hash, 설치·migration, distribution channel을 별도로 확인하기 전에는 public release가 아닙니다.
 
 ## Pull request checklist
 

@@ -7,10 +7,12 @@ updated_at: 2026-11-06
 arc_status: 유지보수 모드 — 2024-10부터 신규 기능 개발 중단, 주간 Chromium 보안 패치만 제공. 안드로이드에는 Arc Search만 존재
 yeoyu_source: docs/project-status.ko.md
 arc_census: docs/research/2026-10-11-version-upgrade-arc-gap.md §6
-status: complete
+status: historical
 ---
 
-# Arc 기능 갭 분석
+# Arc 기능 갭 분석 (과거 비교 자료)
+
+> **2026-11-06 기준의 스냅샷입니다.** 아래 표는 현재 로드맵이나 미구현 목록이 아닙니다. 현재는 Space 이름 변경·삭제·재정렬과 Firefox 계정 동기화를 지원합니다. 지원 범위와 제한은 [현재 프로젝트 상태](project-status.ko.md)를 기준으로 확인하세요.
 
 이 문서는 Yeoyu를 Arc의 동결된 기능 목록과 비교합니다. 2026-11-06에 전 행을 소스 기준으로 재판정했습니다(독립 조사 6섹션, 2섹션은 교차 검증 — 판정 불일치 0). Arc는 유지보수 모드입니다. 2024년 10월에 신규 기능 개발이 중단되었고 2025년 5월에 공식 확인되었으며, 그 이후 릴리스는 주간 Chromium 보안 패치만 담습니다. 안드로이드에는 데스크톱급 Arc가 없고, 사이드바·Spaces가 없는 검색 우선 모바일 브라우저인 Arc Search만 존재합니다.
 

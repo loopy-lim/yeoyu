@@ -71,10 +71,10 @@ This is a native/unit gate. It does not install the app or verify behavior again
 
 | Command | Application | Purpose |
 | --- | --- | --- |
-| `./scripts/build-android.sh Debug` | `com.workspacebrowser` | Metro-connected development APK |
-| `./scripts/build-android.sh LocalRelease` | `com.workspacebrowser` | Locally optimized test APK signed with the machine's Android debug key |
-| `./scripts/build-android.sh Acceptance` | `com.workspacebrowser.acceptance` | Separate-data test slot for destructive acceptance cases |
-| `./scripts/build-android.sh Release` | `com.workspacebrowser` | Distribution candidate requiring real signing and a higher version |
+| `./scripts/build-android.sh Debug` | `ll3.kr.yeoyu` | Metro-connected development APK |
+| `./scripts/build-android.sh LocalRelease` | `ll3.kr.yeoyu` | Locally optimized test APK signed with the machine's Android debug key |
+| `./scripts/build-android.sh Acceptance` | `ll3.kr.yeoyu.acceptance` | Test slot with separate app data |
+| `./scripts/build-android.sh Release` | `ll3.kr.yeoyu` | Distribution candidate requiring signing, a higher version, and [physical tablet acceptance](tablet-acceptance.ko.md) |
 
 Build outputs are copied to `dist/`, which is ignored by Git. The repository does not contain a signing key. Android's normal per-machine debug key is used for Debug, LocalRelease, and Acceptance.
 
@@ -92,7 +92,7 @@ In another terminal, select the target explicitly:
 adb devices
 adb -s DEVICE_ID reverse tcp:8081 tcp:8081
 adb -s DEVICE_ID install -r android/app/build/outputs/apk/debug/app-debug.apk
-adb -s DEVICE_ID shell am start -n com.workspacebrowser/.MainActivity
+adb -s DEVICE_ID shell am start -n ll3.kr.yeoyu/com.workspacebrowser.MainActivity
 ```
 
 Do not uninstall or clear app data as a routine update step. Existing tabs and settings may be valuable test data.
@@ -108,8 +108,10 @@ Do not uninstall or clear app data as a routine update step. Existing tabs and s
 - `YEORYU_VERSION_CODE`
 - `YEORYU_PREVIOUS_VERSION_CODE`
 - `YEORYU_VERSION_NAME`
+- `YEORYU_ACCEPTANCE_APK`
+- `YEORYU_ACCEPTANCE_REPORT`
 
-The validator rejects missing or partial inputs, non-increasing versions, and the Android debug certificate. Never commit signing files or values. A locally assembled Release APK is still not a public release until its certificate, version, hash, installation/migration behavior, and distribution channel are independently verified.
+See [physical tablet acceptance](tablet-acceptance.ko.md) for the APK and report procedure. The validator rejects missing or partial inputs, non-increasing versions, and the Android debug certificate. Never commit signing files or values. A locally assembled Release APK is still not a public release until its certificate, version, hash, installation/migration behavior, and distribution channel are independently verified.
 
 ## Pull request checklist
 

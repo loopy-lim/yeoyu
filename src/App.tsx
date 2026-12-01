@@ -74,8 +74,9 @@ import { retainLiveTabs, updateSitePreference } from "@/app/lib/browserWorkflows
 import { NavigationEventOrder } from "@/domains/navigation/lib/navigationEvents";
 import { NEW_TAB_URL } from "@/domains/tabs/constants/tabDefaults";
 import { useClosedTabs } from "@/domains/tabs/hooks/useClosedTabs";
+import { RecentlyClosedTabsDialog } from "@/domains/tabs/component/RecentlyClosedTabsDialog";
 import { favicons } from "@/domains/navigation/lib/favicons";
-import { platform } from "@/shared/platform/lib/platform";
+import { focusChromeControl, platform } from "@/shared/platform/lib/platform";
 import { SyncSettingsSection } from "@/domains/sync/component/SyncSettingsSection";
 import { SidebarSyncRegion } from "@/domains/sync/component/SidebarSyncRegion";
 import { SidebarSyncedTabsRegion } from "@/domains/sync/component/SidebarSyncedTabsRegion";
@@ -358,6 +359,9 @@ const imeLiftStyle = (keyboardInset: number) =>
   keyboardInset > 0
     ? { transform: [{ translateY: -keyboardInset }] }
     : undefined;
+const readClosedTabs = () => platform.readClosedTabs();
+const saveClosedTabs = (json: string) => platform.saveClosedTabs(json);
+
 export default function App() {
   return (
     <SafeAreaProvider>
@@ -410,6 +414,7 @@ function BrowserApp() {
   const [notice, setNotice] = useState("");
   const [splitLayout, setSplitLayout] = useState<SplitLayout | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
+  const [focusPaneOnCommit, setFocusPaneOnCommit] = useState<string | null>(null);
   const [playing, setPlaying] = useState<string[]>([]);
   const [palette, setPalette] = useState(false);
   const [query, setQuery] = useState("");
@@ -427,7 +432,7 @@ function BrowserApp() {
   // Touch entry raises the soft keyboard; hardware-shortcut entry keeps it
   // suppressed (the adjustNothing/⌘T IME-flicker guard).
   const [quickOpenSoft, setQuickOpenSoft] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState<false | "history" | "closed">(false);
   const [spaceSwitcher, setSpaceSwitcher] = useState(false);
   const [ctxMenuTabId, setCtxMenuTabId] = useState<string | null>(null);
   const [ctxMenuAnchor, setCtxMenuAnchor] = useState<MenuAnchor | undefined>();
@@ -442,7 +447,8 @@ function BrowserApp() {
     id?: string;
     anchor?: MenuAnchor;
   } | null>(null);
-  const [splitPickerTabId, setSplitPickerTabId] = useState<string | null>(null);
+  const [splitPicker, setSplitPicker] = useState<{ tabId: string; keyboard: boolean } | null>(null);
+  const splitPickerTabId = splitPicker?.tabId;
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [splitGroupDialog, setSplitGroupDialog] = useState<
     "save" | "manage" | null
@@ -617,8 +623,11 @@ function BrowserApp() {
     () => new FrameCoalescer<{ owner: SplitLayout; ratio: number }>(() => {})
   );
   const refs = useRef(new Map<string, SurfaceRef>());
+  const sidebarAddressRef = useRef<React.ComponentRef<typeof Pressable>>(null);
+  const toolbarAddressRef = useRef<React.ComponentRef<typeof Pressable>>(null);
+  const littleArcAddressRef = useRef<React.ComponentRef<typeof Pressable>>(null);
   const [registry] = useState(() => new CommandRegistry());
-  const closedTabs = useClosedTabs(state?.workspaces);
+  const closedTabs = useClosedTabs(readClosedTabs, saveClosedTabs);
   const lastFindQuery = useRef("");
   const pinnedSectionRef = useRef<React.ElementRef<typeof View>>(null);
   const pinnedSectionBounds = useRef<Bounds | null>(null);
@@ -1008,11 +1017,12 @@ function BrowserApp() {
     settings ||
     keys ||
     spaceSwitcher ||
-    historyOpen ||
+    !!historyOpen ||
     boostsOpen ||
     !!ctxMenuTabId ||
     !!sidebarMenu ||
     !!splitPickerTabId ||
+    !!splitGroupDialog ||
     newFolderOpen;
   // Sheets are siblings of the canvas. Hide only the underlying sidebar/page
   // accessibility tree; in-page find intentionally keeps that tree available.
@@ -1061,6 +1071,23 @@ function BrowserApp() {
   // also uses those final dimensions in its first commit.
   const fixedSplitGeometry =
     pipVisible || splitRestoreToken !== undefined || splitMotion.settled;
+  const targetPane = first?.id === target ? first : second;
+  const blankDashboard = targetPane?.url === NEW_TAB_URL && !controller.isPopupTab(targetPane.id);
+  useEffect(() => {
+    if (!focusPaneOnCommit || accessibilityBlocking || findTab) return;
+    if (focusPaneOnCommit !== target) {
+      setFocusPaneOnCommit(null);
+      return;
+    }
+    const frame = requestAnimationFrame(() => {
+      const surface = !blankDashboard && refs.current.get(focusPaneOnCommit);
+      if (surface) Commands.focusContent(surface);
+      else focusChromeControl(littleArcAddressRef.current ??
+        (ui.sidebarCollapsed ? toolbarAddressRef.current : sidebarAddressRef.current));
+      setFocusPaneOnCommit(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusPaneOnCommit, accessibilityBlocking, findTab, target, blankDashboard, ui.sidebarCollapsed]);
   const contentFullscreen = !!fullscreenTabId;
   const isLittleArc = Boolean(
     littleArcTabId &&
@@ -1192,6 +1219,7 @@ function BrowserApp() {
         .then(() => {
           if (leaveSplit) setSplitLayout(null);
           setFocused(id);
+          setFocusPaneOnCommit(id);
           // Focusing another tab implicitly dismisses the overlay; clear the
           // crash marker with it or recovery would reopen a card whose tab
           // already lives in the sidebar.
@@ -1221,18 +1249,26 @@ function BrowserApp() {
     }
     bringWindowTabHome(id, () => activateTab(id));
   };
-  const createTabAndShow = (url?: string, workspaceId?: string) => {
-    run(
-      controller.createTab(url, workspaceId).then((snapshot) => {
-        setSplitLayout(null);
-        setFocused(snapshot.activeTabId ?? null);
-        // A new tab steals focus, which dismisses an open overlay without
-        // its close path; drop the card state and marker here too.
-        setLittleArcTabId(null);
-        updateUi({ type: "setLittleArcActiveTab", id: null });
-      })
-    );
-  };
+  const createTabInSpace = (url?: string, workspaceId?: string) =>
+    controller.createTab(url, workspaceId).then((snapshot) => {
+      setSplitLayout(null);
+      setFocused(snapshot.activeTabId ?? null);
+      setFocusPaneOnCommit(snapshot.activeTabId ?? null);
+      setLittleArcTabId(null);
+      updateUi({ type: "setLittleArcActiveTab", id: null });
+    });
+  const createTabAndShow = (url?: string, workspaceId?: string) =>
+    run(createTabInSpace(url, workspaceId));
+  const reopenClosedTab = (key: string | null) => run(closedTabs.reopen(key, async (entry) => {
+    const workspaceId = controller.getSnapshot()?.workspaces.some(({ id }) => id === entry.workspaceId)
+      ? entry.workspaceId
+      : undefined;
+    await createTabInSpace(entry.url, workspaceId);
+    if (key !== null) {
+      settingsReturn.current = null;
+      setHistoryOpen((current) => current === "closed" ? false : current);
+    }
+  }));
   const createPrivateTabAndShow = (url?: string) => {
     run(
       controller
@@ -1303,6 +1339,7 @@ function BrowserApp() {
                     ratio: group.ratioMilli / 1000,
                   });
                   setFocused(firstId);
+                  setFocusPaneOnCommit(firstId);
                 });
             });
         })
@@ -1399,6 +1436,7 @@ function BrowserApp() {
       controller.activateWorkspace(id).then((snapshot) => {
         setSplitLayout(null);
         setFocused(snapshot.activeTabId ?? null);
+        setFocusPaneOnCommit(snapshot.activeTabId ?? null);
       })
     );
   };
@@ -1585,7 +1623,7 @@ function BrowserApp() {
     activatableTabs(state?.tabs, state?.activeWorkspaceId).some(
       (t) => t.id !== active.id && !!t.private === !!active.private
     );
-  const toggleSplit = () => {
+  const toggleSplit = (keyboard = false) => {
     if (validSplit) {
       const closing = validSplit;
       if (!target) return;
@@ -1595,9 +1633,10 @@ function BrowserApp() {
       run(
         controller.activate(target, [target]).then(() => {
           setSplitLayout((current) => (current === closing ? null : current));
+          setFocusPaneOnCommit(target);
         })
       );
-    } else if (target) setSplitPickerTabId(target);
+    } else if (target) setSplitPicker({ tabId: target, keyboard });
   };
   // Touch entry raises the soft keyboard (primary input on a keyboard-less
   // tablet); hardware shortcuts keep it suppressed to avoid the IME/⌘T
@@ -1625,6 +1664,11 @@ function BrowserApp() {
     quickOpenInputRef.current?.blur();
     setQuickOpen(false);
     setQuickOpenEdit(false);
+    setFocusPaneOnCommit(target ?? null);
+  };
+  const closeSplitPicker = () => {
+    setSplitPicker(null);
+    setFocusPaneOnCommit(target ?? null);
   };
   const favoriteCurrent = () => {
     const current = state?.tabs.find((t) => t.id === target);
@@ -1666,15 +1710,16 @@ function BrowserApp() {
     ? state?.tabs.find((t) => t.id === ctxMenuTabId) ?? null
     : null;
   const closeTab = (tabId: string) => {
-    closedTabs.remember(state?.tabs.find((tab) => tab.id === tabId));
-    // The domain seeds the active space's replacement atomically when the
-    // space empties; panes follow the published activeTabId.
-    run(
-      controller.close(tabId).then(() => {
-        if (validSplit && [validSplit.first, validSplit.second].includes(tabId))
-          setSplitLayout(null);
-      })
-    );
+    const tab = state?.tabs.find((candidate) => candidate.id === tabId);
+    const closed = controller.close(tabId).then((snapshot) => {
+      if (validSplit && [validSplit.first, validSplit.second].includes(tabId))
+        setSplitLayout(null);
+      if (tabId === target) {
+        setFocused(snapshot.activeTabId ?? null);
+        setFocusPaneOnCommit(snapshot.activeTabId ?? null);
+      }
+    });
+    run(closedTabs.remember(tab, closed));
   };
   // Sidebar web panels: a panel is a background tab rendered in the sidebar
   // instead of the content canvas, so opening one never disturbs the active
@@ -1866,15 +1911,13 @@ function BrowserApp() {
   registry.register("tab.close", () => {
     if (target) closeTab(target);
   });
-  registry.register("tab.reopen", () => {
-    const last = closedTabs.take();
-    if (last) createTabAndShow(last.url, last.workspaceId);
-  });
+  registry.register("tab.reopen", () => reopenClosedTab(null));
+  registry.register("tabs.recentlyClosed", () => setHistoryOpen("closed"));
   registry.register("tab.next", () => stepTab(1));
   registry.register("tab.prev", () => stepTab(-1));
   registry.register("location.focus", openLocationEditor);
   registry.register("commandPalette.open", () => setPalette((p) => !p));
-  registry.register("history.open", () => setHistoryOpen(true));
+  registry.register("history.open", () => setHistoryOpen("history"));
   registry.register("find.open", () => {
     if (target) {
       setFindResult(null);
@@ -1953,7 +1996,7 @@ function BrowserApp() {
     if (target) run(controller.reset(target));
   });
   registry.register("browser.split", () => {
-    if (!validSplit) toggleSplit();
+    if (!validSplit) toggleSplit(true);
   });
   registry.register("browser.split.close", () => {
     if (validSplit) toggleSplit();
@@ -1983,10 +2026,16 @@ function BrowserApp() {
     setSplitGroupDialog("manage")
   );
   registry.register("browser.focusPane.1", () => {
-    if (first) setFocused(first.id);
+    if (first) {
+      setFocused(first.id);
+      setFocusPaneOnCommit(first.id);
+    }
   });
   registry.register("browser.focusPane.2", () => {
-    if (second) setFocused(second.id);
+    if (second) {
+      setFocused(second.id);
+      setFocusPaneOnCommit(second.id);
+    }
   });
   for (let i = 1; i <= 9; i++)
     registry.register(`tab.activate.${i}`, () => {
@@ -2710,11 +2759,15 @@ function BrowserApp() {
       [!!findTab, closeFind],
       [!!ctxMenuTabId, () => setCtxMenuTabId(null)],
       [!!sidebarMenu, () => setSidebarMenu(null)],
-      [!!splitPickerTabId, () => setSplitPickerTabId(null)],
+      [!!splitPickerTabId, closeSplitPicker],
+      [!!splitGroupDialog, () => {
+        setSplitGroupDialog(null);
+        setFocusPaneOnCommit(target ?? null);
+      }],
       [newFolderOpen, () => setNewFolderOpen(false)],
       [spaceSwitcher, () => setSpaceSwitcher(false)],
       [
-        historyOpen,
+        !!historyOpen,
         () => closeSettingsChild("history", () => setHistoryOpen(false)),
       ],
       [palette, () => setPalette(false)],
@@ -2807,6 +2860,7 @@ function BrowserApp() {
     ctxMenuTabId,
     sidebarMenu,
     splitPickerTabId,
+    splitGroupDialog,
     newFolderOpen,
     spaceSwitcher,
     historyOpen,
@@ -3765,7 +3819,7 @@ function BrowserApp() {
           label: tr("chrome.history"),
           icon: "history",
           dividerBefore: true,
-          onPress: () => setHistoryOpen(true),
+          onPress: () => setHistoryOpen("history"),
         },
         {
           id: "downloads",
@@ -3928,7 +3982,7 @@ function BrowserApp() {
                 label: tr("chrome.openSplit"),
                 icon: "split" as const,
                 disabled: !!tab.suspended,
-                onPress: () => setSplitPickerTabId(tab.id),
+                onPress: () => setSplitPicker({ tabId: tab.id, keyboard: false }),
               },
               {
                 id: "duplicate",
@@ -4226,6 +4280,7 @@ function BrowserApp() {
                     <View className="flex-row items-center gap-sm">
                       <View className="flex-1">
                         <AddressTrigger
+                          controlRef={sidebarAddressRef}
                           url={addressValue}
                           security={target ? browser.security[target] : undefined}
                           onPress={() => openLocationEditor("touch")}
@@ -5237,6 +5292,7 @@ function BrowserApp() {
                         />
                         <AddressTrigger
                           compact
+                          controlRef={littleArcAddressRef}
                           url={addressValue}
                           security={target ? browser.security[target] : undefined}
                           onPress={() => openLocationEditor("touch")}
@@ -5355,6 +5411,7 @@ function BrowserApp() {
                       />
                       <AddressTrigger
                         compact
+                        controlRef={toolbarAddressRef}
                         url={addressValue}
                         security={target ? browser.security[target] : undefined}
                         onPress={() => openLocationEditor("touch")}
@@ -5382,7 +5439,7 @@ function BrowserApp() {
                         validSplit ? "chrome.unsplitButton" : "chrome.split"
                       )}
                       icon="split"
-                      onPress={toggleSplit}
+                      onPress={() => toggleSplit()}
                       disabled={!validSplit && !splitCandidate}
                     />
                     <TabSwipePreviewBadge preview={toolbarTabSwipe.preview} />
@@ -5796,7 +5853,7 @@ function BrowserApp() {
                   }
                   onSplit={() => {
                     exitSelectionMode();
-                    setSplitPickerTabId(menuTab.id);
+                    setSplitPicker({ tabId: menuTab.id, keyboard: false });
                   }}
                   onCopyLink={() => {
                     platform.copyToClipboard(menuTab.url);
@@ -5979,7 +6036,7 @@ function BrowserApp() {
                         id: "unsplit",
                         label: tr("chrome.unsplit"),
                         icon: "sidebar",
-                        onPress: toggleSplit,
+                        onPress: () => toggleSplit(),
                       },
                     ]}
                   />
@@ -6057,14 +6114,15 @@ function BrowserApp() {
             )}
             <OverlaySheet
               open={!!splitPickerTabId}
-              onClose={() => setSplitPickerTabId(null)}
+              onClose={closeSplitPicker}
               bottomInset={keyboardInset}
               reducedMotion={reducedMotion}
             >
               {splitPickerTabId && (
                 <ActionMenu
                   title={tr("chrome.chooseSplitTab")}
-                  onClose={() => setSplitPickerTabId(null)}
+                  autoFocusFirst={splitPicker?.keyboard}
+                  onClose={closeSplitPicker}
                   items={activatableTabs(state?.tabs, state?.activeWorkspaceId)
                     .filter(
                       (tab) =>
@@ -6093,6 +6151,7 @@ function BrowserApp() {
                                 ratio: 0.5,
                               });
                               setFocused(origin);
+                              setFocusPaneOnCommit(origin);
                             })
                         );
                       },
@@ -6344,22 +6403,37 @@ function BrowserApp() {
               bottomInset={keyboardInset}
               reducedMotion={reducedMotion}
             >
-              <HistoryDialog
-                entries={history.entries}
-                syncedVisits={selectSyncedHistoryDialogRows(syncState.history)}
-                onOpen={(url) => {
-                  settingsReturn.current = null;
-                  createTabAndShow(url);
-                }}
-                onClear={() => {
-                  void history.clear().then((ok) => {
-                    if (!ok) setError(tr("chrome.historyClearFailed"));
-                  });
-                }}
-                onClose={() =>
-                  closeSettingsChild("history", () => setHistoryOpen(false))
-                }
-              />
+              {historyOpen === "history" ? (
+                <HistoryDialog
+                  entries={history.entries}
+                  syncedVisits={selectSyncedHistoryDialogRows(syncState.history)}
+                  onOpen={(url) => {
+                    settingsReturn.current = null;
+                    createTabAndShow(url);
+                  }}
+                  onShowClosed={() => setHistoryOpen("closed")}
+                  onClear={() => {
+                    void history.clear().then((ok) => {
+                      if (!ok) setError(tr("chrome.historyClearFailed"));
+                    });
+                    void closedTabs.clear().then((ok) => {
+                      if (!ok) setError(tr("closedTabs.storageError"));
+                    });
+                  }}
+                  onClose={() =>
+                    closeSettingsChild("history", () => setHistoryOpen(false))
+                  }
+                />
+              ) : historyOpen === "closed" && (
+                <RecentlyClosedTabsDialog
+                  entries={closedTabs.entries}
+                  storageError={closedTabs.storageError}
+                  workspaces={state?.workspaces ?? []}
+                  activeId={state?.activeWorkspaceId}
+                  onReopen={reopenClosedTab}
+                  onClose={() => closeSettingsChild("history", () => setHistoryOpen(false))}
+                />
+              )}
             </OverlaySheet>
             {drag && (
               <AnimatedView
@@ -7438,7 +7512,7 @@ function BrowserApp() {
                             className={c.settingsAction}
                             onPress={() => {
                               openSettingsChild("history");
-                              setHistoryOpen(true);
+                              setHistoryOpen("history");
                             }}
                           >
                             <View className={c.settingsToggleCopy}>

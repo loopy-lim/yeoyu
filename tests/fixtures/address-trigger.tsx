@@ -65,6 +65,9 @@ const appEntry = (index: number, url: string, security?: BrowserSecurity) => {
     "target",
     "browser",
     "openLocationEditor",
+    "sidebarAddressRef",
+    "littleArcAddressRef",
+    "toolbarAddressRef",
     compiled + "\nreturn value;"
   )(
     React,
@@ -75,7 +78,10 @@ const appEntry = (index: number, url: string, security?: BrowserSecurity) => {
     sidebarAddressLabel,
     "current",
     { security: { current: security } },
-    () => {}
+    () => {},
+    { current: null },
+    { current: null },
+    { current: null }
   ) as React.ReactElement;
 };
 const trees: ReactTestRenderer[] = [];

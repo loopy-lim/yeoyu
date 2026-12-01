@@ -22,6 +22,7 @@
 - 호환되는 Mozilla 확장 검색·설치, 툴바 동작, 권한 검토·철회, 확장 페이지 제어.
 - 시작할 때 내장 확장을 재시작하지 않고, session의 첫 문서는 두 내장 확장이 settle한 뒤 적재합니다. 확장 재시작 중 큐잉된 port가 재생되며 죽던 `EventDispatcher.shutdownNative` 크래시를 제거합니다.
 - 재시작 후에도 남는 이름 지정 가능한 저장 split group(방향·비율 복원), 탭 이름 변경(다른 URL 이동 시 해제), 일괄 닫기·스페이스 이동이 있는 탭 멀티 셀렉트.
+- 방문 기록 → 최근 닫은 탭에서 최근 12개 일반 웹 탭을 Space별로 다시 열 수 있습니다. URL과 제목은 이 기기에만 남습니다. 비공개 탭, 고정 탭, 즐겨찾기, 웹 패널과 페이지 입력 상태는 포함하지 않습니다.
 - 보안 DNS(auto/off/HTTPS 사용자 지정 리졸버) 설정과 페이지를 PDF로 캡처해 공유 시트로 보내는 기능.
 - 로딩 중 주소 영역 새로고침 버튼의 정지 전환(사이드바·컴팩트 툴바·보조 창), 콘텐츠 메뉴의 링크·이미지 다운로드와 새 비공개 탭 열기, 사이드바 메뉴의 페이지 내 찾기·페이지 링크 공유·다운로드 목록·사이트별 데스크톱 모드 전환.
 - 시계, 테마 배경, 편집 가능한 고정 사이트 바로가기(최대 12개)를 가진 새 탭 대시보드. 빠른 열기는 대시보드 위 overlay로 동작.
@@ -34,8 +35,8 @@
 
 - Rust, Bun, Python, contrast, TypeScript, generated-code 검사용 `./scripts/check.sh`.
 - Native policy용 Android JUnit.
-- Local test APK를 assembly하는 CI.
-- Development, acceptance, distribution signing을 구분하는 build profile.
+- 별도 설치 슬롯의 Acceptance APK와 소스 커밋·체크섬을 제공하는 Android CI.
+- 같은 Acceptance APK의 [실기기 태블릿 검증 보고서](tablet-acceptance.ko.md)가 있어야 진행되는 배포 빌드.
 
 이 gate는 source와 build 동작을 확인합니다. 이것만으로 안전한 daily-driver browser, public-release signing, store 배포, 모든 웹사이트 호환성을 증명하지는 않습니다.
 
