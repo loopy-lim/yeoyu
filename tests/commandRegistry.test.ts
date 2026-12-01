@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { CommandRegistry } from "../src/commandRegistry";
+import { CommandRegistry } from "../src/domains/settings/lib/commandRegistry";
 
 test("commands expose readable titles, preserve execution and omit compatibility aliases", () => {
   const registry = new CommandRegistry();

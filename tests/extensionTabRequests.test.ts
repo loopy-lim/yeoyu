@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { Snapshot } from "../generated/types";
-import { BrowserController, type BrowserCommands, type BrowserStorage } from "../src/BrowserController";
-import { focusBrowserWindow } from "../src/browserFocus";
+import { BrowserController, type BrowserCommands, type BrowserStorage } from "../src/app/lib/BrowserController";
+import { focusBrowserWindow } from "../src/domains/windows/lib/browserFocus";
 
 function deferred() {
   let resolve!: () => void;

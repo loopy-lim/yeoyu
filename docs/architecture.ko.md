@@ -16,6 +16,20 @@
 | Generated JSI (`generated/`, `modules/unikit-jsi/`) | TypeScript와 Rust 사이의 typed transport | 제품 policy |
 | Android (`android/`) | `GeckoSession` registry, browser surface, system intent, permission, file, download, media 연동 | 영속 workspace 의미 |
 
+## 프런트엔드 디렉터리
+
+`src/App.tsx`와 `src/app/`은 도메인과 Android 플랫폼을 연결합니다. 탭, Space, 탐색, 동기화 등 제품 기능은 `src/domains/<도메인>/`에 두고, 여러 도메인이 쓰는 UI와 플랫폼 코드는 `src/shared/`에 둡니다.
+
+| 디렉터리 | 책임 |
+| --- | --- |
+| `component/` | 해당 도메인의 화면과 상호작용 |
+| `hooks/` | React 상태와 효과의 수명 |
+| `lib/` | 도메인 정책, 저장소, 어댑터 |
+| `constants/` | UI나 정책에서 함께 쓰는 고정값 |
+| `query/` | 현재 상태를 화면이나 명령이 읽을 형태로 변환하는 순수 함수 |
+
+도메인에 코드가 없는 디렉터리는 만들지 않습니다. 읽기 쿼리에 네트워크나 쓰기 로직을 넣지 않습니다. 직렬화 가능한 브라우저 도메인의 원본은 이전과 같이 Rust입니다.
+
 ## 상태 흐름
 
 1. UI action을 typed browser command로 바꿉니다.
@@ -53,9 +67,9 @@ bun run codegen --check
 
 ## UI quality gate
 
-React Native chrome은 Uniwind로 `global.css`의 Tailwind class를 컴파일합니다. 공통 component variant는 `src/ui/variants.ts`의 CVA를 사용하고, `cn`은 조건부 class를 합치고 충돌하는 utility를 정리합니다. `ThemeScope`는 semantic theme role을 각 React root 또는 중첩 Space의 scoped variable로 바꾸어 창별 색상을 독립적으로 유지합니다.
+React Native chrome은 Uniwind로 `global.css`의 Tailwind class를 컴파일합니다. 공통 component variant는 `src/shared/ui/lib/variants.ts`의 CVA를 사용하고, `cn`은 조건부 class를 합치고 충돌하는 utility를 정리합니다. `ThemeScope`는 semantic theme role을 각 React root 또는 중첩 Space의 scoped variable로 바꾸어 창별 색상을 독립적으로 유지합니다.
 
-Theme role, contrast, motion은 `src/theme.ts`, `src/themeGates.ts`, `src/chrome/motion.ts`에 있습니다. Runtime style은 animation, 측정한 geometry, 키보드 bounds, native view adapter처럼 실행 중 결정되는 값에 사용합니다. `scripts/contrast-check.ts`, TypeScript test, 컴파일된 style의 layout 검사, geometry check가 기계적으로 확인 가능한 범위를 강제합니다. 기기 screenshot은 특정 build를 보여줄 수 있지만 현재 source check를 대신하지 않습니다.
+Theme role, contrast, motion은 `src/shared/ui/constants/theme.ts`, `src/shared/ui/lib/themeGates.ts`, `src/shared/ui/lib/motion.ts`에 있습니다. Runtime style은 animation, 측정한 geometry, 키보드 bounds, native view adapter처럼 실행 중 결정되는 값에 사용합니다. `scripts/contrast-check.ts`, TypeScript test, 컴파일된 style의 layout 검사, geometry check가 기계적으로 확인 가능한 범위를 강제합니다. 기기 screenshot은 특정 build를 보여줄 수 있지만 현재 source check를 대신하지 않습니다.
 
 ## Test seam
 

@@ -1,5 +1,5 @@
 import { expect, spyOn, test } from "bun:test";
-import { FaviconCache } from "../src/favicons";
+import { FaviconCache } from "../src/domains/navigation/lib/favicons";
 
 function pngResponse(
   bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4, 5, 6, 7, 8])

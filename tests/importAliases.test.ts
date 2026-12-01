@@ -65,7 +65,7 @@ function metroModule(specifier: string, origin = "src/App.tsx") {
 
 test("app aliases resolve to the same source files in Bun and native Metro", () => {
   for (const [specifier, file] of [
-    ["@/ui/cn", "src/ui/cn.ts"],
+    ["@/shared/ui/lib/cn", "src/shared/ui/lib/cn.ts"],
     [
       "@modules/browser-surface/src/BrowserSurfaceNativeComponent",
       "modules/browser-surface/src/BrowserSurfaceNativeComponent.ts",
@@ -110,7 +110,7 @@ test("app aliases preserve Uniwind internal sources and Unikit generated specifi
     ),
   });
   expect(() =>
-    metroModule("@/ui/cn", "node_modules/react-native/index.js")
+    metroModule("@/shared/ui/lib/cn", "node_modules/react-native/index.js")
   ).toThrow();
 });
 
@@ -122,9 +122,9 @@ test("relative test mocks and app aliases share one canonical Bun module", () =>
       `
     import {mock} from "bun:test";
     const runtime = {source: "native-test-port"};
-    mock.module("./src/platform", () => ({platform: runtime}));
-    const alias = await import("@/platform");
-    const relative = await import("./src/platform");
+    mock.module("./src/shared/platform/lib/platform", () => ({platform: runtime}));
+    const alias = await import("@/shared/platform/lib/platform");
+    const relative = await import("./src/shared/platform/lib/platform");
     if (alias.platform !== relative.platform || alias.platform !== runtime)
       throw new Error("Alias imports escaped the canonical native test port");
   `,

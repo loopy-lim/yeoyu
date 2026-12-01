@@ -37,8 +37,8 @@ const platform =
             reads.push({ scope, resolve, reject })
           ),
       };
-mock.module("../../src/platform", () => ({ platform }));
-const { useInputViewport } = await import("../../src/hooks/useInputViewport");
+mock.module("../../src/shared/platform/lib/platform", () => ({ platform }));
+const { useInputViewport } = await import("../../src/shared/platform/hooks/useInputViewport");
 let main = { keyboardInset: 0, visibleHeight: 0 };
 let second = { keyboardInset: 0, visibleHeight: 0 };
 function Scene({ scope = "tab-b" }: { scope?: string }) {

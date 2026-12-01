@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { parseDownloadHistoryStatus } from "../src/downloadHistory";
+import { parseDownloadHistoryStatus } from "../src/domains/library/lib/downloadHistory";
 
 test("only an explicitly resettable damaged history exposes destructive recovery", () => {
   expect(parseDownloadHistoryStatus('{"state":"damaged","message":"History damaged","canReset":true}').canReset).toBe(true);

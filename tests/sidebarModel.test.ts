@@ -13,7 +13,7 @@ import {
   batchCloseTargets,
   batchMoveTargets,
   clearUnpinnedTargets,
-} from "../src/sidebarModel";
+} from "../src/domains/workspaces/lib/sidebarModel";
 
 test("a retained saved tab cannot survive in a frozen split after its live page closes", () => {
   const layout = { first: "saved", second: "ordinary", ratio: 0.5 };

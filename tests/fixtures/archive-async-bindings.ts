@@ -68,7 +68,7 @@ const harness = makeAsyncByIdNative();
 (globalThis as { __unikitNative?: UnikitJSIAsyncNative }).__unikitNative =
   harness.native;
 
-const archive = await import("../../src/archiveAsyncInvoke");
+const archive = await import("../../src/domains/library/lib/archiveAsyncInvoke");
 
 const exportArchive = archive.bindAsyncFrameCommand("workArchiveExport");
 assert.notEqual(exportArchive, generatedSync);

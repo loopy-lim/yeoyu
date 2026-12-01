@@ -27,10 +27,10 @@ mock.module("react-native", () => ({
 }));
 mock.module("react-native-svg", () => ({ default: "Svg", Path: "Path" }));
 const { SplitSidebarItem, SidebarFolderItem, SidebarPageMenu } = await import(
-  "../../src/components/SidebarCollections"
+  "../../src/domains/workspaces/component/SidebarCollections"
 );
-const { SidebarLayer } = await import("../../src/chrome/SidebarInteraction");
-const { Favicon } = await import("../../src/components/Favicon");
+const { SidebarLayer } = await import("../../src/domains/workspaces/component/SidebarInteraction");
+const { Favicon } = await import("../../src/domains/navigation/component/Favicon");
 const trees: ReactTestRenderer[] = [];
 async function mount(element: React.ReactElement) {
   let tree!: ReactTestRenderer;

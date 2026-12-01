@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { parse } from "@babel/parser";
-import { PermissionRequests } from "../../src/permissionRequests";
+import { PermissionRequests } from "../../src/domains/permissions/lib/permissionRequests";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const scenario = process.argv[2];
@@ -24,7 +24,7 @@ const reads: Array<{ resolve(json: string): void; reject(error: Error): void }> 
 const platform = scenario === "unsupported" ? {} : {
   windowTabs: () => new Promise<string>((resolve, reject) => reads.push({ resolve, reject })),
 };
-mock.module("../../src/platform", () => ({ platform }));
+mock.module("../../src/shared/platform/lib/platform", () => ({ platform }));
 
 // Execute App's actual ownership block, including the permission snapshot
 // selector. This reaches both the native effect and the routing consumer.
@@ -56,7 +56,7 @@ visit(ast);
 assert(start >= 0 && end > start, "the actual App ownership and permission blocks must be exercised");
 const block = source.slice(start, end);
 const useWindowTabs = block.includes("useWindowTabs")
-  ? (await import("../../src/hooks/useWindowTabs")).useWindowTabs
+  ? (await import("../../src/domains/tabs/hooks/useWindowTabs")).useWindowTabs
   : undefined;
 const javascript = new Bun.Transpiler({ loader: "tsx" }).transformSync(`function ownership() {
   ${block}

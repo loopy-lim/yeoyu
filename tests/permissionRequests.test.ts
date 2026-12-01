@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
-import { SitePermissions } from "../src/permissions";
+import { SitePermissions } from "../src/domains/permissions/lib/permissions";
 import {
   PermissionRequests,
   answerPermission,
   permissionSupportsOnce,
-} from "../src/permissionRequests";
+} from "../src/domains/permissions/lib/permissionRequests";
 
 const request = (requestId: number) => ({
   requestId,

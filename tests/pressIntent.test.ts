@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ContextPressGuard } from "../src/pressIntent";
+import { ContextPressGuard } from "../src/shared/ui/lib/pressIntent";
 
 test("secondary mouse press opens a menu and suppresses the following responder release", () => {
   const guard = new ContextPressGuard();

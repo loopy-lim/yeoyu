@@ -75,7 +75,7 @@ mock.module("react-native", () => ({
 }));
 mock.module("react-native-svg", () => ({ default: "Svg", Path: "Path" }));
 
-const { HistoryDialog } = await import("../../src/components/Dialogs");
+const { HistoryDialog } = await import("../../src/domains/navigation/component/HistoryDialog");
 
 const trees: ReactTestRenderer[] = [];
 async function mount(element: React.ReactElement) {

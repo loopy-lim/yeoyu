@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { BrowserToolsStore, resetSitePreferences, updateSitePreference, ExternalLinkDrain, retainLiveTabs, parseBrowserTools, parseExternalLinks, type BrowserToolsConfig } from "../src/browserWorkflows";
+import { BrowserToolsStore, resetSitePreferences, updateSitePreference, ExternalLinkDrain, retainLiveTabs, parseBrowserTools, parseExternalLinks, type BrowserToolsConfig } from "../src/app/lib/browserWorkflows";
 
 test("a failed acknowledgement retries persistence without opening another tab", async () => {
   const pending = [{ id: "one", url: "https://a.example/" }];

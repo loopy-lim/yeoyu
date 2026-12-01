@@ -6,7 +6,7 @@ import {
   type SidebarWindowState,
   shouldApplySidebarWindowChange,
   usePipLayout,
-} from "../src/hooks/usePipLayout";
+} from "../src/domains/media/hooks/usePipLayout";
 
 // This hook has no native dependency. Keep it independent of react-native
 // module mocks shared by the chrome tests in Bun's process.

@@ -3,7 +3,7 @@ import {
   clampSplitRatio,
   commitSplitDrop,
   dropZoneAt,
-} from "../src/splitLayout";
+} from "../src/domains/workspaces/lib/splitLayout";
 
 const bounds = { x: 100, y: 50, width: 1000, height: 600 };
 

@@ -6,8 +6,8 @@ import {
   resetAnimations,
   type TestValue,
 } from "./chromeTestHarness";
-const { useToolbarTabSwipe } = await import("../src/hooks/useToolbarTabSwipe");
-import type { SwipeableTab } from "../src/tabSwipe";
+const { useToolbarTabSwipe } = await import("../src/domains/tabs/hooks/useToolbarTabSwipe");
+import type { SwipeableTab } from "../src/domains/tabs/query/tabSwipe";
 
 const tabs: SwipeableTab[] = [
   { id: "a", title: "Alpha", url: "https://a.example", workspaceId: "w1" },

@@ -25,7 +25,7 @@ const runtime = {
   },
   openAndroidPermissionSettings: async () => {},
 };
-mock.module("../../src/platform", () => ({ platform: runtime }));
+mock.module("../../src/shared/platform/lib/platform", () => ({ platform: runtime }));
 mock.module("react-native", () => ({
   Pressable: "Pressable",
   Text: "Text",
@@ -36,9 +36,9 @@ mock.module("react-native", () => ({
 }));
 mock.module("react-native-svg", () => ({ default: "Svg", Path: "Path" }));
 const { ConsentSettings } = await import(
-  "../../src/components/ConsentSettings"
+  "../../src/domains/permissions/component/ConsentSettings"
 );
-const { I18nContext } = await import("../../src/i18nContext");
+const { I18nContext } = await import("../../src/shared/i18n/component/i18nContext");
 const previousError = console.error;
 console.error = (...args: unknown[]) => {
   if (!String(args[0]).includes("react-test-renderer is deprecated"))

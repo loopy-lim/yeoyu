@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { TabProgressStore, type TabProgressEvent } from "../src/tabProgress";
+import { TabProgressStore, type TabProgressEvent } from "../src/domains/tabs/lib/tabProgress";
 
 function setup() {
   let receive: ((event: TabProgressEvent) => void) | undefined;

@@ -7,7 +7,7 @@ import {
   buildTabsRecordCleartext,
   orderSyncedTabs,
   parseTabsCleartext,
-} from "../src/sync/tabs";
+} from "../src/domains/sync/lib/tabs";
 
 function wireTabs(tabs: unknown[], clientName?: unknown): string {
   return JSON.stringify({ id: "dev01", clientName, tabs });

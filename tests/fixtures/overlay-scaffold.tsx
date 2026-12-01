@@ -133,16 +133,16 @@ mock.module("react-native", () => ({
 mock.module("react-native-svg", () => ({ default: "Svg", Path: "Path" }));
 const Text = "Text" as React.ElementType;
 
-const { I18nContext } = await import("../../src/i18nContext");
+const { I18nContext } = await import("../../src/shared/i18n/component/i18nContext");
 const {
   DialogCard,
   DialogHeader,
   PortalModal,
   AnchoredMenuSurface,
   OverlaySheet,
-} = await import("../../src/components/OverlayScaffold");
-const { ActionMenu } = await import("../../src/components/ActionMenu");
-const { SidebarPageMenu } = await import("../../src/components/SidebarCollections");
+} = await import("../../src/shared/ui/component/OverlayScaffold");
+const { ActionMenu } = await import("../../src/shared/ui/component/ActionMenu");
+const { SidebarPageMenu } = await import("../../src/domains/workspaces/component/SidebarCollections");
 
 const originalError = console.error;
 console.error = (...args: unknown[]) => {

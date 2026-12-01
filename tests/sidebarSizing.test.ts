@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
-import { sidebarSizing, clampSidebarWidth } from "../src/sidebarSizing";
+import { sidebarSizing, clampSidebarWidth } from "../src/domains/workspaces/lib/sidebarSizing";
 import {
   defaultUiPreferences,
   loadUiPreferences,
   reduceUiPreferences,
-} from "../src/uiPreferences";
+} from "../src/domains/settings/lib/uiPreferences";
 
 test("side-by-side pages constrain the displayed sidebar without changing its saved width", () => {
   const saved = { ...defaultUiPreferences, sidebarWidth: 320 };

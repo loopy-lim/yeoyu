@@ -13,10 +13,10 @@ import {
   size,
   space,
   themes,
-} from "../src/theme";
+} from "../src/shared/ui/constants/theme";
 
 const { useResolveClassNames } = await import("uniwind");
-const { ThemeScope, themeToVariables } = await import("../src/ui/ThemeScope");
+const { ThemeScope, themeToVariables } = await import("../src/shared/ui/component/ThemeScope");
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 test("scoped theme variables include every role with stable CSS names", () => {

@@ -3,15 +3,15 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import React, { Children, isValidElement, type ReactNode } from "react";
 import { parse } from "@babel/parser";
-import { permissionSupportsOnce, type PermissionChoice } from "../src/permissionRequests";
-import { translate } from "../src/i18n";
-import { PERMISSION_KINDS } from "../src/uiPreferences";
-import { cva } from "class-variance-authority";
-import { cn } from "../src/ui/cn";
+import { permissionSupportsOnce, type PermissionChoice } from "../src/domains/permissions/lib/permissionRequests";
+import { translate } from "../src/shared/i18n/lib/i18n";
+import { PERMISSION_KINDS } from "../src/domains/settings/lib/uiPreferences";
+import { dialogControls } from "../src/shared/ui/constants/dialogControls";
+import { cn } from "../src/shared/ui/lib/cn";
 
 // Execute the real dialog with plain host elements; no global React Native
 // mock or native rendering claim is needed to verify labels and choices.
-const source = readFileSync(resolve(import.meta.dir, "../src/components/Dialogs.tsx"), "utf8");
+const source = readFileSync(resolve(import.meta.dir, "../src/domains/permissions/component/PermissionDialog.tsx"), "utf8");
 const tree = parse(source, { sourceType: "module", plugins: ["typescript", "jsx"] });
 const declaration = tree.program.body.flatMap((entry) => entry.type === "ExportNamedDeclaration" && entry.declaration?.type === "FunctionDeclaration" && entry.declaration.id?.name === "PermissionDialog" ? [entry.declaration] : [])[0];
 if (!declaration) throw new Error("PermissionDialog was not found");
@@ -20,12 +20,13 @@ const javascript = transformSync(source.slice(declaration.start!, declaration.en
   babelrc: false, configFile: false,
   plugins: [["@babel/plugin-transform-typescript", { isTSX: true }], ["@babel/plugin-transform-react-jsx", { runtime: "classic" }]],
 }).code;
-const classDeclarations = tree.program.body.filter((entry) => entry.type === "VariableDeclaration" && entry.declarations.some((item) => item.id.type === "Identifier" && ["spaceRowVariants", "dialogClasses"].includes(item.id.name)));
+const classDeclarations = tree.program.body.filter((entry) => entry.type === "VariableDeclaration" && entry.declarations.some((item) => item.id.type === "Identifier" && item.id.name === "dialogClasses"));
 const classesJavascript = transformSync(classDeclarations.map((entry) => source.slice(entry.start!, entry.end!)).join("\n"), { babelrc: false, configFile: false, plugins: ["@babel/plugin-transform-typescript"] }).code;
-const dialogClasses = new Function("cva", `${classesJavascript}; return dialogClasses;`)(cva);
+const dialogClasses = new Function(`${classesJavascript}; return dialogClasses;`)();
 const PermissionDialog = new Function(
   "React",
   "dialogClasses",
+  "dialogControls",
   "cn",
   "useI18n",
   "permissionSupportsOnce",
@@ -40,6 +41,7 @@ const PermissionDialog = new Function(
 )(
   React,
   dialogClasses,
+  dialogControls,
   cn,
   () => ({
     tr: (

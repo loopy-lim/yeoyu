@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { blendOn, contrastRatio, luminance, resolveTheme, themes, WORKSPACE_PALETTE } from "../src/theme";
-import { failedGates, paletteContrastGates } from "../src/themeGates";
+import { blendOn, contrastRatio, luminance, resolveTheme, themes, WORKSPACE_PALETTE } from "../src/shared/ui/constants/theme";
+import { failedGates, paletteContrastGates } from "../src/shared/ui/lib/themeGates";
 
 test("both appearances define the same color roles", () => {
   expect(Object.keys(themes.lavender).sort()).toEqual(

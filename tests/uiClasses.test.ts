@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { cn } from "../src/ui/cn";
-import { controlVariants, rowVariants, textVariants } from "../src/ui/variants";
+import { cn } from "../src/shared/ui/lib/cn";
+import { controlVariants, rowVariants, textVariants } from "../src/shared/ui/lib/variants";
 
 test("class overrides retain the independent font size and foreground role", () => {
   expect(cn("text-body text-ink", "text-ink-muted")).toBe(

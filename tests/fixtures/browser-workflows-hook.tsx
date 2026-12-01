@@ -16,18 +16,18 @@ mock.module("react-native", () => ({
   AppState: { addEventListener: () => ({ remove() {} }) },
 }));
 const config = { schema: 1, restoreSessions: true, trackingProtection: "engine-default", textScale: 1, sites: [] };
-mock.module("../../src/platform", () => ({ platform: {
+mock.module("../../src/shared/platform/lib/platform", () => ({ platform: {
   initializeBrowserTools: async () => {
     emit("BrowserSessionStorageError", "A saved tab was invalid; its URL was opened instead");
     return JSON.stringify(config);
   },
   pendingExternalLinks: async () => "[]",
 } }));
-mock.module("../../src/controllerRuntime", () => ({ controller: {
+mock.module("../../src/app/lib/controllerRuntime", () => ({ controller: {
   snapshot: { tabs: [] }, subscribe: () => () => {},
 } }));
 
-const { useBrowserWorkflows } = await import("../../src/hooks/useBrowserWorkflows");
+const { useBrowserWorkflows } = await import("../../src/app/hooks/useBrowserWorkflows");
 const errors: string[] = [], readiness: boolean[] = [];
 function Harness() {
   const state = useBrowserWorkflows({ onError: (error) => errors.push(error), onNotice() {}, onExternalTab() {}, onCommand() {} });

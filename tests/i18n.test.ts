@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { catalog, josaRo, resolveLanguage, translate } from "../src/i18n";
+import { catalog, josaRo, resolveLanguage, translate } from "../src/shared/i18n/lib/i18n";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -45,23 +45,27 @@ test("the 로/으로 particle follows final-consonant rules", () => {
 test("core settings and browser controls keep UI labels behind translation keys", () => {
   const surfaces = [
     "App",
-    "SettingsDialog",
-    "AppearanceSettings",
-    "ConsentSettings",
-    "ExtensionsSettings",
-    "KeyboardSettings",
-    "BrowserToolsPanel",
-    "BrowserDataPanel",
-    "PictureInPictureSettings",
-    "Dialogs",
-    "AddressBox",
-    "BrowserContentMenu",
-    "ActionMenu",
-    "NewTabPage",
+    "domains/settings/component/SettingsDialog",
+    "domains/settings/component/AppearanceSettings",
+    "domains/permissions/component/ConsentSettings",
+    "domains/extensions/component/ExtensionsSettings",
+    "domains/settings/component/KeyboardSettings",
+    "domains/settings/component/BrowserToolsPanel",
+    "domains/library/component/BrowserDataPanel",
+    "domains/media/component/PictureInPictureSettings",
+    "domains/workspaces/component/SpaceSwitcherDialog",
+    "domains/tabs/component/TabContextMenuDialog",
+    "domains/navigation/component/HistoryDialog",
+    "domains/settings/component/BoostsDialog",
+    "domains/permissions/component/PermissionDialog",
+    "domains/navigation/component/AddressBox",
+    "domains/navigation/component/BrowserContentMenu",
+    "shared/ui/component/ActionMenu",
+    "domains/navigation/component/NewTabPage",
   ];
   for (const surface of surfaces) {
     const path = new URL(
-      `../src/${surface === "App" ? "" : "components/"}${surface}.tsx`,
+      `../src/${surface}.tsx`,
       import.meta.url
     );
     const source = readFileSync(fileURLToPath(path.href), "utf8");

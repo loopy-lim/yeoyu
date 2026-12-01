@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import {
   withCtrlAlternatives,
   withCtrlAlternativesFromDraft,
-} from "../src/keyboardProfiles";
+} from "../src/domains/settings/lib/keyboardProfiles";
 const meta = {
   key: "l",
   meta: true,

@@ -3,8 +3,8 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { URL } from "node:url";
 import { parse } from "@babel/parser";
-import { findSidebarFolder, sidebarPresentation } from "../src/sidebarPresentation";
-import { translate, type TranslationKey } from "../src/i18n";
+import { findSidebarFolder, sidebarPresentation } from "../src/domains/workspaces/query/sidebarPresentation";
+import { translate, type TranslationKey } from "../src/shared/i18n/lib/i18n";
 
 // Execute the real App picker elements, with only native rendering at the seam.
 const source = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { History, readPersistedHistory } from "../src/history";
+import { History, readPersistedHistory } from "../src/domains/navigation/lib/history";
 
 const settleWrites = () =>
   new Promise<void>((resolve) => setTimeout(resolve, 0));

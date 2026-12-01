@@ -9,7 +9,7 @@ import {
   setReduceMotion,
   type TestValue,
 } from "./chromeTestHarness";
-const { DragSource } = await import("../src/chrome/DragSource");
+const { DragSource } = await import("../src/domains/workspaces/component/DragSource");
 const mounted = new Set<ReactTestRenderer>();
 afterEach(async () => {
   await act(async () => {
@@ -198,7 +198,7 @@ test("omitting the prop honors the OS preference and unmount stops active feedba
 });
 
 async function setupRetainedRows(count: number) {
-  const { SidebarLayer } = await import("../src/chrome/SidebarInteraction");
+  const { SidebarLayer } = await import("../src/domains/workspaces/component/SidebarInteraction");
   const callbacks = {
     onPress: mock(() => {}),
     onDragStart: mock(() => {}),

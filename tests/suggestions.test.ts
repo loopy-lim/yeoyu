@@ -3,8 +3,8 @@ import {
   matchSiteSearchKeyword,
   normalizeInput,
   suggest,
-} from "../src/suggestions";
-import { matchingCommands } from "../src/commandRegistry";
+} from "../src/domains/navigation/query/suggestions";
+import { matchingCommands } from "../src/domains/settings/lib/commandRegistry";
 
 test("addresses with ports and IPv6 are navigated instead of treated as schemes or searches", () => {
   for (const [input, expected] of [
@@ -52,8 +52,8 @@ test("command search matches product words in any order without exposing IDs", (
   expect(matchingCommands("", [pin])).toEqual([]);
 });
 
-import { resolveSiteSearch } from "../src/suggestions";
-import type { SiteSearchEntry } from "../src/uiPreferences";
+import { resolveSiteSearch } from "../src/domains/navigation/query/suggestions";
+import type { SiteSearchEntry } from "../src/domains/settings/lib/uiPreferences";
 
 const entries: SiteSearchEntry[] = [
   { id: "s1", keyword: "gh", label: "GitHub", urlTemplate: "https://github.com/search?q=%s" },

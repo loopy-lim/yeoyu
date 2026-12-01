@@ -8,8 +8,8 @@ import {
   sameFavoriteSite,
   uniqueWorkspaceName,
   type SpacesApplyHost,
-} from "../src/sync/spacesApply";
-import type { SyncedSpacesTree } from "../src/sync/model";
+} from "../src/domains/sync/lib/spacesApply";
+import type { SyncedSpacesTree } from "../src/domains/sync/lib/model";
 
 describe("uniqueWorkspaceName", () => {
   test("keeps the desired name when free", () => {

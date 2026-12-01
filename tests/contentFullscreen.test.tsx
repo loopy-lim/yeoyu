@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { useContentFullscreen } from "../src/hooks/useContentFullscreen";
+import { useContentFullscreen } from "../src/domains/media/hooks/useContentFullscreen";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let tree: ReactTestRenderer | undefined;

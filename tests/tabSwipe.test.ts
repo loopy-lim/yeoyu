@@ -7,7 +7,7 @@ import {
   resolveToolbarSwipeCommit,
   resolveToolbarSwipeDelta,
   type SwipeableTab,
-} from "../src/tabSwipe";
+} from "../src/domains/tabs/query/tabSwipe";
 
 const sampleTabs: SwipeableTab[] = [
   { id: "fav", title: "Fav", url: "https://fav.example", favorite: true, workspaceId: "space-2" },

@@ -6,9 +6,9 @@ import {
   deriveReaderStyle,
   fontSizeForTextScale,
   isEligibleReaderUrl,
-} from "../src/readerMode";
-import { darkThemes, themes } from "../src/theme";
-import { CommandRegistry } from "../src/commandRegistry";
+} from "../src/domains/navigation/lib/readerMode";
+import { darkThemes, themes } from "../src/shared/ui/constants/theme";
+import { CommandRegistry } from "../src/domains/settings/lib/commandRegistry";
 
 test("fontSizeForTextScale maps and clamps text scale within 12..36px", () => {
   expect(fontSizeForTextScale(undefined)).toBe(18);

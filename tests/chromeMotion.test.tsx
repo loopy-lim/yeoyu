@@ -7,9 +7,9 @@ import {
   resetAnimations,
 } from "./chromeTestHarness";
 const { useSidebarMotion, useSpaceMotion, useSplitMotion } = await import(
-  "../src/chrome/useChromeMotion"
+  "../src/domains/workspaces/hooks/useChromeMotion"
 );
-import type { SplitLayout } from "../src/splitLayout";
+import type { SplitLayout } from "../src/domains/workspaces/lib/splitLayout";
 
 let root: ReactTestRenderer | undefined;
 let splitResult: ReturnType<typeof useSplitMotion>;

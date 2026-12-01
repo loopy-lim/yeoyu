@@ -1,8 +1,8 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
 import "../uniwindTestHarness";
-import { appClasses } from "../../src/chrome/appStyles";
-import { cn } from "../../src/ui/cn";
-import { rowVariants } from "../../src/ui/variants";
+import { appClasses } from "../../src/shared/ui/constants/appStyles";
+import { cn } from "../../src/shared/ui/lib/cn";
+import { rowVariants } from "../../src/shared/ui/lib/variants";
 import React, { Profiler } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { readFileSync } from "node:fs";
@@ -28,13 +28,13 @@ mock.module("react-native", () => ({
   Text: "Text",
 }));
 const { SidebarLayer, SidebarPressable } = await import(
-  repo + "/src/chrome/SidebarInteraction"
+  repo + "/src/domains/workspaces/component/SidebarInteraction"
 );
 const { ContextPressable } = await import(
-  repo + "/src/chrome/ContextPressable"
+  repo + "/src/domains/workspaces/component/ContextPressable"
 );
-const { Favicon } = await import(product + "/src/components/Favicon");
-const { favicons, FaviconCache } = await import(product + "/src/favicons");
+const { Favicon } = await import(product + "/src/domains/navigation/component/Favicon");
+const { favicons, FaviconCache } = await import(product + "/src/domains/navigation/lib/favicons");
 const ICON = "data:image/png;base64,ZmFrZS1vZmZsaW5lLWltYWdl";
 const clears = mock(() => {});
 const reads = mock(async (host: string) => ICON + host);

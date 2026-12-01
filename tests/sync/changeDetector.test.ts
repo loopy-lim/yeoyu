@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { diffBookmarks } from "../../src/sync/changeDetector";
-import type { LocalBookmarkSnapshot } from "../../src/sync/model";
+import { diffBookmarks } from "../../src/domains/sync/lib/changeDetector";
+import type { LocalBookmarkSnapshot } from "../../src/domains/sync/lib/model";
 
 const empty: LocalBookmarkSnapshot = { bookmarks: [], bookmarkFolders: [] };
 

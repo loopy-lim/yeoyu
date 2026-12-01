@@ -2,7 +2,7 @@ import { mock } from "bun:test";
 import assert from "node:assert/strict";
 import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { defaultUiPreferences } from "../../src/uiPreferences";
+import { defaultUiPreferences } from "../../src/domains/settings/lib/uiPreferences";
 import "../uniwindTestHarness";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -166,14 +166,14 @@ mock.module("react-native-safe-area-context", () => ({
   SafeAreaProvider: "SafeAreaProvider",
 }));
 mock.module("react-native-svg", () => ({ default: "Svg", Path: "Path" }));
-mock.module("../../src/chrome/SidebarInteraction", () => ({
+mock.module("../../src/domains/workspaces/component/SidebarInteraction", () => ({
   SidebarPressable: "Pressable",
 }));
 mock.module(
   "../../modules/browser-surface/src/BrowserSurfaceNativeComponent",
   () => ({ default: "Surface", Commands: {} })
 );
-mock.module("../../src/controllerRuntime", () => ({
+mock.module("../../src/app/lib/controllerRuntime", () => ({
   controller: {
     get snapshot() {
       return snapshot;
@@ -198,7 +198,7 @@ mock.module("../../src/controllerRuntime", () => ({
     activate: async () => {},
   },
 }));
-const { default: Window } = await import("../../src/YeoyuWindow");
+const { default: Window } = await import("../../src/app/component/YeoyuWindow");
 const originalError = console.error;
 console.error = (...args: unknown[]) => {
   if (!String(args[0]).includes("react-test-renderer is deprecated"))

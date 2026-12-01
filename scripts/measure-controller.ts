@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { readFileSync } from "node:fs";
-import type { BrowserCommands, BrowserStorage } from "../src/BrowserController";
+import type { BrowserCommands, BrowserStorage } from "../src/app/lib/BrowserController";
 import type { Snapshot } from "../generated/types";
 
 const args = process.argv.slice(2);

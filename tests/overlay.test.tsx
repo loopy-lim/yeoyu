@@ -9,7 +9,7 @@ import {
   TestValue,
 } from "./chromeTestHarness";
 
-const { Overlay } = await import("../src/chrome/Overlay");
+const { Overlay } = await import("../src/shared/ui/component/Overlay");
 const trees: ReactTestRenderer[] = [];
 const mount = async (element: React.ReactElement) => {
   let tree!: ReactTestRenderer;

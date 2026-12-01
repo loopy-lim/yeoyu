@@ -6,7 +6,7 @@ test("AMO search results are parsed strictly or rejected", async () => {
   const probe = `
     import { mock } from 'bun:test';
     mock.module('react-native', () => ({NativeModules: {}, Platform: {OS: 'android', Version: 35}}));
-    const { parseExtensionSearch, parseBrowserExtensions } = await import('./src/browserExtensions');
+    const { parseExtensionSearch, parseBrowserExtensions } = await import('./src/domains/extensions/lib/browserExtensions');
     const entry = (overrides = {}) => ({
       slug: 'example-addon', name: 'Example addon', summary: 'Blocks things.',
       guid: 'example@addons.test', type: 'extension', is_disabled: false,

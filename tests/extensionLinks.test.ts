@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mozillaExtensionSource } from "../src/extensionLinks";
+import { mozillaExtensionSource } from "../src/domains/extensions/lib/extensionLinks";
 
 test.each([
   [

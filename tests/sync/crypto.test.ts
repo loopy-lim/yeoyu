@@ -13,7 +13,7 @@ import {
   encodeBase64Url,
   fromUtf8,
   utf8,
-} from "../../src/sync/base64";
+} from "../../src/domains/sync/lib/base64";
 import {
   decryptEnvelope,
   decryptJwe,
@@ -22,7 +22,7 @@ import {
   keyBundleFromBase64Pair,
   keyBundleFromKSyncBase64Url,
   EphemeralKeyPair,
-} from "../../src/sync/crypto";
+} from "../../src/domains/sync/lib/crypto";
 
 describe("sync15 key bundle", () => {
   test("splits kSync into 32/32 halves", () => {

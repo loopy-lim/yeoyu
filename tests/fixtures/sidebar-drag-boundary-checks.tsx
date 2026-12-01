@@ -2,8 +2,8 @@ import { afterEach, expect, mock, test } from "bun:test";
 import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import "../chromeTestHarness";
-const { SidebarLayer } = await import("../../src/chrome/SidebarInteraction");
-const { DragSource } = await import("../../src/chrome/DragSource");
+const { SidebarLayer } = await import("../../src/domains/workspaces/component/SidebarInteraction");
+const { DragSource } = await import("../../src/domains/workspaces/component/DragSource");
 
 const trees: ReactTestRenderer[] = [];
 afterEach(async () => {

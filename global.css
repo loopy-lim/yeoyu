@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "uniwind";
 
-/* src/theme.ts remains the palette/token source. These defaults let Metro
+/* src/shared/ui/constants/theme.ts remains the palette/token source. These defaults let Metro
    compile semantic utilities; ThemeScope supplies each root's resolved colors.
    Interactive --spacing-* tokens are static tablet density: the phone tier
    (compact window) overrides them at runtime via ThemeScope's sizes prop

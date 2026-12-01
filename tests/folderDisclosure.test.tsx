@@ -9,7 +9,7 @@ import {
   type TestValue,
 } from "./chromeTestHarness";
 
-const { FolderDisclosure } = await import("../src/chrome/FolderDisclosure");
+const { FolderDisclosure } = await import("../src/shared/ui/component/FolderDisclosure");
 const trees: ReactTestRenderer[] = [];
 const mount = async (element: React.ReactElement) => {
   let tree!: ReactTestRenderer;

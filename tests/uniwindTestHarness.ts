@@ -3,7 +3,7 @@ import { realpathSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { Theme } from "../src/theme";
+import type { Theme } from "../src/shared/ui/constants/theme";
 
 type Variables = Record<string, string | number>;
 type Context = {

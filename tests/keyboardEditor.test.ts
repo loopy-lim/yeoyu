@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { parseKeymap, shortcutLabel } from "../src/keyboardEditor";
+import { parseKeymap, shortcutLabel } from "../src/domains/settings/lib/keyboardEditor";
 const row = {
   key: "l",
   command: "location.focus",

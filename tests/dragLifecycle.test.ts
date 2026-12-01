@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { DragLifecycle } from "../src/dragLifecycle";
+import { DragLifecycle } from "../src/domains/workspaces/lib/dragLifecycle";
 
 test("a release sees a just-started gesture before a React render", () => {
   const gesture = new DragLifecycle<{ tabId: string }>();

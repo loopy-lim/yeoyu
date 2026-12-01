@@ -8,7 +8,7 @@ import {
   parseSpacesCleartext,
   SPACES_LAYOUT_RECORD_ID,
   SPACES_RECORD_KINDS,
-} from "../src/sync/spaces";
+} from "../src/domains/sync/lib/spaces";
 
 function wire(
   id: string,

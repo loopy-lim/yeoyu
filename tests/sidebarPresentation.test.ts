@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Bookmark, BookmarkFolder, Tab } from "../generated/types";
-import { sidebarPresentation } from "../src/sidebarPresentation";
+import { sidebarPresentation } from "../src/domains/workspaces/query/sidebarPresentation";
 
 const tab = (id: string, extra: Partial<Tab> = {}): Tab => ({
   id,

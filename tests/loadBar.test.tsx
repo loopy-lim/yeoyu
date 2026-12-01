@@ -8,9 +8,9 @@ import {
   setReduceMotion,
   type TestValue,
 } from "./chromeTestHarness";
-import { themes } from "../src/theme";
-import type { LoadState } from "../src/chrome/LoadBar";
-const { LoadBar } = await import("../src/chrome/LoadBar");
+import { themes } from "../src/shared/ui/constants/theme";
+import type { LoadState } from "../src/domains/tabs/component/LoadBar";
+const { LoadBar } = await import("../src/domains/tabs/component/LoadBar");
 
 let tree: ReactTestRenderer | undefined;
 afterEach(async () => {

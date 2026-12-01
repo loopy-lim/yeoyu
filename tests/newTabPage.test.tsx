@@ -31,13 +31,13 @@ const probe = `
   mock.module('@unikit-bridge/ui', () => ({
     Button: (props) => React.createElement('UnikitButton', props),
   }));
-  mock.module('./src/chrome/ChromeIcon', () => ({ ChromeIcon: 'ChromeIcon' }));
-  mock.module('./src/components/Favicon', () => ({ Favicon: 'Favicon' }));
+  mock.module('./src/shared/ui/component/ChromeIcon', () => ({ ChromeIcon: 'ChromeIcon' }));
+  mock.module('./src/domains/navigation/component/Favicon', () => ({ Favicon: 'Favicon' }));
   // The dashboard owns no suggestion logic; the mock records what NewTabPage
   // hands AddressBox and offers one pressable that plays the role of a
   // selected open-tab suggestion (tabs/favorites carry result.page.tabId).
   let lastAddressProps = null;
-  mock.module('./src/components/AddressBox', () => ({
+  mock.module('./src/domains/navigation/component/AddressBox', () => ({
     AddressBox: (props) => {
       lastAddressProps = props;
       return React.createElement('Pressable', {
@@ -46,7 +46,7 @@ const probe = `
       });
     },
   }));
-  const { NewTabPage, clockLabel } = await import('./src/components/NewTabPage');
+  const { NewTabPage, clockLabel } = await import('./src/domains/navigation/component/NewTabPage');
 
   const assert = (condition, message) => {
     if (!condition) throw new Error(message);

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { parseAndroidPermissionStatus } from "../src/consent";
+import { parseAndroidPermissionStatus } from "../src/domains/permissions/lib/consent";
 
 test("Android status distinguishes approximate location from a full grant", () => {
   expect(

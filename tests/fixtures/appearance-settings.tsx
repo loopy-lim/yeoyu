@@ -8,8 +8,8 @@ import {
   reduceUiPreferences,
   type UiPreferenceAction,
   type UiPreferences,
-} from "../../src/uiPreferences";
-import { resolveTheme } from "../../src/theme";
+} from "../../src/domains/settings/lib/uiPreferences";
+import { resolveTheme } from "../../src/shared/ui/constants/theme";
 
 const { useResolveClassNames } = await import("uniwind");
 
@@ -47,9 +47,9 @@ mock.module("react-native", () => ({
 }));
 mock.module("react-native-svg", () => ({ default: "Svg", Path: "Path" }));
 const { AppearanceSettings } = await import(
-  "../../src/components/AppearanceSettings"
+  "../../src/domains/settings/component/AppearanceSettings"
 );
-const { ThemeContext } = await import("../../src/themeContext");
+const { ThemeContext } = await import("../../src/shared/ui/lib/themeContext");
 const actions: UiPreferenceAction[] = [];
 let current: UiPreferences;
 let renderer: ReactTestRenderer;

@@ -2,9 +2,9 @@
 // and the 1,000-record timing contract from PLAN.md V-1.
 
 import { describe, expect, test } from "bun:test";
-import { buildSyncTree, countBookmarkNodes } from "../../src/sync/bookmarkTree";
-import { DecryptedRecord } from "../../src/sync/bookmarkTree";
-import { UNRESOLVED_PARENT_GUID } from "../../src/sync/model";
+import { buildSyncTree, countBookmarkNodes } from "../../src/domains/sync/lib/bookmarkTree";
+import { DecryptedRecord } from "../../src/domains/sync/lib/bookmarkTree";
+import { UNRESOLVED_PARENT_GUID } from "../../src/domains/sync/lib/model";
 
 function folder(id: string, title: string, children: string[]): DecryptedRecord {
   return { guid: id, payload: { id, type: "folder", title, children } };

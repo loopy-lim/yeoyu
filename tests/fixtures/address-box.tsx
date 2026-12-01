@@ -44,7 +44,7 @@ mock.module("react-native", () => ({
   Pressable: "Pressable",
   ScrollView: Scroll,
 }));
-mock.module("../../src/platform", () => ({
+mock.module("../../src/shared/platform/lib/platform", () => ({
   platform: {
     setAddressInputActive() {},
     ensureAddressImeSession() {
@@ -52,11 +52,11 @@ mock.module("../../src/platform", () => ({
     },
   },
 }));
-mock.module("../../src/chrome/ChromeIcon", () => ({
+mock.module("../../src/shared/ui/component/ChromeIcon", () => ({
   ChromeIcon: "ChromeIcon",
 }));
-mock.module("../../src/components/Favicon", () => ({ Favicon: "Favicon" }));
-const { AddressBox } = await import("../../src/components/AddressBox");
+mock.module("../../src/domains/navigation/component/Favicon", () => ({ Favicon: "Favicon" }));
+const { AddressBox } = await import("../../src/domains/navigation/component/AddressBox");
 const previousError = console.error;
 console.error = (...args: unknown[]) => {
   if (!String(args[0]).includes("react-test-renderer is deprecated"))

@@ -38,7 +38,7 @@ mock.module("react-native", () => ({
   useWindowDimensions: () => ({ width: 400, height: 400, fontScale: 1.6 }),
 }));
 mock.module("react-native-svg", () => ({ default: "Svg", Path: "Path" }));
-const { SpaceSwitcherDialog } = await import("../../src/components/Dialogs");
+const { SpaceSwitcherDialog } = await import("../../src/domains/workspaces/component/SpaceSwitcherDialog");
 const workspaces = Array.from({ length: 24 }, (_, index) => ({
   id: `space-${index + 1}`,
   name: `Space ${index + 1}`,

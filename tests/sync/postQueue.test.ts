@@ -13,12 +13,12 @@ import {
   decodeBase64,
   encodeBase64,
   utf8,
-} from "../../src/sync/base64";
+} from "../../src/domains/sync/lib/base64";
 import {
   decryptEnvelope,
   encryptEnvelope,
   KeyBundle,
-} from "../../src/sync/crypto";
+} from "../../src/domains/sync/lib/crypto";
 import {
   FALLBACK_STORAGE_LIMITS,
   fetchInfoConfiguration,
@@ -26,12 +26,12 @@ import {
   StorageLimits,
   storagePost,
   SyncServerError,
-} from "../../src/sync/sync15";
-import { OutgoingBso } from "../../src/sync/sync15";
+} from "../../src/domains/sync/lib/sync15";
+import { OutgoingBso } from "../../src/domains/sync/lib/sync15";
 import {
   PostQueue,
   PostQueueError,
-} from "../../src/sync/postQueue";
+} from "../../src/domains/sync/lib/postQueue";
 
 // ---------------------------------------------------------------------------
 // Fakes (FakeHttp pattern from tests/syncStore.test.ts, adapted locally)

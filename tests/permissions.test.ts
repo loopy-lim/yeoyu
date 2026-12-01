@@ -3,7 +3,7 @@ import {
   permissionKindsFromEvent,
   readPersistedPermissions,
   SitePermissions,
-} from "../src/permissions";
+} from "../src/domains/permissions/lib/permissions";
 
 test("persisted rules sanitize: junk entries drop, duplicates keep the newest", () => {
   expect(

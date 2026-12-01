@@ -2,8 +2,8 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse } from "@babel/parser";
-import { FrameCoalescer } from "../src/chrome/FrameCoalescer";
-import { clampSplitRatio, type SplitLayout } from "../src/splitLayout";
+import { FrameCoalescer } from "../src/shared/ui/lib/FrameCoalescer";
+import { clampSplitRatio, type SplitLayout } from "../src/domains/workspaces/lib/splitLayout";
 
 // Execute App's actual responder/consumer expressions with a delayed React
 // state-update queue. This covers JS ordering; native PanResponder is not simulated.

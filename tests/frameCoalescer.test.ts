@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { FrameCoalescer } from "../src/chrome/FrameCoalescer";
+import { FrameCoalescer } from "../src/shared/ui/lib/FrameCoalescer";
 
 function scheduler() {
   let next = 0;

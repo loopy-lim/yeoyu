@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { computeAnchoredPosition, menuPosition } from "../src/menuLayout";
+import { computeAnchoredPosition, menuPosition } from "../src/shared/ui/lib/menuLayout";
 
 test("an anchored menu remains reachable at the lower right of a small window", () => {
   const result = menuPosition(

@@ -5,8 +5,8 @@ import { describe, expect, test } from "bun:test";
 import {
   orderSyncedHistory,
   parseHistoryCleartext,
-} from "../src/sync/history";
-import type { SyncedHistoryVisit } from "../src/sync/model";
+} from "../src/domains/sync/lib/history";
+import type { SyncedHistoryVisit } from "../src/domains/sync/lib/model";
 
 function wireHistory(
   histUri: unknown,

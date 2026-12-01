@@ -2,18 +2,18 @@ import { afterEach, expect, mock, test } from "bun:test";
 import React, { useState } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { latestAnimation, resetAnimations } from "../chromeTestHarness";
-import { FrameCoalescer } from "../../src/chrome/FrameCoalescer";
-import { appClasses as c } from "../../src/chrome/appStyles";
-import { cn } from "../../src/ui/cn";
-import { controlVariants } from "../../src/ui/variants";
+import { FrameCoalescer } from "../../src/shared/ui/lib/FrameCoalescer";
+import { appClasses as c } from "../../src/shared/ui/constants/appStyles";
+import { cn } from "../../src/shared/ui/lib/cn";
+import { controlVariants } from "../../src/shared/ui/lib/variants";
 const native = await import("react-native");
 const { Pressable } = require("./loadNativePressable.cjs");
 mock.module("react-native", () => ({ ...native, Pressable }));
 const { SidebarLayer, SidebarPressable, useSidebarActive } = await import(
-  "../../src/chrome/SidebarInteraction"
+  "../../src/domains/workspaces/component/SidebarInteraction"
 );
-const { DragSource } = await import("../../src/chrome/DragSource");
-const { ContextPressable } = await import("../../src/chrome/ContextPressable");
+const { DragSource } = await import("../../src/domains/workspaces/component/DragSource");
+const { ContextPressable } = await import("../../src/domains/workspaces/component/ContextPressable");
 const trees = new Set<ReactTestRenderer>();
 afterEach(async () => {
   await act(async () => {
@@ -245,9 +245,9 @@ test("ContextPressGuard resets on inactive even when its existing menu remains o
 test("actual App IconButton resets its retained scale as its sidebar becomes inactive", async () => {
   const { withUniwind } = await import("uniwind");
   const { loadAppIconButton } = require("./loadNativePressable.cjs");
-  const { motion: motionTokens, size } = await import("../../src/theme");
-  const { easing } = await import("../../src/chrome/motion");
-  const { hitSlopForTarget } = await import("../../src/touchTargets");
+  const { motion: motionTokens, size } = await import("../../src/shared/ui/constants/theme");
+  const { easing } = await import("../../src/shared/ui/lib/motion");
+  const { hitSlopForTarget } = await import("../../src/shared/ui/lib/touchTargets");
   const IconButton = loadAppIconButton({
     React,
     useState: React.useState,

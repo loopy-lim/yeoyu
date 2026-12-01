@@ -13,9 +13,9 @@ mock.module("react-native", () => ({
   Text: "Text",
   View: "View",
 }));
-mock.module("../../src/chrome/useReducedMotion", () => ({ useReducedMotion: () => true }));
-const { BrowserContentMenu } = await import("../../src/components/BrowserContentMenu");
-const { I18nContext } = await import("../../src/i18nContext");
+mock.module("../../src/shared/ui/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
+const { BrowserContentMenu } = await import("../../src/domains/navigation/component/BrowserContentMenu");
+const { I18nContext } = await import("../../src/shared/i18n/component/i18nContext");
 
 const request = {
   requestId: "r1",

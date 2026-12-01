@@ -14,7 +14,7 @@ test("extension action tiles render per action and pass the press anchor", async
       StyleSheet: { create: (v) => v, hairlineWidth: 1 },
     }));
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-    const { ExtensionActionsBar } = await import('./src/components/ExtensionActionsBar');
+    const { ExtensionActionsBar } = await import('./src/domains/extensions/component/ExtensionActionsBar');
     const actions = [
       { id: 'uBlock0@raymondhill.net', name: 'uBlock Origin', badge: '27',
         badgeBackgroundColor: '#1A73E8FF', badgeTextColor: '#FFFFFFFF',

@@ -16,6 +16,20 @@ Yeoyu keeps the durable browser model independent from the web engine and UI fra
 | Generated JSI (`generated/`, `modules/unikit-jsi/`) | Typed transport between TypeScript and Rust | Product policy |
 | Android (`android/`) | `GeckoSession` registry, browser surfaces, system intents, permissions, files, downloads and media integration | Durable workspace semantics |
 
+## Frontend directories
+
+`src/App.tsx` and `src/app/` connect the product domains to the Android platform. Product features such as tabs, Spaces, navigation, and Sync live in `src/domains/<domain>/`. UI and platform code used across domains lives in `src/shared/`.
+
+| Directory | Responsibility |
+| --- | --- |
+| `component/` | Domain screens and interactions |
+| `hooks/` | React state and effect lifetimes |
+| `lib/` | Domain policy, stores, and adapters |
+| `constants/` | Fixed values shared by the UI or policy |
+| `query/` | Pure functions that turn current state into data for screens or commands |
+
+Create only the directories a domain needs. Keep network calls and writes out of read queries. Rust still owns the serializable browser domain.
+
 ## State flow
 
 1. A UI action is translated into a typed browser command.
@@ -53,9 +67,9 @@ bun run codegen --check
 
 ## UI quality gates
 
-React Native chrome uses Uniwind to compile Tailwind classes from `global.css`. Shared component variants use CVA in `src/ui/variants.ts`; `cn` combines conditional classes and resolves conflicting utilities. `ThemeScope` maps semantic theme roles to scoped variables for each React root or nested Space, preserving independent window colors.
+React Native chrome uses Uniwind to compile Tailwind classes from `global.css`. Shared component variants use CVA in `src/shared/ui/lib/variants.ts`; `cn` combines conditional classes and resolves conflicting utilities. `ThemeScope` maps semantic theme roles to scoped variables for each React root or nested Space, preserving independent window colors.
 
-Theme roles, contrast, and motion remain defined in `src/theme.ts`, `src/themeGates.ts`, and `src/chrome/motion.ts`. Runtime styles are reserved for values that depend on animation, measured geometry, keyboard bounds, or native view adapters. `scripts/contrast-check.ts`, TypeScript tests, compiled-style layout checks, and geometry checks enforce the machine-verifiable subset. Device screenshots can demonstrate a particular build, but they are not a substitute for current source checks.
+Theme roles, contrast, and motion remain defined in `src/shared/ui/constants/theme.ts`, `src/shared/ui/lib/themeGates.ts`, and `src/shared/ui/lib/motion.ts`. Runtime styles are reserved for values that depend on animation, measured geometry, keyboard bounds, or native view adapters. `scripts/contrast-check.ts`, TypeScript tests, compiled-style layout checks, and geometry checks enforce the machine-verifiable subset. Device screenshots can demonstrate a particular build, but they are not a substitute for current source checks.
 
 ## Test seams
 

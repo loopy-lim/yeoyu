@@ -2,12 +2,12 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse } from "@babel/parser";
-import { FrameCoalescer } from "../src/chrome/FrameCoalescer";
+import { FrameCoalescer } from "../src/shared/ui/lib/FrameCoalescer";
 import {
   clampSidebarWidth,
   sidebarSizing,
   SIDEBAR_WIDTH_STEP,
-} from "../src/sidebarSizing";
+} from "../src/domains/workspaces/lib/sidebarSizing";
 
 // Execute the actual App handlers; the native responder/Yoga are not simulated.
 const source = readFileSync(resolve(import.meta.dir, "../src/App.tsx"), "utf8");

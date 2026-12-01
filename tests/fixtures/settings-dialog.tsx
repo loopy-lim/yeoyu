@@ -3,8 +3,8 @@ import { mock } from "bun:test";
 import assert from "node:assert/strict";
 import React, { useState } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { defaultUiPreferences } from "../../src/uiPreferences";
-import { resolveTheme } from "../../src/theme";
+import { defaultUiPreferences } from "../../src/domains/settings/lib/uiPreferences";
+import { resolveTheme } from "../../src/shared/ui/constants/theme";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let dimensions = { width: 960, height: 700, fontScale: 1 };
@@ -18,10 +18,10 @@ mock.module("react-native", () => ({
   useWindowDimensions: () => dimensions,
 }));
 mock.module("react-native-svg", () => ({ default: "Svg", Path: "Path" }));
-const { SettingsDialog } = await import("../../src/components/SettingsDialog");
-const { SettingsRow } = await import("../../src/components/SettingsRow");
-const { ThemeContext } = await import("../../src/themeContext");
-const { I18nContext } = await import("../../src/i18nContext");
+const { SettingsDialog } = await import("../../src/domains/settings/component/SettingsDialog");
+const { SettingsRow } = await import("../../src/domains/settings/component/SettingsRow");
+const { ThemeContext } = await import("../../src/shared/ui/lib/themeContext");
+const { I18nContext } = await import("../../src/shared/i18n/component/i18nContext");
 
 function Draft() {
   const [value, setValue] = useState("unsaved");

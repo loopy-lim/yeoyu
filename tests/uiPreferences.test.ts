@@ -8,7 +8,7 @@ import {
   resolvePhoneChromeLayout,
   saveUiPreferences,
   validateBoostDrafts,
-} from "../src/uiPreferences";
+} from "../src/domains/settings/lib/uiPreferences";
 
 test("an unreadable settings store must not hydrate and overwrite saved preferences with defaults", async () => {
   const writes: string[] = [];

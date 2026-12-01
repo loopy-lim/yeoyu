@@ -19,8 +19,8 @@ def main():
     # layout table or an RN StyleSheet registration stub.
     read_style = """
 const { resolveTestClassNames } = await import("./tests/uniwindTestHarness");
-const { appClasses } = await import("./src/chrome/appStyles");
-const { themes } = await import("./src/theme");
+const { appClasses } = await import("./src/shared/ui/constants/appStyles");
+const { themes } = await import("./src/shared/ui/constants/theme");
 console.log(JSON.stringify(resolveTestClassNames(appClasses.pane, Object.values(themes)[0])));
 """
     pane = json.loads(subprocess.check_output(

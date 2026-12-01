@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { NavigationEventOrder } from "../src/navigationEvents";
+import { NavigationEventOrder } from "../src/domains/navigation/lib/navigationEvents";
 
 test("a late retired-session global event cannot undo the replacement surface's fullscreen state", () => {
   const order = new NavigationEventOrder();

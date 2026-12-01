@@ -9,7 +9,7 @@ mock.module("react-native", () => ({
   View: "View", Text: "Text", TextInput: "TextInput", Pressable: "Pressable", ScrollView: "ScrollView",
   StyleSheet: { create: (value: unknown) => value },
 }));
-const { KeyboardSettings } = await import("../../src/components/KeyboardSettings");
+const { KeyboardSettings } = await import("../../src/domains/settings/component/KeyboardSettings");
 const binding = (key: string, command: string): KeyBinding => ({ key, command, meta: true, ctrl: false, alt: false, shift: false });
 const original = [binding("l", "location.focus"), binding("t", "tab.new")];
 const originalJson = JSON.stringify(original);

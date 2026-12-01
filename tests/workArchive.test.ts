@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { bookmarkHtmlToArchive, bookmarksToHtml, portablePresentation, parsePresentation } from "../src/workArchive";
-import { defaultUiPreferences } from "../src/uiPreferences";
+import { bookmarkHtmlToArchive, bookmarksToHtml, portablePresentation, parsePresentation } from "../src/domains/library/lib/workArchive";
+import { defaultUiPreferences } from "../src/domains/settings/lib/uiPreferences";
 
 describe("portable bookmarks", () => {
   test("imports nested Netscape folders, Korean text and entities without executing markup", () => {

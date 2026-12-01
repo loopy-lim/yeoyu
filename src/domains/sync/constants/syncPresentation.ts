@@ -1,0 +1,2 @@
+export const SYNCED_HISTORY_DIALOG_ROWS = 20;
+export const QUICK_OPEN_SYNCED_TABS_PER_DEVICE = 5;

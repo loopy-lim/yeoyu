@@ -1,5 +1,5 @@
 import { expect, mock, test } from "bun:test";
-import { ReducedMotionStore } from "../src/chrome/reducedMotionStore";
+import { ReducedMotionStore } from "../src/shared/ui/lib/reducedMotionStore";
 
 function setup() {
   const readers: Array<(enabled: boolean) => void> = [];

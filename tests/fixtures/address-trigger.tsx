@@ -5,8 +5,8 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { readFileSync } from "node:fs";
 import { URL } from "node:url";
 import { parse } from "@babel/parser";
-import { sidebarAddressLabel } from "../../src/sidebarModel";
-import type { BrowserSecurity } from "../../src/hooks/useBrowserWorkflows";
+import { sidebarAddressLabel } from "../../src/domains/workspaces/lib/sidebarModel";
+import type { BrowserSecurity } from "../../src/app/hooks/useBrowserWorkflows";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 mock.module("react-native", () => ({
@@ -16,7 +16,7 @@ mock.module("react-native", () => ({
   Animated: { View: "View" },
 }));
 mock.module("react-native-svg", () => ({ default: "Svg", Path: "Path" }));
-const { AddressTrigger } = await import("../../src/components/AddressTrigger");
+const { AddressTrigger } = await import("../../src/domains/navigation/component/AddressTrigger");
 
 // Execute both production App entries so passing a display-only host cannot
 // silently disable the security indicator again.

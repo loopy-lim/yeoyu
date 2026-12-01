@@ -6,8 +6,8 @@ import type { Snapshot } from "../../generated/types";
 import type {
   BrowserCommands,
   BrowserStorage,
-} from "../../src/BrowserController";
-import type { SplitLayout } from "../../src/splitLayout";
+} from "../../src/app/lib/BrowserController";
+import type { SplitLayout } from "../../src/domains/workspaces/lib/splitLayout";
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const { animations, resetAnimations, TestValue, TestAnimation } = await import(
   "../chromeTestHarness"
@@ -32,15 +32,15 @@ mock.module("react-native", () => ({
   },
   AppState: { addEventListener: () => ({ remove() {} }) },
 }));
-mock.module("../../src/platform", () => ({ platform: {} }));
-const { BrowserController } = await import("../../src/BrowserController");
+mock.module("../../src/shared/platform/lib/platform", () => ({ platform: {} }));
+const { BrowserController } = await import("../../src/app/lib/BrowserController");
 const { useExternalPictureInPicture } = await import(
-  "../../src/hooks/useExternalPictureInPicture"
+  "../../src/domains/media/hooks/useExternalPictureInPicture"
 );
 const { useExternalPipReturnLayout } = await import(
-  "../../src/hooks/useExternalPipReturnLayout"
+  "../../src/domains/media/hooks/useExternalPipReturnLayout"
 );
-const { useSplitMotion } = await import("../../src/chrome/useChromeMotion");
+const { useSplitMotion } = await import("../../src/domains/workspaces/hooks/useChromeMotion");
 const defer = <T,>() => {
   let resolve!: (v: T) => void;
   const promise = new Promise<T>((yes) => (resolve = yes));

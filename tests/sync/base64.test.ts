@@ -11,7 +11,7 @@ import {
   encodeUtf8,
   fromUtf8,
   utf8,
-} from "../../src/sync/base64";
+} from "../../src/domains/sync/lib/base64";
 
 describe("base64", () => {
   test("roundtrips standard and url-safe alphabets", () => {

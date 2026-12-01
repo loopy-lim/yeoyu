@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { BrowserPerformance } from "../src/browserPerformance";
+import { BrowserPerformance } from "../src/app/lib/browserPerformance";
 
 test("performance collection is opt-in, bounded and aggregate-only", () => {
   const metrics = new BrowserPerformance();

@@ -9,8 +9,8 @@ import {
   latestAnimation,
   resetAnimations,
 } from "./chromeTestHarness";
-import type { SplitLayout } from "../src/splitLayout";
-const { useSplitMotion } = await import("../src/chrome/useChromeMotion");
+import type { SplitLayout } from "../src/domains/workspaces/lib/splitLayout";
+const { useSplitMotion } = await import("../src/domains/workspaces/hooks/useChromeMotion");
 
 // Execute the actual App geometry expressions so the fixture cannot silently
 // assert a separate rendering policy. Native Fabric/Yoga is not simulated here.

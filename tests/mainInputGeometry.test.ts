@@ -11,7 +11,7 @@ const ast = parse(source, {
   plugins: ["typescript", "jsx"],
 });
 const newTabSource = readFileSync(
-  new URL("../src/components/NewTabPage.tsx", import.meta.url),
+  new URL("../src/domains/navigation/component/NewTabPage.tsx", import.meta.url),
   "utf8"
 );
 const newTabAst = parse(newTabSource, {
@@ -19,7 +19,7 @@ const newTabAst = parse(newTabSource, {
   plugins: ["typescript", "jsx"],
 });
 const overlaySource = readFileSync(
-  new URL("../src/chrome/Overlay.tsx", import.meta.url),
+  new URL("../src/shared/ui/component/Overlay.tsx", import.meta.url),
   "utf8"
 );
 const overlayAst = parse(overlaySource, {

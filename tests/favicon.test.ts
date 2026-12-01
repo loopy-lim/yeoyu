@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { fileURLToPath, URL } from "node:url";
-import { FaviconCache } from "../src/favicons";
+import { FaviconCache } from "../src/domains/navigation/lib/favicons";
 
 // Keep the installed RN Pressable/native boundary mocks isolated.
 test("favicon presentation across sidebar and URL boundaries", () => {

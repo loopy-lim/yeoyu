@@ -1,9 +1,9 @@
 import { test, expect } from "bun:test";
 import type { Snapshot } from "../generated/types";
-import type { BrowserCommands, BrowserStorage } from "../src/BrowserController";
+import type { BrowserCommands, BrowserStorage } from "../src/app/lib/BrowserController";
 
 test("private-only navigation skips equivalent durable writes but ordinary navigation still flushes", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const seed = initial(); seed.tabs[1].private = true; seed.activeTabId = "b";
   const ports = fixture(seed);
   const controller = new BrowserController(ports.commands, ports.storage);
@@ -19,7 +19,7 @@ test("private-only navigation skips equivalent durable writes but ordinary navig
 });
 
 test("an uncertain import freezes mutations already waiting in the controller queue", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
   const controller = new BrowserController(ports.commands, ports.storage);
   await controller.initialize(); await controller.flush();
@@ -35,7 +35,7 @@ test("an uncertain import freezes mutations already waiting in the controller qu
 });
 
 test("archive disk failure never commits or publishes imported tabs", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
   const controller = new BrowserController(ports.commands, ports.storage);
   await controller.initialize(); await controller.flush();
@@ -50,7 +50,7 @@ test("archive disk failure never commits or publishes imported tabs", async () =
 });
 
 test("archive import persists private-free candidate before commit and publication", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const seed = initial();
   seed.tabs.push({ ...seed.tabs[0], id: "private", private: true, url: "https://private-canary.example/" });
   const ports = fixture(seed);
@@ -70,7 +70,7 @@ test("archive import persists private-free candidate before commit and publicati
 });
 
 test("ambiguous archive commit recovers committed state without erasing the durable import", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
   const controller = new BrowserController(ports.commands, ports.storage);
   await controller.initialize(); await controller.flush();
@@ -84,7 +84,7 @@ test("ambiguous archive commit recovers committed state without erasing the dura
 });
 
 test("ambiguous import consults browserSnapshot with the archive hang timeout", async () => {
-  const { BrowserController, ARCHIVE_TIMEOUT_MS } = await import("../src/BrowserController");
+  const { BrowserController, ARCHIVE_TIMEOUT_MS } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
   const controller = new BrowserController(ports.commands, ports.storage);
   await controller.initialize();
@@ -108,7 +108,7 @@ test("ambiguous import consults browserSnapshot with the archive hang timeout", 
 });
 
 test("ambiguous import commits when browserSnapshot matches the prepared candidate", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
   const controller = new BrowserController(ports.commands, ports.storage);
   await controller.initialize();
@@ -125,7 +125,7 @@ test("ambiguous import commits when browserSnapshot matches the prepared candida
 });
 
 test("a cancelled archive export releases the controller queue for later mutations", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
   const controller = new BrowserController(ports.commands, ports.storage);
   await controller.initialize();
@@ -153,7 +153,7 @@ test("a cancelled archive export releases the controller queue for later mutatio
 });
 
 test("archive invocations carry the hang timeout and a caller-supplied cancellation signal", async () => {
-  const { BrowserController, ARCHIVE_TIMEOUT_MS } = await import("../src/BrowserController");
+  const { BrowserController, ARCHIVE_TIMEOUT_MS } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
   const controller = new BrowserController(ports.commands, ports.storage);
   await controller.initialize(); await controller.flush();
@@ -215,7 +215,7 @@ const initial = (): FixtureSnapshot => ({
 });
 
 test("tab selection lets native claim the outgoing view before publishing its removal", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
   const transitions: Array<[string | null, string | null]> = [];
   let release!: () => void;
@@ -242,7 +242,7 @@ test("tab selection lets native claim the outgoing view before publishing its re
 });
 
 test("unavailable external PiP never rolls back an already committed tab selection", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
   let calls = 0;
   ports.storage.prepareTabTransition = async () => {
@@ -258,7 +258,7 @@ test("unavailable external PiP never rolls back an already committed tab selecti
 });
 
 test("closing the active source restores the next tab without leasing a retired session", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
   const transitions: Array<[string | null, string | null]> = [];
   ports.storage.prepareTabTransition = async (previous, next) => {
@@ -272,7 +272,7 @@ test("closing the active source restores the next tab without leasing a retired 
 });
 
 test("queued tab changes prepare in publication order while selecting the same tab is silent", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
   const transitions: Array<[string | null, string | null]> = [];
   ports.storage.prepareTabTransition = async (previous, next) => {
@@ -293,7 +293,7 @@ test("queued tab changes prepare in publication order while selecting the same t
 });
 
 test("Space changes still prepare a single pane when the selected Favorite stays the same", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const seed = initial();
   seed.tabs[0].favorite = true;
   seed.workspaces.push({ id: "work", name: "Work" });
@@ -313,7 +313,7 @@ test("Space changes still prepare a single pane when the selected Favorite stays
 });
 
 test("opening an already active bookmark explicitly retires the other split pane", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
   const transitions: Array<[string | null, string | null, string | null]> = [];
   ports.storage.prepareTabTransition = async (...args) => {
@@ -326,7 +326,7 @@ test("opening an already active bookmark explicitly retires the other split pane
 });
 
 test("popup publication waits for native adoption of its allocated domain ID", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
   let release!: () => void;
   let adopted = "";
@@ -363,7 +363,7 @@ test("popup publication waits for native adoption of its allocated domain ID", a
 });
 
 test("popup adoption failure rolls back the hidden tab and restores the selected tab", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
   const cancelled: number[] = [];
   ports.storage.resolveNewSession = async () => {
@@ -389,7 +389,7 @@ test("popup adoption failure rolls back the hidden tab and restores the selected
 });
 
 test("popup from an already closed opener is cancelled without allocating a tab", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
   let adoptions = 0;
   const cancelled: number[] = [];
@@ -416,7 +416,7 @@ test("popup from an already closed opener is cancelled without allocating a tab"
 });
 
 test("popup follows its opener's Space even if another Space is selected", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const seed = initial();
   seed.workspaces.push({ id: "work", name: "Work" });
   seed.tabs[1].workspaceId = "work";
@@ -812,7 +812,7 @@ function fixture(seed: Snapshot = initial()) {
 
 async function setup(seed?: Snapshot) {
   // The pure controller must import without starting a React Native or JSI runtime.
-  const module = await import("../src/BrowserController").catch((error) => ({
+  const module = await import("../src/app/lib/BrowserController").catch((error) => ({
     error,
   }));
   expect(module).toHaveProperty("BrowserController");
@@ -910,7 +910,7 @@ test("rejected command preserves snapshot and later navigation still succeeds", 
 });
 
 test("startup blocks mutations until persisted state has been read", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
   let finishRead!: (value: string | null) => void;
   ports.storage.readSnapshot = () =>
@@ -933,7 +933,7 @@ test("startup blocks mutations until persisted state has been read", async () =>
 });
 
 test("repeated initialization shares startup and does not restore again after mutations", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
   const controller = new BrowserController(ports.commands, ports.storage);
   await Promise.all([controller.initialize(), controller.initialize()]);
@@ -949,7 +949,7 @@ test("repeated initialization shares startup and does not restore again after mu
 });
 
 test("startup rejection prevents later commands from publishing uninitialized state", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
   ports.storage.readSnapshot = async () => {
     throw Error("Cannot read persisted state");
@@ -970,7 +970,7 @@ test("startup rejection prevents later commands from publishing uninitialized st
 });
 
 test("empty startup creates its first ordinary tab inside the startup transaction", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
   const empty: Snapshot = { ...initial(), tabs: [], activeTabId: null };
   ports.commands = {
@@ -1124,7 +1124,7 @@ test("favoriting a tab publishes the flag on that tab only", async () => {
 });
 
 test("a corrupt snapshot falls back to the quarantined last-good copy", async () => {
-  const module = await import("../src/BrowserController");
+  const module = await import("../src/app/lib/BrowserController");
   const { BrowserController } = module;
   const good = initial();
   const quarantined: { json: string | null } = { json: null };
@@ -1153,7 +1153,7 @@ test("a corrupt snapshot falls back to the quarantined last-good copy", async ()
 });
 
 test("a corrupt snapshot without a backup still surfaces the error", async () => {
-  const module = await import("../src/BrowserController");
+  const module = await import("../src/app/lib/BrowserController");
   const { BrowserController } = module;
   const commands = {
     ready: async () => undefined,
@@ -1181,7 +1181,7 @@ test("a corrupt snapshot without a backup still surfaces the error", async () =>
 });
 
 test("a failed last-good restore leaves the primary snapshot available for retry", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const good = initial();
   const primary = "{corrupt";
   let persistedPrimary: string | null = primary;
@@ -1234,7 +1234,7 @@ test("a failed last-good restore leaves the primary snapshot available for retry
 });
 
 test("startup restores last-good state left behind by an interrupted quarantine", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const good = initial();
   const defaults: Snapshot = {
     ...good,
@@ -1329,7 +1329,7 @@ test("a mutation arriving as a write finishes still receives its trailing save",
 });
 
 test("failed saves remain retryable and observable until the latest state reaches disk", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
   let fail = true;
   ports.storage.saveSnapshot = async (json) => {
@@ -1350,7 +1350,7 @@ test("failed saves remain retryable and observable until the latest state reache
 });
 
 test("a newer mutation published during a failed write gets its own save attempt", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
   const attempts: Snapshot[] = [];
   let rejectFirst!: (error: Error) => void;
@@ -1377,7 +1377,7 @@ test("a newer mutation published during a failed write gets its own save attempt
 });
 
 test("bookmark identity preserves path case, scheme, host, query and fragment", async () => {
-  const { bookmarkUrlKey } = await import("../src/BrowserController");
+  const { bookmarkUrlKey } = await import("../src/app/lib/BrowserController");
   expect(bookmarkUrlKey("example.com")).toBe(
     bookmarkUrlKey("https://EXAMPLE.com/")
   );
@@ -1448,7 +1448,7 @@ test("reordering rows does not reconcile unchanged browser sessions", async () =
 });
 
 test("startup with only closed saved rows seeds a page without removing them", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const seed = initial();
   seed.activeTabId = null;
   seed.tabs = [
@@ -1478,7 +1478,7 @@ test("startup with only closed saved rows seeds a page without removing them", a
 });
 
 test("retrying initialization reapplies a native configuration that previously threw", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   for (const failingPort of ["reconcileTabs", "configureKeys", "setTabMetadataCount"] as const) {
     const ports = fixture();
     let attempted = 0;
@@ -1499,7 +1499,7 @@ test("retrying initialization reapplies a native configuration that previously t
 });
 
 test("reset restores both visible and detached live saved sessions", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const seed = initial();
   seed.tabs = seed.tabs.map((tab) => ({
     ...tab,
@@ -1528,7 +1528,7 @@ test("reset restores both visible and detached live saved sessions", async () =>
 });
 
 test("resetting a suspended saved row never creates or navigates a native session", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const seed = initial();
   seed.tabs[0] = {
     ...seed.tabs[0],
@@ -1602,7 +1602,7 @@ test("unpinning a sidebar-owned tab removes its source row while preserving the 
 
 
 test("Space cover is installed before external preparation and snapshot publication", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const seed=initial();seed.workspaces.push({id:"work",name:"Work"});seed.tabs[1].workspaceId="work";
   const ports=fixture(seed);const calls:string[]=[];let release:()=>void=()=>{};
   ports.storage.prepareSpaceTransition=async (from,to)=>{
@@ -1618,7 +1618,7 @@ test("Space cover is installed before external preparation and snapshot publicat
 });
 
 test("Space capture rejection still prepares external ownership and publishes the committed change", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const seed=initial();seed.workspaces.push({id:"work",name:"Work"});seed.tabs[1].workspaceId="work";
   const ports=fixture(seed);const calls:string[]=[];
   ports.storage.prepareSpaceTransition=async()=>{calls.push("cover");throw Error("source unavailable");};
@@ -1630,7 +1630,7 @@ test("Space capture rejection still prepares external ownership and publishes th
 });
 
 test("same Space tab selection and same Favorite Space selection never copy old pixels", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const ports=fixture();const copied:string[]=[];ports.storage.prepareSpaceTransition=async()=>{copied.push("copy");};
   const controller=new BrowserController(ports.commands,ports.storage);await controller.activate("b");
   const current=controller.snapshot!;ports.commands.workspaceActivate=async()=>({...current,activeWorkspaceId:"other"});
@@ -1639,7 +1639,7 @@ test("same Space tab selection and same Favorite Space selection never copy old 
 
 
 test("cold Space preparation receives the exact committed target URL before publication", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const seed = initial();
   seed.workspaces.push({ id: "work", name: "Work" });
   seed.tabs[1].workspaceId = "work";
@@ -1670,7 +1670,7 @@ test("cold Space preparation receives the exact committed target URL before publ
 });
 
 test("cold preparation failure still publishes the successful Space command once", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const seed = initial();
   seed.workspaces.push({ id: "work", name: "Work" });
   seed.tabs[1].workspaceId = "work";
@@ -1711,7 +1711,7 @@ test("saved snapshots exclude private tabs while memory keeps them", async () =>
 });
 
 test("a private opener adopts a private native session, an ordinary one does not", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const modes: boolean[] = [];
   const openWindowFor = async (seed: Snapshot, openerTabId: string) => {
     const ports = fixture(seed);
@@ -1757,7 +1757,7 @@ test("bookmark opens in private mode request a private tab without reuse", async
   const seed = initial();
   seed.tabs[1].private = true;
   const ports = fixture(seed);
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const controller = new BrowserController(ports.commands, ports.storage);
   await controller.initialize();
   await controller.activate("b");
@@ -1783,7 +1783,7 @@ test("bookmark opens in private mode request a private tab without reuse", async
 });
 
 test("metadata counts imported suspended rows independently of live reconciliation", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const seed = initial();
   seed.tabs[1] = { ...seed.tabs[1], suspended: true, favorite: true };
   const ports = fixture(seed);
@@ -1808,7 +1808,7 @@ test("metadata counts imported suspended rows independently of live reconciliati
 });
 
 test("closing a saved pin keeps its metadata count while retiring the session", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const seed = initial(); seed.tabs[0] = { ...seed.tabs[0], pinned: true };
   const ports = fixture(seed);
   const counts: number[] = [];
@@ -1824,7 +1824,7 @@ test("closing a saved pin keeps its metadata count while retiring the session", 
 });
 
 test("metadata count is initialized even for an empty pre-seed snapshot", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const seed = initial(); seed.tabs = []; seed.activeTabId = null;
   const ports = fixture(seed);
   const counts: number[] = [];
@@ -1836,7 +1836,7 @@ test("metadata count is initialized even for an empty pre-seed snapshot", async 
 });
 
 test("tab rename keeps the custom title and an empty title releases it", async () => {
-  const { BrowserController } = await import("../src/BrowserController");
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
   const controller = new BrowserController(ports.commands, ports.storage);
   await controller.initialize();

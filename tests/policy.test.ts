@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { miniPlayerTabs, SerialQueue } from "../src/policy";
+import { miniPlayerTabs, SerialQueue } from "../src/app/lib/policy";
 test("mini players exclude both visible split panes and dismissed tabs", () => {
   expect(
     miniPlayerTabs(["a", "b", "c", "d"], new Set(["a", "b"]), new Set(["d"]))

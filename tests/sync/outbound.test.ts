@@ -4,7 +4,7 @@
 // Pure functions throughout — no network, deterministic random source.
 
 import { describe, expect, test } from "bun:test";
-import { encodeBase64Url } from "../../src/sync/base64";
+import { encodeBase64Url } from "../../src/domains/sync/lib/base64";
 import {
   ackSuccess,
   assignGuidMapping,
@@ -21,8 +21,8 @@ import {
   resolveValueConflict,
   serializeOutbound,
   UploadRecord,
-} from "../../src/sync/outbound";
-import { LocalBookmarkSnapshot, SyncTree } from "../../src/sync/model";
+} from "../../src/domains/sync/lib/outbound";
+import { LocalBookmarkSnapshot, SyncTree } from "../../src/domains/sync/lib/model";
 
 // ---------------------------------------------------------------------------
 // Helpers

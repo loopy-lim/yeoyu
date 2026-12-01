@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { appClasses } from "../src/chrome/appStyles";
-import { translate } from "../src/i18n";
+import { appClasses } from "../src/shared/ui/constants/appStyles";
+import { translate } from "../src/shared/i18n/lib/i18n";
 
 describe("Little Arc Overlay & Usability", () => {
   test("littleArc chrome classes define floating modal card, elevation toolbar, and promote button", () => {
@@ -162,7 +162,7 @@ describe("Little Arc Overlay & Usability", () => {
 // an external link arriving mid-transition must NOT be read as focus
 // leaving.
 
-import { littleArcOrphaned } from "../src/littleArcLifecycle";
+import { littleArcOrphaned } from "../src/domains/windows/lib/littleArcLifecycle";
 
 describe("Little Arc marker safety net", () => {
   const tabs = [{ id: "f" }, { id: "m" }, { id: "a" }];

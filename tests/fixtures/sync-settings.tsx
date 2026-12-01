@@ -56,10 +56,10 @@ mock.module("react-native", () => ({
 mock.module("react-native-svg", () => ({ default: "Svg", Path: "Path" }));
 
 const { SyncSettingsSection } = await import(
-  "../../src/components/SyncSettingsSection"
+  "../../src/domains/sync/component/SyncSettingsSection"
 );
 const { SidebarSyncRegion } = await import(
-  "../../src/components/SidebarSyncRegion"
+  "../../src/domains/sync/component/SidebarSyncRegion"
 );
 
 const trees: ReactTestRenderer[] = [];

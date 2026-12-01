@@ -7,7 +7,7 @@ test("bookmark identity uses the same canonical addresses under the mobile URL p
     import { mock } from 'bun:test';
     mock.module('react-native', () => ({NativeModules: {}, Platform: {OS: 'android', Version: 35}}));
     await import('react-native-url-polyfill/auto');
-    const { bookmarkUrlKey } = await import('./src/BrowserController');
+    const { bookmarkUrlKey } = await import('./src/app/lib/BrowserController');
     console.log(JSON.stringify([
       bookmarkUrlKey('https://EXAMPLE.com'),
       bookmarkUrlKey('localhost:8080/Docs'),

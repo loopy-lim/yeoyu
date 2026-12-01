@@ -4,8 +4,8 @@ import { act, create } from "react-test-renderer";
 import { readFileSync } from "node:fs";
 import { URL } from "node:url";
 import { resolveTestClassNames } from "./uniwindTestHarness";
-import { phoneSize, size, space, themes, TOUCH_TARGET } from "../src/theme";
-import { defaultFramePadding } from "../src/uiPreferences";
+import { phoneSize, size, space, themes, TOUCH_TARGET } from "../src/shared/ui/constants/theme";
+import { defaultFramePadding } from "../src/domains/settings/lib/uiPreferences";
 import {
   COMPACT_TOOLBAR_VIEWPORT_WIDTH,
   compactLittleArcAddressWidth,
@@ -21,11 +21,11 @@ import {
   phoneTouchTargetGates,
   spaceChipHitSlop,
   toolbarLayerHeight,
-} from "../src/touchTargets";
-import { appClasses } from "../src/chrome/appStyles";
+} from "../src/shared/ui/lib/touchTargets";
+import { appClasses } from "../src/shared/ui/constants/appStyles";
 
 const { useResolveClassNames } = await import("uniwind");
-const { ThemeScope, sizeToVariables } = await import("../src/ui/ThemeScope");
+const { ThemeScope, sizeToVariables } = await import("../src/shared/ui/component/ThemeScope");
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 // The interactive tokens the phone tier scales, and the surfaces that must
@@ -105,10 +105,10 @@ test("every phone-tier primary control passes the touch-target gates", () => {
   const read = (relative: string) =>
     readFileSync(new URL(relative, import.meta.url), "utf8");
   const app = read("../src/App.tsx");
-  const bar = read("../src/components/PhoneBottomBar.tsx");
-  const collections = read("../src/components/SidebarCollections.tsx");
-  const extensionBar = read("../src/components/ExtensionActionsBar.tsx");
-  const addressTrigger = read("../src/components/AddressTrigger.tsx");
+  const bar = read("../src/domains/tabs/component/PhoneBottomBar.tsx");
+  const collections = read("../src/domains/workspaces/component/SidebarCollections.tsx");
+  const extensionBar = read("../src/domains/extensions/component/ExtensionActionsBar.tsx");
+  const addressTrigger = read("../src/domains/navigation/component/AddressTrigger.tsx");
   expect(app).toContain("toolbarLayerHeight(compactWindow)");
   expect(app).toContain("outputRange: [14 + toolbarLayerHeight(compactWindow), 14]");
   expect(app).toContain("outputRange: [0, -toolbarLayerHeight(compactWindow)]");
@@ -247,10 +247,10 @@ test("ExtensionActionsBar and AddressTrigger derive hitSlop and spacing from The
     mock.module('react-native-svg', () => ({ default: 'Svg', Path: 'Path' }));
     await import('./tests/uniwindTestHarness');
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-    const { ThemeScope } = await import('./src/ui/ThemeScope');
-    const { phoneSize, themes } = await import('./src/theme');
-    const { ExtensionActionsBar } = await import('./src/components/ExtensionActionsBar');
-    const { AddressTrigger } = await import('./src/components/AddressTrigger');
+    const { ThemeScope } = await import('./src/shared/ui/component/ThemeScope');
+    const { phoneSize, themes } = await import('./src/shared/ui/constants/theme');
+    const { ExtensionActionsBar } = await import('./src/domains/extensions/component/ExtensionActionsBar');
+    const { AddressTrigger } = await import('./src/domains/navigation/component/AddressTrigger');
     const actions = [{
       id: 'ext@example', name: 'Sample', badge: '',
       badgeBackgroundColor: '', badgeTextColor: '', icon: '', actionEnabled: true,
@@ -404,7 +404,7 @@ test("phone-tier literal controls ride tokens or hold the floor", () => {
   expect(appClasses.tabClose).toContain("w-[26px]");
 
   const dialogsSource = readFileSync(
-    new URL("../src/components/Dialogs.tsx", import.meta.url),
+    new URL("../src/domains/workspaces/component/SpaceSwitcherDialog.tsx", import.meta.url),
     "utf8",
   );
   const spaceRow = dialogsSource.match(/min-h-\[(\d+)px\][^"]*px-lg/g) ?? [];
@@ -414,7 +414,7 @@ test("phone-tier literal controls ride tokens or hold the floor", () => {
     );
 
   const collectionsSource = readFileSync(
-    new URL("../src/components/SidebarCollections.tsx", import.meta.url),
+    new URL("../src/domains/workspaces/component/SidebarCollections.tsx", import.meta.url),
     "utf8",
   );
   expect(collectionsSource).toContain('"w-[36px] h-rail-item justify-center"');

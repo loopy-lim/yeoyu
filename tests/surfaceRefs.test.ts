@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { registerSurfaceRef } from "../src/surfaceRefs";
+import { registerSurfaceRef } from "../src/shared/platform/lib/surfaceRefs";
 
 test("retiring surface cleanup cannot remove the new session owner", () => {
   const refs = new Map<string, object>();

@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import type { Snapshot } from "../../generated/types";
-import type { BrowserController } from "../../src/BrowserController";
-import { defaultUiPreferences } from "../../src/uiPreferences";
-import { portablePresentation } from "../../src/workArchive";
+import type { BrowserController } from "../../src/app/lib/BrowserController";
+import { defaultUiPreferences } from "../../src/domains/settings/lib/uiPreferences";
+import { portablePresentation } from "../../src/domains/library/lib/workArchive";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let alertButtons: {text:string; onPress?:()=>void}[] = [];
@@ -16,7 +16,7 @@ mock.module("react-native", () => ({
   StyleSheet: {create: (value:unknown)=>value},
   NativeModules: {BrowserData: {chooseImport: async()=>file, chooseExport: async()=>"saved"}},
 }));
-const { BrowserDataPanel } = await import("../../src/components/BrowserDataPanel");
+const { BrowserDataPanel } = await import("../../src/domains/library/component/BrowserDataPanel");
 const imports: unknown[] = [], errors: string[] = [], notices: string[] = [];
 const presentation = portablePresentation({...defaultUiPreferences,appearance:"warm"});
 let exportSignal: AbortSignal | undefined;

@@ -22,7 +22,7 @@ mock.module("react-native", () => ({
 const config = { schema: 1, restoreSessions: true, trackingProtection: "engine-default", textScale: 1, sites: [] };
 const downloads: Array<{ tabId: string; url: string }> = [];
 const created: Array<{ url: string; workspaceId: string; options?: { private?: boolean } }> = [];
-mock.module("../../src/platform", () => ({ platform: {
+mock.module("../../src/shared/platform/lib/platform", () => ({ platform: {
   initializeBrowserTools: async () => JSON.stringify(config),
   pendingExternalLinks: async () => "[]",
   consumeContentContext: async () => "https://example.com/file.bin",
@@ -30,7 +30,7 @@ mock.module("../../src/platform", () => ({ platform: {
   shareUrl: async () => {},
   copyToClipboard() {},
 }}));
-mock.module("../../src/controllerRuntime", () => ({ controller: {
+mock.module("../../src/app/lib/controllerRuntime", () => ({ controller: {
   snapshot: { tabs: [{ id: "t1", workspaceId: "w1", private: false, suspended: false }] },
   subscribe: () => () => {},
   createTab: async (url: string, workspaceId: string, options?: { private?: boolean }) => {
@@ -39,7 +39,7 @@ mock.module("../../src/controllerRuntime", () => ({ controller: {
   },
 }}));
 
-const { useBrowserWorkflows } = await import("../../src/hooks/useBrowserWorkflows");
+const { useBrowserWorkflows } = await import("../../src/app/hooks/useBrowserWorkflows");
 const opened: string[] = [];
 let api: ReturnType<typeof useBrowserWorkflows> | undefined;
 function Harness() {

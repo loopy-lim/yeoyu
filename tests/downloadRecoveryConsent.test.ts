@@ -2,12 +2,12 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse } from "@babel/parser";
-import { parseDownloadHistoryStatus } from "../src/downloadHistory";
-import { translate } from "../src/i18n";
+import { parseDownloadHistoryStatus } from "../src/domains/library/lib/downloadHistory";
+import { translate } from "../src/shared/i18n/lib/i18n";
 
 // Exercise the actual panel event handler without substituting React Native's
 // global module mock used by the animation tests. Native Alert rendering is not simulated.
-const source = readFileSync(resolve(import.meta.dir, "../src/components/BrowserToolsPanel.tsx"), "utf8");
+const source = readFileSync(resolve(import.meta.dir, "../src/domains/settings/component/BrowserToolsPanel.tsx"), "utf8");
 const tree = parse(source, { sourceType: "module", plugins: ["typescript", "jsx"] });
 let handlerSource = "";
 function visit(node: unknown) {

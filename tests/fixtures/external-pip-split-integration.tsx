@@ -5,13 +5,13 @@ import type { Snapshot } from "../../generated/types";
 import type {
   BrowserCommands,
   BrowserStorage,
-} from "../../src/BrowserController";
-import type { SplitLayout } from "../../src/splitLayout";
+} from "../../src/app/lib/BrowserController";
+import type { SplitLayout } from "../../src/domains/workspaces/lib/splitLayout";
 import "../chromeTestHarness";
 
-const { BrowserController } = await import("../../src/BrowserController");
-const { useSplitMotion } = await import("../../src/chrome/useChromeMotion");
-const { liveSplitLayout } = await import("../../src/sidebarModel");
+const { BrowserController } = await import("../../src/app/lib/BrowserController");
+const { useSplitMotion } = await import("../../src/domains/workspaces/hooks/useChromeMotion");
+const { liveSplitLayout } = await import("../../src/domains/workspaces/lib/sidebarModel");
 
 function deferred<T>() {
   let resolve!: (value: T) => void;

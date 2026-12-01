@@ -1,8 +1,8 @@
-import { contrastGates, failedGates } from "../src/themeGates";
-import { contrastRatio } from "../src/theme";
+import { contrastGates, failedGates } from "../src/shared/ui/lib/themeGates";
+import { contrastRatio } from "../src/shared/ui/constants/theme";
 
 // Numeric palette gate: run via check.sh (`bun scripts/contrast-check.ts`).
-// Ratios and thresholds live in src/themeGates.ts; docs/architecture.md
+// Ratios and thresholds live in src/shared/ui/lib/themeGates.ts; docs/architecture.md
 // explains how the UI quality gates fit into project verification.
 const failures = failedGates();
 for (const gate of contrastGates()) {

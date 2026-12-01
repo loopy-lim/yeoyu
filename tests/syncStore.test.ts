@@ -18,12 +18,12 @@ import {
   encodeBase64,
   encodeBase64Url,
   utf8,
-} from "../src/sync/base64";
+} from "../src/domains/sync/lib/base64";
 import {
   EphemeralKeyPair,
   generateEphemeralKeyPair,
   KeyBundle,
-} from "../src/sync/crypto";
+} from "../src/domains/sync/lib/crypto";
 import {
   LocalAdapter,
   LocalApplyOp,
@@ -33,18 +33,18 @@ import {
   markAllDirty,
   noteRemoteRecord,
   reconcileLocalToRemote,
-} from "../src/sync/outbound";
+} from "../src/domains/sync/lib/outbound";
 import type {
   LocalBookmarkSnapshot,
-} from "../src/sync/model";
-import { buildAuthorizationFlow } from "../src/sync/fxa";
-import { TOKENSERVER_URL, decryptRecordCleartext } from "../src/sync/sync15";
+} from "../src/domains/sync/lib/model";
+import { buildAuthorizationFlow } from "../src/domains/sync/lib/fxa";
+import { TOKENSERVER_URL, decryptRecordCleartext } from "../src/domains/sync/lib/sync15";
 import {
   SyncStore,
   SyncPlatformStorage,
   readPersistedCredentials,
   readPersistedTree,
-} from "../src/syncStore";
+} from "../src/domains/sync/lib/syncStore";
 
 // ---------------------------------------------------------------------------
 // Protocol byte builders (encrypt direction, mirroring decrypt semantics)
@@ -187,7 +187,7 @@ function storageHawkMatches(request: HttpRequest): boolean {
   const mac = /mac="([^"]+)"/.exec(header)?.[1];
   if (ts === undefined || !nonce || !mac) return false;
   // No hash attribute is ever sent — reference wire format (see
-  // hawkAuthorizationHeader in src/sync/crypto.ts).
+  // hawkAuthorizationHeader in src/domains/sync/lib/crypto.ts).
   if (/hash="/.test(header)) return false;
   const url = new URL(request.url);
   const normalized =
@@ -1796,7 +1796,7 @@ describe("upload orchestration (V-4)", () => {
   });
 
   test("Hermes random/TextEncoder runtime errors classify as protocol", async () => {
-    const { classifySyncFailure } = await import("../src/syncStore");
+    const { classifySyncFailure } = await import("../src/domains/sync/lib/syncStore");
     expect(classifySyncFailure(new Error("crypto.getRandomValues must be defined"))).toBe(
       "protocol"
     );

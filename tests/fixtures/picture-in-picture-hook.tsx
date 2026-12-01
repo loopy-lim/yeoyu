@@ -6,7 +6,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import type {
   PictureInPictureRuntime,
   PictureInPictureState,
-} from "../../src/hooks/usePictureInPicture";
+} from "../../src/domains/media/hooks/usePictureInPicture";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const listeners = new Set<(payload: unknown) => void>();
@@ -30,9 +30,9 @@ mock.module("react-native", () => ({
     },
   },
 }));
-mock.module("../../src/platform", () => ({ platform: defaultRuntime }));
+mock.module("../../src/shared/platform/lib/platform", () => ({ platform: defaultRuntime }));
 const { usePictureInPicture } = await import(
-  "../../src/hooks/usePictureInPicture"
+  "../../src/domains/media/hooks/usePictureInPicture"
 );
 
 type Options = Parameters<typeof usePictureInPicture>[0];

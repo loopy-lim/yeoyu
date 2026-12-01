@@ -5,7 +5,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import type {
   ExternalPictureInPictureRuntime,
   ExternalPictureInPictureState,
-} from "../../src/hooks/useExternalPictureInPicture";
+} from "../../src/domains/media/hooks/useExternalPictureInPicture";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const listeners = new Set<(value: unknown) => void>();
@@ -26,9 +26,9 @@ mock.module("react-native", () => ({
     },
   },
 }));
-mock.module("../../src/platform", () => ({ platform: {} }));
+mock.module("../../src/shared/platform/lib/platform", () => ({ platform: {} }));
 const { useExternalPictureInPicture } = await import(
-  "../../src/hooks/useExternalPictureInPicture"
+  "../../src/domains/media/hooks/useExternalPictureInPicture"
 );
 type Options = Parameters<typeof useExternalPictureInPicture>[0];
 const idle: ExternalPictureInPictureState = {

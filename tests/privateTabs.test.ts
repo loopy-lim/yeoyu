@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 import type { Snapshot } from "../generated/types";
-import { persistableSnapshot } from "../src/privateTabs";
+import { persistableSnapshot } from "../src/domains/tabs/lib/privateTabs";
 
 const base = (tabs: Snapshot["tabs"]): Snapshot => ({
   version: 1,

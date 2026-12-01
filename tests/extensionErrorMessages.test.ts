@@ -5,7 +5,7 @@ test("reachable native extension errors are localized, unknown ones pass through
   const probe = `
     import { mock } from 'bun:test';
     mock.module('react-native', () => ({ NativeModules: {}, Platform: { OS: 'android', Version: 35 } }));
-    const { localizeExtensionError } = await import('./src/browserExtensions');
+    const { localizeExtensionError } = await import('./src/domains/extensions/lib/browserExtensions');
     const out = {
       unreachableKo: localizeExtensionError('Could not contact Mozilla Add-ons. Check your connection and try again.', 'ko'),
       unreachableEn: localizeExtensionError('Could not contact Mozilla Add-ons. Check your connection and try again.', 'en'),

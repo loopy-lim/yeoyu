@@ -38,7 +38,7 @@ mock.module("react-native", () => ({
   NativeModules: { BrowserExtensions: bridge },
 }));
 const { ExtensionsSettings } = await import(
-  "../../src/components/ExtensionsSettings"
+  "../../src/domains/extensions/component/ExtensionsSettings"
 );
 let tree: ReactTestRenderer | undefined;
 const input = () =>

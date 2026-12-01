@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { parse } from "@babel/parser";
-import { themes } from "../../src/theme";
+import { themes } from "../../src/shared/ui/constants/theme";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const absoluteFill = {
@@ -39,9 +39,9 @@ mock.module("react-native", () => ({
   Animated: { View: "AnimatedView", Value },
 }));
 const { resolveTestClassNames } = await import("../uniwindTestHarness");
-const { FindBar } = await import("../../src/components/FindBar");
-const { Overlay } = await import("../../src/chrome/Overlay");
-const { appClasses } = await import("../../src/chrome/appStyles");
+const { FindBar } = await import("../../src/domains/navigation/component/FindBar");
+const { Overlay } = await import("../../src/shared/ui/component/Overlay");
+const { appClasses } = await import("../../src/shared/ui/constants/appStyles");
 const app = readFileSync(`${import.meta.dir}/../../src/App.tsx`, "utf8");
 const ast = parse(app, {
   sourceType: "module",
