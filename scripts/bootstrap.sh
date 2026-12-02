@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")/.."
 # This Git-ignored dependency layout matches Cargo, Bun and generated native paths.
 UNIKIT_SOURCE=.deps/unikit-bridge
-UNIKIT_REV=ce5e722037496aaa10a9f8205b80c305c5bf8957
+UNIKIT_REV=fa6d25dc584235040a4ce13952e63b20236d687f
 if [ ! -d "$UNIKIT_SOURCE/.git" ]; then
  mkdir -p .deps
  git clone https://github.com/loopy-lim/unikit-bridge.git "$UNIKIT_SOURCE"
