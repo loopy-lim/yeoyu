@@ -59,6 +59,8 @@ function renderMenu(sourcePrivate: boolean, onChoose: (id: string, target: "link
   });
   assert.deepEqual(rowLabels(renderer), [
     "Open link in new tab",
+    "Preview link",
+    "Open link in split view",
     "Open in new private tab",
     "Download link",
     "Copy link address",

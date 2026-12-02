@@ -26,12 +26,14 @@ export interface BrowserContentRequest {
   imageUri?: string;
   title?: string;
 }
-export type ContentAction = "open" | "privateOpen" | "download" | "copy" | "share";
+export type ContentAction = "open" | "privateOpen" | "split" | "preview" | "download" | "copy" | "share";
 
 export function useBrowserWorkflows(options: {
   onError(message: string): void;
   onNotice(message: string): void;
   onExternalTab(snapshot: Snapshot): void;
+  onContentTab(snapshot: Snapshot, sourceId: string, mode: "tab" | "split" | "preview"): void;
+  canPreviewTab?(tabId: string): boolean;
   /** A page left for another app; temporary surfaces (Little Arc) can dismiss themselves. */
   onExternalHandoff?(tabId: string): void;
   onCommand(command: string): void;
@@ -129,6 +131,17 @@ export function useBrowserWorkflows(options: {
       DeviceEventEmitter.addListener("BrowserTextScale", (event: { textScale: number }) => {
         settings.acceptTextScale(event.textScale);
       }),
+      DeviceEventEmitter.addListener("BrowserLinkPreview", (event: { tabId: string; requestId: string; trigger: string }) => {
+        const source = () => controller.snapshot?.tabs.find(tab => tab.id === event.tabId && !tab.suspended &&
+          callbacks.current.canPreviewTab?.(tab.id) && (event.trigger === "alt" || (event.trigger === "cross-site" && (tab.pinned || tab.favorite))));
+        if (!source()) return;
+        void platform.consumeContentContext(event.requestId, "link").then(async url => {
+          const tab = source();
+          if (!live || !tab || !/^https?:\/\//i.test(url)) return;
+          const next = await controller.createTab(url, tab.favorite ? controller.snapshot!.activeWorkspaceId : tab.workspaceId, { private: !!tab.private });
+          if (live) callbacks.current.onContentTab(next, tab.id, "preview");
+        }).catch(report);
+      }),
       DeviceEventEmitter.addListener("BrowserContentContextMenu", (event: BrowserContentRequest) => {
         if (valid(event.tabId)) { contextRequest.current = event; setContext(event); }
       }),
@@ -179,11 +192,15 @@ export function useBrowserWorkflows(options: {
       const source = before?.tabs.find((tab) => tab.id === request.tabId && !tab.suspended);
       if (!source || !before) throw new Error("The source tab is no longer available");
       const url = await platform.consumeContentContext(requestId, target);
-      if (action === "open" || action === "privateOpen") {
+      if (action === "open" || action === "privateOpen" || action === "split" || action === "preview") {
         const live = controller.snapshot?.tabs.find((tab) => tab.id === source.id && !tab.suspended);
         if (!live || !!live.private !== !!source.private) throw new Error("The source tab is no longer available");
-        callbacks.current.onExternalTab(await controller.createTab(url,
-          source.favorite ? before.activeWorkspaceId : source.workspaceId, { private: action === "privateOpen" ? true : !!source.private }));
+        const mode = action === "split" || action === "preview" ? action : "tab";
+        const snapshot = await controller.createTab(url,
+          live.favorite ? before.activeWorkspaceId : live.workspaceId,
+          { private: action === "privateOpen" || !!live.private },
+          mode === "split" ? next => [live.id, ...(next.activeTabId ? [next.activeTabId] : [])] : undefined);
+        callbacks.current.onContentTab(snapshot, live.id, mode);
       }
       else if (action === "download") { await platform.downloadUrl(source.id, url); }
       else if (action === "copy") { platform.copyToClipboard(url); callbacks.current.onNotice("Link copied"); }

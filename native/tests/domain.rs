@@ -219,6 +219,44 @@ fn moving_a_global_favorite_converts_it_to_a_pin_and_clears_other_space_memories
 }
 
 #[test]
+fn recreated_space_cannot_reuse_a_removed_spaces_login_container() {
+    let mut state = BrowserState::default();
+    let added = state.create_workspace("Temporary").unwrap();
+    let original = added.workspaces.last().unwrap();
+    let cleaned = state.remove_workspace(&original.id).unwrap();
+    let mut restarted = BrowserState::default();
+    restarted
+        .restore(&serde_json::to_string(&cleaned).unwrap())
+        .unwrap();
+    let next = restarted.create_workspace("Temporary").unwrap();
+    let replacement = next.workspaces.last().unwrap();
+    assert_ne!(original.id, replacement.id);
+    assert_ne!(original.context_key, replacement.context_key);
+}
+
+#[test]
+fn closing_preview_returns_to_live_source_instead_of_adjacent_tab() {
+    let mut state = BrowserState::default();
+    let ws = state.snapshot().active_workspace_id.clone();
+    let source = state
+        .create_tab(&ws, "https://one.example")
+        .unwrap()
+        .active_tab_id
+        .unwrap();
+    state.create_tab(&ws, "https://unrelated.example").unwrap();
+    let preview = state
+        .create_tab(&ws, "https://preview.example")
+        .unwrap()
+        .active_tab_id
+        .unwrap();
+    let closed = state
+        .close_tab_returning_to(&preview, Some(&source))
+        .unwrap();
+    assert_eq!(closed.active_tab_id, Some(source));
+    assert!(!closed.tabs.iter().any(|tab| tab.id == preview));
+}
+
+#[test]
 fn closing_active_tab_falls_forward_then_backward() {
     let mut state = BrowserState::default();
     let workspace = state.snapshot().active_workspace_id.clone();
@@ -584,12 +622,34 @@ fn legacy_default_keymap_migration_is_idempotent_and_later_customization_stays_c
 }
 
 #[test]
+fn zen_shortcuts_only_upgrade_an_unmodified_v3_profile() {
+    let mut state = BrowserState::default();
+    let mut saved = state.snapshot().clone();
+    saved.keymap_version = 3;
+    saved
+        .key_bindings
+        .retain(|b| !(b.ctrl && b.alt && matches!(b.key.as_str(), "h" | "v" | "u" | "g")));
+    let next = state
+        .restore(&serde_json::to_string(&saved).unwrap())
+        .unwrap();
+    assert_eq!(
+        next.key_bindings,
+        BrowserState::default().snapshot().key_bindings
+    );
+    saved.key_bindings.pop();
+    let next = state
+        .restore(&serde_json::to_string(&saved).unwrap())
+        .unwrap();
+    assert_eq!(next.key_bindings, saved.key_bindings);
+}
+
+#[test]
 fn defaults_cover_browser_commands_and_tab_slots() {
     let snapshot = BrowserState::default().snapshot();
     // Arc host set: prior 61 + N-family (+4) + clear/zoom (+10) + ⌥⌘ tab/space
     // (+6) + markdown copy (+2).
-    assert_eq!(snapshot.key_bindings.len(), 83);
-    assert_eq!(snapshot.keymap_version, 3);
+    assert_eq!(snapshot.key_bindings.len(), 87);
+    assert_eq!(snapshot.keymap_version, 4);
     for command in [
         "tab.new",
         "window.new",
@@ -661,7 +721,7 @@ fn keymap_v2_migrates_shift_n_window_chords_to_private_and_adds_plain_n() {
         {"key":"t","meta":true,"ctrl":false,"alt":false,"shift":false,"command":"tab.new"}
     ]);
     let restored = state.restore(&saved.to_string()).unwrap();
-    assert_eq!(restored.keymap_version, 3);
+    assert_eq!(restored.keymap_version, 4);
     let n = |meta: bool, ctrl: bool, alt: bool, shift: bool| {
         restored
             .key_bindings
@@ -694,7 +754,7 @@ fn keymap_v2_leaves_custom_shift_n_commands_alone() {
         {"key":"n","meta":true,"ctrl":false,"alt":false,"shift":false,"command":"sidebar.toggle"}
     ]);
     let restored = state.restore(&saved.to_string()).unwrap();
-    assert_eq!(restored.keymap_version, 3);
+    assert_eq!(restored.keymap_version, 4);
     assert_eq!(
         restored
             .key_bindings
@@ -722,7 +782,7 @@ fn keymap_v3_appends_clear_zoom_space_and_markdown_chords() {
         {"key":"t","meta":true,"ctrl":false,"alt":false,"shift":false,"command":"tab.new"}
     ]);
     let restored = state.restore(&saved.to_string()).unwrap();
-    assert_eq!(restored.keymap_version, 3);
+    assert_eq!(restored.keymap_version, 4);
     for command in [
         "tabs.clearUnpinned",
         "browser.zoomIn",

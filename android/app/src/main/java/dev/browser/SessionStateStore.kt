@@ -16,7 +16,7 @@ import org.json.JSONObject
 internal const val SESSION_ENGINE_VERSION = "157.0.20261005135250"
 internal const val MAX_SESSION_STATE_BYTES = 2 * 1024 * 1024
 
-internal data class StoredSessionState(val id: String, val url: String, val state: String, val savedAt: Long) {
+internal data class StoredSessionState(val id: String, val url: String, val state: String, val savedAt: Long, val space: String = "") {
     val byteSize: Int = state.toByteArray(Charsets.UTF_8).size
 }
 internal data class SessionStateRead(val states: Map<String, StoredSessionState>, val issues: List<String>)
@@ -36,12 +36,13 @@ internal class SessionStateStore(
         val bytes = ByteArrayOutputStream().also { output ->
             DataOutputStream(output).use { data ->
                 data.writeInt(0x59535331)
-                data.writeInt(1)
+                data.writeInt(2)
                 data.writeString(engineVersion)
                 data.writeLong(value.savedAt)
                 data.writeString(value.id)
                 data.writeString(value.url)
                 data.writeString(value.state)
+                data.writeString(value.space)
             }
         }.toByteArray()
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
@@ -86,15 +87,18 @@ internal class SessionStateStore(
         if (!MessageDigest.isEqual(MessageDigest.getInstance("SHA-256").digest(body), bytes.copyOfRange(bytes.size - 32, bytes.size)))
             throw IOException("Invalid session checksum")
         return DataInputStream(ByteArrayInputStream(body)).use { input ->
-            if (input.readInt() != 0x59535331 || input.readInt() != 1 || input.readString(128) != engineVersion)
+            if (input.readInt() != 0x59535331) throw IOException("Invalid session header")
+            val version = input.readInt()
+            if (version !in 1..2 || input.readString(128) != engineVersion)
                 throw IOException("Incompatible session format")
             val savedAt = input.readLong()
             val id = input.readString(1_024)
             val url = input.readString(16_384)
             val state = input.readString(maxStateBytes)
+            val space = if (version == 2) input.readString(1024) else ""
             if (input.available() != 0 || id.isEmpty() || fileFor(id).name != file.name)
                 throw IOException("Invalid session identity")
-            StoredSessionState(id, url, state, savedAt)
+            StoredSessionState(id, url, state, savedAt, space)
         }
     }
 

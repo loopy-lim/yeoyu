@@ -45,6 +45,13 @@ pub struct TabIdInput {
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
+pub struct TabCloseInput {
+    pub tab_id: String,
+    pub return_to_tab_id: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct TabRenameInput {
     pub tab_id: String,
     pub title: String,
@@ -316,8 +323,8 @@ pub fn tab_activate(input: TabIdInput) -> Result<Snapshot> {
     lock_state()?.activate_tab(&input.tab_id)
 }
 #[command]
-pub fn tab_close(input: TabIdInput) -> Result<Snapshot> {
-    lock_state()?.close_tab(&input.tab_id)
+pub fn tab_close(input: TabCloseInput) -> Result<Snapshot> {
+    lock_state()?.close_tab_returning_to(&input.tab_id, input.return_to_tab_id.as_deref())
 }
 #[command]
 pub fn tab_reset(input: TabIdInput) -> Result<Snapshot> {

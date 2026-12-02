@@ -62,7 +62,7 @@ export type BrowserCommands = {
 };
 
 export interface BrowserStorage {
-  reconcileTabs(tabs: { id: string; private: boolean }[]): void;
+  reconcileTabs(tabs: { id: string; private: boolean; spaceKey: string; panel?: boolean; automaticPreview?: boolean }[], workspaces: string[]): void;
   setTabMetadataCount?(count: number): void;
   configureKeys(json: string): void;
   readSnapshot(): Promise<string | null>;
@@ -279,14 +279,19 @@ export class BrowserController {
       this.platform.setTabMetadataCount?.(snapshot.tabs.length);
       this.lastMetadataCount = snapshot.tabs.length;
     }
+    const keys = new Map(snapshot.workspaces.map(space => [space.id, `${space.id}:${space.contextKey ?? ""}`]));
     const tabs = snapshot.tabs
       .filter((tab) => !tab.suspended)
-      .map((tab) => ({ id: tab.id, private: !!tab.private }));
-    const sessionKey = JSON.stringify(
-      tabs.map((tab) => [tab.id, tab.private ? 1 : 0]).sort()
-    );
+      .map((tab) => ({ id: tab.id, private: !!tab.private, spaceKey: keys.get(tab.favorite ? snapshot.activeWorkspaceId : tab.workspaceId)!,
+        ...(tab.panel ? { panel: true } : {}),
+        ...(!tab.private && (tab.favorite || tab.pinned) ? { automaticPreview: true } : {}),
+      }));
+    const workspaces = [...keys.values()].sort();
+    const sessionKey = JSON.stringify([workspaces,
+      tabs.map((tab) => [tab.id, tab.private ? 1 : 0, tab.spaceKey, tab.automaticPreview ? 1 : 0, tab.panel ? 1 : 0]).sort()
+    ]);
     if (sessionKey !== this.lastReconciled) {
-      this.platform.reconcileTabs(tabs);
+      this.platform.reconcileTabs(tabs, workspaces);
       this.lastReconciled = sessionKey;
     }
   }
@@ -560,7 +565,8 @@ export class BrowserController {
   createTab(
     url = NEW_TAB_URL,
     workspaceId?: string,
-    options?: { private?: boolean }
+    options?: { private?: boolean },
+    visibleAfter?: (snapshot: Snapshot) => readonly string[]
   ) {
     return this.mutate(() =>
       this.commands.tabCreate({
@@ -568,7 +574,7 @@ export class BrowserController {
         url,
         // The JSI encoder requires the field; never rely on the optional type.
         private: !!options?.private,
-      })
+      }), visibleAfter
     );
   }
   /** Sidebar web panel: a background tab that must not disturb the active
@@ -709,8 +715,8 @@ export class BrowserController {
       })
     );
   }
-  close(tabId: string) {
-    return this.mutate(() => this.commands.tabClose({ tabId }));
+  close(tabId: string, returnToTabId?: string) {
+    return this.mutate(() => this.commands.tabClose({ tabId, returnToTabId }));
   }
   applyExtensionTabRequest(
     tabId: string,

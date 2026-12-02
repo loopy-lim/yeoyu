@@ -167,7 +167,7 @@ function _pcDecodeF32(buf: Uint8Array, offset: number): { value: number; bytesRe
 
 import { createComplexCodec } from '@unikit-bridge/rustra/types';
 import type { FrameCodec, UnikitError, ComplexSchema } from '@unikit-bridge/rustra/types';
-import type { Bookmark, BookmarkCreateInput, BookmarkFolder, BookmarkFolderCreateInput, BookmarkFolderIdInput, BookmarkFolderRenameInput, BookmarkFolderSetParentInput, BookmarkIdInput, BookmarkMoveInput, BookmarkOpenInput, BookmarkSetFolderInput, BookmarkUpdateInput, BrowserSnapshotInput, KeyBinding, KeymapSetInput, Snapshot, SnapshotRestoreInput, SplitGroup, SplitGroupIdInput, SplitGroupSaveInput, Tab, TabCreateInput, TabFavoriteInput, TabIdInput, TabMoveInput, TabNavigatedInput, TabOpenExternalInput, TabPinnedInput, TabRenameInput, TabWorkspaceInput, WorkArchiveExportInput, WorkArchiveExportOutput, WorkArchiveImportInput, WorkArchivePrepareInput, WorkArchivePreview, WorkArchivePreviewInput, Workspace, WorkspaceCreateInput, WorkspaceIdInput, WorkspaceMoveInput, WorkspaceRenameInput } from './types.js';
+import type { Bookmark, BookmarkCreateInput, BookmarkFolder, BookmarkFolderCreateInput, BookmarkFolderIdInput, BookmarkFolderRenameInput, BookmarkFolderSetParentInput, BookmarkIdInput, BookmarkMoveInput, BookmarkOpenInput, BookmarkSetFolderInput, BookmarkUpdateInput, BrowserSnapshotInput, KeyBinding, KeymapSetInput, Snapshot, SnapshotRestoreInput, SplitGroup, SplitGroupIdInput, SplitGroupSaveInput, Tab, TabCloseInput, TabCreateInput, TabFavoriteInput, TabIdInput, TabMoveInput, TabNavigatedInput, TabOpenExternalInput, TabPinnedInput, TabRenameInput, TabWorkspaceInput, WorkArchiveExportInput, WorkArchiveExportOutput, WorkArchiveImportInput, WorkArchivePrepareInput, WorkArchivePreview, WorkArchivePreviewInput, Workspace, WorkspaceCreateInput, WorkspaceIdInput, WorkspaceMoveInput, WorkspaceRenameInput } from './types.js';
 
 export const bookmarkCreateCodec: FrameCodec<BookmarkCreateInput, Snapshot> = {
   commandId: 23,
@@ -244,6 +244,11 @@ export const bookmarkCreateCodec: FrameCodec<BookmarkCreateInput, Snapshot> = {
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -257,6 +262,11 @@ export const bookmarkCreateCodec: FrameCodec<BookmarkCreateInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -617,6 +627,11 @@ export const bookmarkFolderCreateCodec: FrameCodec<BookmarkFolderCreateInput, Sn
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -630,6 +645,11 @@ export const bookmarkFolderCreateCodec: FrameCodec<BookmarkFolderCreateInput, Sn
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -988,6 +1008,11 @@ export const bookmarkFolderRemoveCodec: FrameCodec<BookmarkFolderIdInput, Snapsh
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -1001,6 +1026,11 @@ export const bookmarkFolderRemoveCodec: FrameCodec<BookmarkFolderIdInput, Snapsh
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -1361,6 +1391,11 @@ export const bookmarkFolderRenameCodec: FrameCodec<BookmarkFolderRenameInput, Sn
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -1374,6 +1409,11 @@ export const bookmarkFolderRenameCodec: FrameCodec<BookmarkFolderRenameInput, Sn
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -1734,6 +1774,11 @@ export const bookmarkFolderSetParentCodec: FrameCodec<BookmarkFolderSetParentInp
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -1747,6 +1792,11 @@ export const bookmarkFolderSetParentCodec: FrameCodec<BookmarkFolderSetParentInp
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -2107,6 +2157,11 @@ export const bookmarkMoveCodec: FrameCodec<BookmarkMoveInput, Snapshot> = {
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -2120,6 +2175,11 @@ export const bookmarkMoveCodec: FrameCodec<BookmarkMoveInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -2482,6 +2542,11 @@ export const bookmarkOpenCodec: FrameCodec<BookmarkOpenInput, Snapshot> = {
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -2495,6 +2560,11 @@ export const bookmarkOpenCodec: FrameCodec<BookmarkOpenInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -2853,6 +2923,11 @@ export const bookmarkRemoveCodec: FrameCodec<BookmarkIdInput, Snapshot> = {
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -2866,6 +2941,11 @@ export const bookmarkRemoveCodec: FrameCodec<BookmarkIdInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -3226,6 +3306,11 @@ export const bookmarkSetFolderCodec: FrameCodec<BookmarkSetFolderInput, Snapshot
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -3239,6 +3324,11 @@ export const bookmarkSetFolderCodec: FrameCodec<BookmarkSetFolderInput, Snapshot
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -3601,6 +3691,11 @@ export const bookmarkUpdateCodec: FrameCodec<BookmarkUpdateInput, Snapshot> = {
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -3614,6 +3709,11 @@ export const bookmarkUpdateCodec: FrameCodec<BookmarkUpdateInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -3969,6 +4069,11 @@ export const browserSnapshotCodec: FrameCodec<BrowserSnapshotInput, Snapshot> = 
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -3982,6 +4087,11 @@ export const browserSnapshotCodec: FrameCodec<BrowserSnapshotInput, Snapshot> = 
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -4432,6 +4542,11 @@ export const keymapSetCodec: FrameCodec<KeymapSetInput, Snapshot> = {
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -4445,6 +4560,11 @@ export const keymapSetCodec: FrameCodec<KeymapSetInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -4803,6 +4923,11 @@ export const snapshotRestoreCodec: FrameCodec<SnapshotRestoreInput, Snapshot> = 
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -4816,6 +4941,11 @@ export const snapshotRestoreCodec: FrameCodec<SnapshotRestoreInput, Snapshot> = 
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -5174,6 +5304,11 @@ export const splitGroupRemoveCodec: FrameCodec<SplitGroupIdInput, Snapshot> = {
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -5187,6 +5322,11 @@ export const splitGroupRemoveCodec: FrameCodec<SplitGroupIdInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -5544,6 +5684,11 @@ export const splitGroupSaveCodec: FrameCodec<SplitGroupSaveInput, Snapshot> = {
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -5557,6 +5702,11 @@ export const splitGroupSaveCodec: FrameCodec<SplitGroupSaveInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -5915,6 +6065,11 @@ export const tabActivateCodec: FrameCodec<TabIdInput, Snapshot> = {
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -5928,6 +6083,11 @@ export const tabActivateCodec: FrameCodec<TabIdInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -6215,34 +6375,27 @@ export const tabActivateCodec: FrameCodec<TabIdInput, Snapshot> = {
   },
 };
 
-export const tabCloseCodec: FrameCodec<TabIdInput, Snapshot> = {
+export const tabCloseCodec: FrameCodec<TabCloseInput, Snapshot> = {
   commandId: 10,
   execution: "sync",
-  syncFields: ["tabId"],
 
-  encode(args: TabIdInput): ArrayBuffer {
-    // [cmd_id: u16 LE][postcard(TabIdInput)]
+  encode(args: TabCloseInput): ArrayBuffer {
+    // [cmd_id: u16 LE][postcard(TabCloseInput)]
     const parts: Uint8Array[] = [];
     const cmdId = new Uint8Array(2);
     new DataView(cmdId.buffer).setUint16(0, 10, true);
     parts.push(cmdId);
     parts.push(_pcEncodeString(args.tabId));
+    {
+      const _opt = args.returnToTabId;
+      if (_opt === null || _opt === undefined) {
+        parts.push(new Uint8Array([0]));
+      } else {
+        parts.push(new Uint8Array([1]));
+        parts.push(_pcEncodeString(_opt));
+      }
+    }
     return _pcConcatUint8Arrays(parts).buffer as ArrayBuffer;
-  },
-
-  encodeInto(args: TabIdInput, reuse?: Uint8Array): Uint8Array {
-    let out = reuse ?? new Uint8Array(64);
-    let w = 0;
-    const ensure = (need: number) => {
-      if (w + need <= out.length) return;
-      const grown = new Uint8Array(Math.max(out.length * 2, w + need));
-      grown.set(out.subarray(0, w));
-      out = grown;
-    };
-    ensure(2);
-    out[w++] = 10; out[w++] = 0;
-    { const _s = args.tabId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
-    return out.subarray(0, w);
   },
 
   decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
@@ -6286,6 +6439,11 @@ export const tabCloseCodec: FrameCodec<TabIdInput, Snapshot> = {
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -6299,6 +6457,11 @@ export const tabCloseCodec: FrameCodec<TabIdInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -6662,6 +6825,11 @@ export const tabCreateCodec: FrameCodec<TabCreateInput, Snapshot> = {
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -6675,6 +6843,11 @@ export const tabCreateCodec: FrameCodec<TabCreateInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -7035,6 +7208,11 @@ export const tabMoveCodec: FrameCodec<TabMoveInput, Snapshot> = {
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -7048,6 +7226,11 @@ export const tabMoveCodec: FrameCodec<TabMoveInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -7410,6 +7593,11 @@ export const tabNavigatedCodec: FrameCodec<TabNavigatedInput, Snapshot> = {
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -7423,6 +7611,11 @@ export const tabNavigatedCodec: FrameCodec<TabNavigatedInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -7783,6 +7976,11 @@ export const tabOpenExternalCodec: FrameCodec<TabOpenExternalInput, Snapshot> = 
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -7796,6 +7994,11 @@ export const tabOpenExternalCodec: FrameCodec<TabOpenExternalInput, Snapshot> = 
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -8156,6 +8359,11 @@ export const tabRenameCodec: FrameCodec<TabRenameInput, Snapshot> = {
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -8169,6 +8377,11 @@ export const tabRenameCodec: FrameCodec<TabRenameInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -8527,6 +8740,11 @@ export const tabResetCodec: FrameCodec<TabIdInput, Snapshot> = {
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -8540,6 +8758,11 @@ export const tabResetCodec: FrameCodec<TabIdInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -8900,6 +9123,11 @@ export const tabSetFavoriteCodec: FrameCodec<TabFavoriteInput, Snapshot> = {
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -8913,6 +9141,11 @@ export const tabSetFavoriteCodec: FrameCodec<TabFavoriteInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -9273,6 +9506,11 @@ export const tabSetPinnedCodec: FrameCodec<TabPinnedInput, Snapshot> = {
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -9286,6 +9524,11 @@ export const tabSetPinnedCodec: FrameCodec<TabPinnedInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -9646,6 +9889,11 @@ export const tabSetWorkspaceCodec: FrameCodec<TabWorkspaceInput, Snapshot> = {
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -9659,6 +9907,11 @@ export const tabSetWorkspaceCodec: FrameCodec<TabWorkspaceInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -10083,6 +10336,11 @@ export const workArchiveImportCodec: FrameCodec<WorkArchiveImportInput, Snapshot
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -10096,6 +10354,11 @@ export const workArchiveImportCodec: FrameCodec<WorkArchiveImportInput, Snapshot
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -10458,6 +10721,11 @@ export const workArchivePrepareCodec: FrameCodec<WorkArchivePrepareInput, Snapsh
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -10471,6 +10739,11 @@ export const workArchivePrepareCodec: FrameCodec<WorkArchivePrepareInput, Snapsh
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -10940,6 +11213,11 @@ export const workspaceActivateCodec: FrameCodec<WorkspaceIdInput, Snapshot> = {
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -10953,6 +11231,11 @@ export const workspaceActivateCodec: FrameCodec<WorkspaceIdInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -11311,6 +11594,11 @@ export const workspaceCreateCodec: FrameCodec<WorkspaceCreateInput, Snapshot> = 
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -11324,6 +11612,11 @@ export const workspaceCreateCodec: FrameCodec<WorkspaceCreateInput, Snapshot> = 
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -11684,6 +11977,11 @@ export const workspaceMoveCodec: FrameCodec<WorkspaceMoveInput, Snapshot> = {
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -11697,6 +11995,11 @@ export const workspaceMoveCodec: FrameCodec<WorkspaceMoveInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -12055,6 +12358,11 @@ export const workspaceRemoveCodec: FrameCodec<WorkspaceIdInput, Snapshot> = {
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -12068,6 +12376,11 @@ export const workspaceRemoveCodec: FrameCodec<WorkspaceIdInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {
@@ -12428,6 +12741,11 @@ export const workspaceRenameCodec: FrameCodec<WorkspaceRenameInput, Snapshot> = 
       offset += _v.bytesRead;
     }
     {
+      const _v = _pcDecodeVarint64(u8, offset);
+      result.nextSpaceOrdinal = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
       const _v = _pcDecodeString(u8, offset);
       result.lastExternalRequestId = _v.value;
       offset += _v.bytesRead;
@@ -12441,6 +12759,11 @@ export const workspaceRenameCodec: FrameCodec<WorkspaceRenameInput, Snapshot> = 
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.id = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _v = _pcDecodeString(u8, offset);
+          _obj.contextKey = _v.value;
           offset += _v.bytesRead;
         }
         {

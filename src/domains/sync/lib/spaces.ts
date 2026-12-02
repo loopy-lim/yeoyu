@@ -1,8 +1,3 @@
-// Receive-only Sync 1.5 Spaces engine: Zen Browser's custom "spaces"
-// collection (SyncEngine name "Spaces" → collection "spaces"). Cleartexts
-// are `{ id, kind, data }` with kinds container|space|tab|folder|split|layout
-// (see ZenSpacesSync.sys.mjs). Yeoyu displays the tree; it never writes.
-
 import type { KeyBundle } from "./crypto";
 import type {
   SyncedSpace,

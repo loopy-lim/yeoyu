@@ -20,6 +20,7 @@ import {
 } from "./fxa";
 import { encryptEnvelope } from "./crypto";
 import {
+  backoffSeconds,
   decryptRecord,
   decryptRecordCleartext,
   fetchCollection,
@@ -55,6 +56,8 @@ import {
   TokenserverInfo,
 } from "./model";
 import { fetchSyncedTabs, LocalTabForSync, buildClientsRecordCleartext, buildTabsRecordCleartext } from "./tabs";
+import type { HistoryEntry } from "@/domains/navigation/lib/history";
+import { historyWrites, newSpaceWrites, readRaw, spaceNameWrites, zenSpaceUuid, type OptionalEngine } from "./optionalUploads";
 import { fetchSyncedHistory } from "./history";
 import { fetchSyncedSpaces } from "./spaces";
 import {
@@ -146,6 +149,7 @@ export interface SyncStoreOptions {
   /** When set, each successful sync publishes our open tabs (other clients
    *  then list this device in their synced-tabs panel). */
   tabsSource?: () => LocalTabForSync[] | null;
+  historySource?: () => readonly HistoryEntry[];
   /** When set, a received Spaces tree is materialized into local workspaces. */
   spacesHost?: SpacesApplyHost | null;
 }
@@ -222,6 +226,7 @@ export class SyncStore {
   private guidPool: GuidPool;
   private deviceName: string;
   private tabsSource: (() => LocalTabForSync[] | null) | null;
+  private readonly historySource?: () => readonly HistoryEntry[];
   private spacesHost: SpacesApplyHost | null;
 
   private listeners = new Set<() => void>();
@@ -260,6 +265,11 @@ export class SyncStore {
 
   /** Bumped by connect/disconnect so late loads/persists cannot clobber. */
   private generation = 0;
+  private optionalSendEpoch = 0;
+
+  getConsentEpoch(): number {
+    return this.optionalSendEpoch;
+  }
   private loadPromise: Promise<void> | null = null;
   private connectFlight: Promise<void> | null = null;
   private syncFlight: Promise<SyncResult> | null = null;
@@ -282,6 +292,7 @@ export class SyncStore {
     this.randomSource = options.randomSource ?? null;
     this.deviceName = options.deviceName ?? "yeoyu";
     this.tabsSource = options.tabsSource ?? null;
+    this.historySource = options.historySource;
     this.spacesHost = options.spacesHost ?? null;
     this.guidPool = new GuidPool(this.randomSource ?? defaultRandomSource());
     this.http = { request: (input) => this.withTimeout(this.rawHttp.request(input)) };
@@ -315,7 +326,7 @@ export class SyncStore {
     const generation = this.generation;
     try {
       const previous = this.outbound.spacesBindings ?? emptySpacesBindings();
-      const next = await applySyncedSpacesTree(spaces, host, previous);
+      const next = await applySyncedSpacesTree(spaces, host, previous, this.outbound.localSpaceUuids);
       if (generation !== this.generation) return;
       this.outbound = { ...this.outbound, spacesBindings: next };
       await this.persistOutbound(generation);
@@ -511,6 +522,7 @@ export class SyncStore {
   }
 
   private async connectOnce(request: AuthorizationRequest, code: string) {
+    this.optionalSendEpoch++;
     this.generation += 1;
     const generation = this.generation;
     this.state = { ...this.state, connection: "connecting" };
@@ -586,6 +598,7 @@ export class SyncStore {
    *  successful POST's ackSuccess/persistOutbound cannot be skipped by a
    *  generation bump (G3 Security P1 — lost GUID map → duplicate uploads). */
   async disconnect(): Promise<void> {
+    this.optionalSendEpoch++;
     const flight = this.syncFlight;
     if (flight) {
       try {
@@ -652,7 +665,7 @@ export class SyncStore {
 
   /** Runs one receive → merge → upload cycle. Single flight: concurrent calls
    *  share the in-flight promise (F-G1-1). Returns the classified result. */
-  runSync(): Promise<SyncResult> {
+  runSync(engine?: OptionalEngine): Promise<SyncResult> {
     if (!this.credentials) {
       // Defensive: no connection, no network (AC-6).
       console.info("sync skip: no credentials");
@@ -663,20 +676,20 @@ export class SyncStore {
       });
     }
     if (this.syncFlight) return this.syncFlight;
-    this.syncFlight = this.runSyncGuarded().finally(() => {
+    this.syncFlight = this.runSyncGuarded(engine).finally(() => {
       this.syncFlight = null;
     });
     return this.syncFlight;
   }
 
-  private async runSyncGuarded(): Promise<SyncResult> {
+  private async runSyncGuarded(engine?: OptionalEngine): Promise<SyncResult> {
     console.info("sync flight start");
     const generation = this.generation;
     this.state = { ...this.state, syncing: true };
     this.changed();
     let result: SyncResult;
     try {
-      result = await this.syncWithRecovery();
+      result = await this.syncWithRecovery(engine);
     } catch (failure) {
       result = {
         kind: classifySyncFailure(failure),
@@ -704,13 +717,13 @@ export class SyncStore {
 
   /** Storage 401 triggers exactly one recovery round (fresh access token →
    *  fresh tokenserver hawk credentials → replay); a second 401 is auth. */
-  private async syncWithRecovery(): Promise<SyncResult> {
+  private async syncWithRecovery(engine?: OptionalEngine): Promise<SyncResult> {
     let unauthorized = false;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
-        return await this.syncOnce();
+        return await this.syncOnce(engine);
       } catch (failure) {
-        if (failure instanceof StorageUnauthorizedError && !unauthorized) {
+        if (!engine && failure instanceof StorageUnauthorizedError && !unauthorized) {
           unauthorized = true;
           this.accessToken = null;
           this.accessTokenExpiresAtMs = 0;
@@ -723,7 +736,9 @@ export class SyncStore {
     throw new StorageUnauthorizedError();
   }
 
-  private async syncOnce(): Promise<SyncResult> {
+  private async syncOnce(engine?: OptionalEngine): Promise<SyncResult> {
+    const consentEpoch = this.optionalSendEpoch;
+    const startedAt = this.nowMs();
     const credentials = this.credentials;
     if (!credentials) throw new StorageUnauthorizedError();
     const generation = this.generation;
@@ -816,6 +831,7 @@ export class SyncStore {
 
     const initialPlan = plan();
     if (
+      !engine &&
       !initialPlan.shouldReceive &&
       !initialPlan.hasOutboundWork &&
       !needMetaHandshake &&
@@ -841,6 +857,10 @@ export class SyncStore {
     const bundles = collectionKeysFromCleartext(
       decryptRecordCleartext(kSyncBundle(credentials.kSync), keysRecord)
     );
+    if (engine) {
+      const uploaded = await this.publishOptional(context, engine, bundles.forCollection(engine), info.collections[engine], consentEpoch, startedAt);
+      return { kind: "ok", atMs: this.nowMs(), received: 0, uploaded };
+    }
     const bookmarkBundle = bundles.forBookmarks;
     const spacesBundle = bundles.forCollection("spaces");
 
@@ -854,7 +874,14 @@ export class SyncStore {
         generation
       );
       if (reset) {
+        const { localSpaceUuids, spacesBindings } = this.outbound;
         this.outbound = emptyOutboundState();
+        if (localSpaceUuids) {
+          this.outbound.localSpaceUuids = localSpaceUuids;
+          this.outbound.spacesBindings = { ...emptySpacesBindings(), workspaceByRemote: Object.fromEntries(
+            Object.entries(spacesBindings?.workspaceByRemote ?? {}).filter(([uuid, id]) => localSpaceUuids[id] === uuid)
+          ) };
+        }
         this.state = { ...this.state, tree: null };
         this.changed();
         // Cancelled by a mid-flight disconnect: do not touch storage.
@@ -995,7 +1022,7 @@ export class SyncStore {
       // Receive-only synced history: same best-effort policy as tabs — the
       // bookmarks flight never fails on the history engine.
       try {
-        const visits = await fetchSyncedHistory(context, bundles.default);
+        const visits = await fetchSyncedHistory(context, bundles.forCollection("history"));
         if (generation === this.generation) {
           this.historyModifiedSeconds = historyModified ?? null;
           this.state = { ...this.state, history: visits };
@@ -1247,7 +1274,87 @@ export class SyncStore {
     }
   }
 
-  /** Remove the persisted tree (engine reset path). */
+  private async publishOptional(
+    context: StorageContext, engine: OptionalEngine, bundle: KeyBundle,
+    modified: number | undefined, consentEpoch: number, startedAt: number
+  ): Promise<number> {
+    const meta = (await fetchMetaGlobal(context)).record?.payload;
+    const supportedVersion = engine === "spaces" ? 3 : 1;
+    if (!meta || meta.storageVersion !== STORAGE_VERSION || meta.declined.includes(engine) ||
+        meta.engines[engine]?.version !== supportedVersion || !meta.engines[engine].syncID) {
+      throw new ProtocolFormatError("Engine not enabled or unsupported");
+    }
+    if (modified !== undefined && (!Number.isFinite(modified) || modified <= 0)) {
+      throw new ProtocolFormatError("Invalid collection timestamp");
+    }
+    if (engine === "spaces" && modified !== undefined && (!this.state.spaces || modified !== this.spacesModifiedSeconds)) {
+      throw new ProtocolFormatError("Sync spaces before sending changes");
+    }
+    const collection = await fetchCollection(context, engine, { limit: 200, maxRecords: 2000 });
+    const empty = modified === undefined && collection.status === 404;
+    if (!empty && (collection.status !== 200 || !collection.complete || collection.records.length > 2000)) {
+      throw new ProtocolFormatError("No complete remote baseline");
+    }
+    if (new Set(collection.records.map(r => r.id)).size !== collection.records.length) {
+      throw new ProtocolFormatError("Ambiguous remote record identities");
+    }
+    const remote = [];
+    for (const bso of collection.records) {
+      if (consentEpoch !== this.optionalSendEpoch) throw new ProtocolFormatError("Consent expired");
+      remote.push(readRaw(bso.id, decryptRecordCleartext(bundle, bso)));
+      if (remote.length % BATCH_SIZE === 0) await this.yieldControl();
+    }
+    if (engine === "spaces" && modified === undefined && (remote.length || this.state.spaces?.spaces.length)) {
+      throw new ProtocolFormatError("Inconsistent empty Spaces baseline");
+    }
+    const bindings = this.outbound.spacesBindings ?? emptySpacesBindings();
+    const workspaces = engine === "spaces" ? this.spacesHost?.getSnapshot()?.workspaces ?? [] : [];
+    const writes = engine === "history"
+      ? await historyWrites(this.historySource?.() ?? [], remote, () => this.guidPool.nextGuid(), startedAt)
+      : spaceNameWrites(this.state.spaces?.spaces ?? [], bindings.workspaceByRemote, workspaces, remote);
+    const generation = this.generation;
+    if (engine === "spaces") {
+      const { creates, identities } = await newSpaceWrites(workspaces, bindings.workspaceByRemote,
+        this.outbound.localSpaceUuids ?? {}, remote, writes, async () => zenSpaceUuid(await this.guidPool.nextBytes(16)));
+      if (creates.length) {
+        if (!this.storage.saveOutbound || !this.storage.readOutbound || consentEpoch !== this.optionalSendEpoch) {
+          throw new ProtocolFormatError("Cannot persist Space identities");
+        }
+        if (writes.length + creates.length > 100) throw new ProtocolFormatError("Too many changes");
+        this.outbound = { ...this.outbound, localSpaceUuids: identities };
+        await this.persistOutbound(generation);
+        writes.push(...creates);
+      }
+    }
+    if (!writes.length) return 0;
+    if (writes.length > 100) throw new ProtocolFormatError("Too many changes");
+    const random = await drawPoolRandom(this.guidPool, writes.length * 16);
+    const records = writes.map(({ id, fields }) => ({
+      id, ...(engine === "history" ? { ttl: 60 * 86400 } : {}),
+      payload: JSON.stringify(encryptEnvelope(bundle, JSON.stringify(fields), random)),
+    }));
+    if (consentEpoch !== this.optionalSendEpoch) throw new ProtocolFormatError("Consent expired");
+    if (engine === "spaces") {
+      this.state = { ...this.state, spaces: null };
+      this.spacesModifiedSeconds = null;
+    }
+    const result = await storagePost(context, engine, records, { xiusSeconds: modified ?? 0 });
+    if (result.status !== 200) throw new SyncServerError(result.status, "Optional upload rejected", backoffSeconds(result.headers));
+    if (engine === "spaces" && generation === this.generation) {
+      const current = this.outbound.spacesBindings ?? emptySpacesBindings();
+      const byRemote = { ...current.workspaceByRemote };
+      for (const [localId, uuid] of Object.entries(this.outbound.localSpaceUuids ?? {})) {
+        if (records.some(r => r.id === uuid) && result.success.includes(uuid)) byRemote[uuid] = localId;
+      }
+      this.outbound = { ...this.outbound, spacesBindings: { ...current, workspaceByRemote: byRemote } };
+      await this.persistOutbound(generation);
+    }
+    if (Object.keys(result.failed).length || records.some(r => !result.success.includes(r.id))) {
+      throw new ProtocolFormatError("Optional upload not acknowledged");
+    }
+    return records.length;
+  }
+
   private clearPersistedTree(generation: number): Promise<unknown> {
     const clearTree = this.storage.clearTree;
     if (typeof clearTree !== "function") return Promise.resolve();

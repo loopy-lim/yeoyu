@@ -3,6 +3,8 @@ import { AppState } from "react-native";
 import type { Snapshot } from "@generated/types";
 import type { BrowserController } from "@/app/lib/BrowserController";
 import { platform } from "@/shared/platform/lib/platform";
+import { history } from "@/domains/navigation/lib/history";
+import type { OptionalEngine } from "../lib/optionalUploads";
 import { decodeBase64Url } from "../lib/base64";
 import { diffBookmarks } from "../lib/changeDetector";
 import {
@@ -35,6 +37,7 @@ export function useFirefoxSync({
       // Hermes drains the microtask queue before native events: a macrotask
       // hop is what actually returns control to touch/scroll between
       // decryption batches (F-G1-2).
+      historySource: () => history.entries,
       yieldControl: () => new Promise((resolve) => setTimeout(resolve, 0)),
       ...(platform.secureRandomB64
         ? { randomSource: platformRandomSource(platform.secureRandomB64) }
@@ -44,6 +47,7 @@ export function useFirefoxSync({
   const [syncState, setSyncState] = useState<SyncStoreState>(() =>
     syncStore.getState()
   );
+  const consentEpoch = syncStore.getConsentEpoch();
   const [syncLogin, setSyncLogin] = useState<{
     request: AuthorizationRequest;
     tabId: string | null;
@@ -543,8 +547,10 @@ export function useFirefoxSync({
     startSyncConnect,
     cancelSyncConnect,
     handleSyncLoginCode,
-    syncNow: () => {
-      void syncStore.runSync();
+    syncNow: (engine?: OptionalEngine) => {
+      const current = syncStore.getState();
+      if (engine && (consentEpoch !== syncStore.getConsentEpoch() || current.syncing || current.connection !== "connected")) return;
+      void syncStore.runSync(engine);
     },
     disconnectSync: () => {
       void syncStore.disconnect();

@@ -30,7 +30,7 @@ mock.module("../../src/app/lib/controllerRuntime", () => ({ controller: {
 const { useBrowserWorkflows } = await import("../../src/app/hooks/useBrowserWorkflows");
 const errors: string[] = [], readiness: boolean[] = [];
 function Harness() {
-  const state = useBrowserWorkflows({ onError: (error) => errors.push(error), onNotice() {}, onExternalTab() {}, onCommand() {} });
+  const state = useBrowserWorkflows({ onError: (error) => errors.push(error), onNotice() {}, onExternalTab() {}, onContentTab() {}, onCommand() {} });
   readiness.push(state.ready);
   return null;
 }

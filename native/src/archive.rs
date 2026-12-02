@@ -318,6 +318,11 @@ impl BrowserState {
             }
             candidate.snapshot.workspaces.push(Workspace {
                 id: workspace_id.clone(),
+                context_key: uuid::Uuid::new_v5(
+                    &self.import_namespace,
+                    format!("{}:{workspace_id}", self.snapshot.revision).as_bytes(),
+                )
+                .to_string(),
                 name,
                 color: s.color,
                 last_active_tab_id: None,
@@ -382,6 +387,7 @@ impl BrowserState {
             candidate.snapshot.key_bindings = archive.key_bindings;
             candidate.snapshot.keymap_version = 1;
         }
+        candidate.snapshot.next_space_ordinal = candidate.next_workspace_id;
         validate_snapshot(&candidate.snapshot).map_err(|_| invalid())?;
         candidate.snapshot.revision = self.snapshot.revision.checked_add(1).ok_or_else(invalid)?;
         Ok(candidate)

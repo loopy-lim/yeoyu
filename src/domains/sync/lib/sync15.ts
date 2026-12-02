@@ -311,6 +311,7 @@ export async function fetchCollection(
 ): Promise<{
   status: number;
   records: EncryptedBso[];
+  complete: boolean;
   backoffSeconds: number | null;
 }> {
   const records: EncryptedBso[] = [];
@@ -334,6 +335,7 @@ export async function fetchCollection(
       return {
         status: response.status,
         records: [],
+        complete: false,
         backoffSeconds: backoffSecondsValue,
       };
     }
@@ -359,7 +361,7 @@ export async function fetchCollection(
       break;
     }
   }
-  return { status: 200, records, backoffSeconds: backoffSecondsValue };
+  return { status: 200, records, complete: offset === null, backoffSeconds: backoffSecondsValue };
 }
 
 /**

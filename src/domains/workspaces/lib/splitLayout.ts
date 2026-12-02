@@ -13,6 +13,7 @@ export interface Bounds {
 }
 export interface SplitLayout {
   orientation: SplitOrientation;
+  gridTail?: readonly string[];
   first: string;
   second: string;
   ratio: number;

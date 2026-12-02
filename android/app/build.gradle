@@ -140,6 +140,7 @@ tasks.configureEach { task ->
 
 dependencies {
     implementation project(":unikit-jsi")
+    implementation("com.squareup.okhttp3:okhttp:4.9.2")
     implementation("org.mozilla.geckoview:geckoview:157.0.20261005135250")
     // MediaStyle notification + MediaSessionCompat for background media controls.
     implementation("androidx.media:media:1.7.0")

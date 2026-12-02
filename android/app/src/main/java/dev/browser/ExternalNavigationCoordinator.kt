@@ -102,17 +102,30 @@ object ExternalNavigationCoordinator {
         val image = if (element.type == GeckoSession.ContentDelegate.ContextElement.TYPE_IMAGE)
             ExternalLinkPolicy.webUri(element.srcUri) else null
         if (link == null && image == null) return
-        contextExpiry?.let(main::removeCallbacks)
-        val requestId = contexts.offer(link, image, SystemClock.elapsedRealtime(), isCurrent)
-        val expire = Runnable { contexts.cancel(requestId) }
-        contextExpiry = expire
-        main.postDelayed(expire, 60_000)
+        val requestId = offerContext(link, image, isCurrent)
         GeckoSessionRegistry.emit?.invoke("BrowserContentContextMenu", Arguments.createMap().apply {
             putString("requestId", requestId)
             putString("tabId", tabId)
             link?.let { putString("linkUri", it) }
             image?.let { putString("imageUri", it) }
             putString("title", (element.title ?: element.altText ?: element.linkText).orEmpty().take(256))
+        })
+    }
+
+    private fun offerContext(link: String?, image: String?, isCurrent: () -> Boolean): String {
+        contextExpiry?.let(main::removeCallbacks)
+        val requestId = contexts.offer(link, image, SystemClock.elapsedRealtime(), isCurrent)
+        val expire = Runnable { contexts.cancel(requestId) }
+        contextExpiry = expire
+        main.postDelayed(expire, 60_000)
+        return requestId
+    }
+
+    internal fun offerPreview(tabId: String, url: String, trigger: String, isCurrent: () -> Boolean) {
+        val requestId = offerContext(url, null, isCurrent)
+        GeckoSessionRegistry.emit?.invoke("BrowserLinkPreview", Arguments.createMap().apply {
+            putString("tabId", tabId); putString("requestId", requestId)
+            putString("linkUri", url); putString("trigger", trigger)
         })
     }
 

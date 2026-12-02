@@ -66,6 +66,9 @@ const labels = {
   },
   "browser.split": { title: "Open Split View", keywords: "side by side" },
   "browser.split.close": { title: "Close Split View", keywords: "unsplit" },
+  "browser.split.grid": { title: "Arrange up to four tabs in a grid" },
+  "browser.split.horizontal": { title: "Split horizontally" },
+  "browser.split.vertical": { title: "Split vertically" },
   "browser.splitGroup.save": {
     title: "Save Split View as group",
     keywords: "save split layout preset",
@@ -96,6 +99,7 @@ const commandKeys: Record<keyof typeof labels, TranslationKey> = {
   "sidebar.toggle": "command.sidebar", "favorites.toggle": "command.favorite", "pins.toggle": "command.pin",
   "tab.reset": "command.resetTab", "tabs.clearUnpinned": "command.clearUnpinned",
   "browser.split": "command.split", "browser.split.close": "command.closeSplit",
+  "browser.split.grid": "command.grid", "browser.split.horizontal": "command.splitHorizontal", "browser.split.vertical": "command.splitVertical",
   "browser.splitGroup.save": "command.saveSplitGroup", "browser.splitGroup.manage": "command.manageSplitGroups",
   "browser.focusPane.1": "command.focusFirst", "browser.focusPane.2": "command.focusSecond",
   "space.manage": "command.spaces", "space.next": "command.nextSpace", "space.prev": "command.previousSpace",

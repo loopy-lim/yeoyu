@@ -86,6 +86,24 @@ describe("emptySpacesBindings", () => {
 });
 
 describe("applySyncedSpacesTree", () => {
+  test("published identities neither prune original contents nor remove local Spaces on a remote deletion", async () => {
+    const snapshot: Snapshot = { version: 1, revision: 1, workspaces: [
+      { id: "workspace-2", name: "Work" }, { id: "workspace-3", name: "Work 2" },
+    ], tabs: [], bookmarks: [{ id: "local", workspaceId: "workspace-2", title: "Private", url: "https://private.test" }],
+    bookmarkFolders: [], activeWorkspaceId: "workspace-2", activeTabId: "", keyBindings: [] };
+    const unexpected = () => { throw Error("Unexpected local mutation"); };
+    const host: SpacesApplyHost = { getSnapshot: () => snapshot, activateWorkspace: async () => snapshot,
+      createWorkspace: unexpected, renameWorkspace: unexpected, removeWorkspace: unexpected, moveWorkspace: unexpected,
+      createTab: unexpected, closeTab: unexpected, renameTab: unexpected, setFavorite: unexpected, setPinned: unexpected,
+      bookmarkFolderCreate: unexpected, bookmarkFolderRename: unexpected, bookmarkFolderSetParent: unexpected,
+      bookmarkFolderRemove: unexpected, bookmarkCreate: unexpected, bookmarkUpdate: unexpected, bookmarkRemove: unexpected, skipLocalId: unexpected };
+    const owners = { "workspace-2": "uuid" };
+    const tree = { spaces: [{ uuid: "uuid", name: "Work", children: [] }], essentials: [] };
+    const bindings = await applySyncedSpacesTree(tree, host, emptySpacesBindings(), owners);
+    expect(bindings.workspaceByRemote).toEqual({ uuid: "workspace-2" });
+    expect((await applySyncedSpacesTree({ spaces: [], essentials: [] }, host, bindings, owners)).workspaceByRemote).toEqual(bindings.workspaceByRemote);
+  });
+
   test("creates workspaces, favorites, folders and pinned tabs", async () => {
     let nextWorkspace = 2;
     let nextTab = 2;

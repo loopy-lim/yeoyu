@@ -26,7 +26,7 @@ This document describes the current public source. It deliberately avoids promot
 - Reload affordances that switch to stop while loading (sidebar, compact toolbar, secondary windows), content-menu link/image downloads with open-in-new-private-tab, and sidebar-menu access to find-in-page, page-link sharing, the download list, and per-site desktop mode.
 - New tab dashboard with a clock, a background tinted with the theme accent, and an editable pinned-site shortcut grid (up to 12). Quick open stays as an overlay above it.
 - Sidebar web panels: created from the sidebar "+" menu with "Add current site as a panel", opened in a panel view with a navigation row and web surface, and restored after restart (sidebar width 200 to 320dp). Panels stay out of active-tab switching, split pane rotation, Favorite and pinned roles, and tab sync upload, and the list reorders through long-press drag.
-- Firefox account sync: two-way bookmarks, publishing this device's open tabs, receiving tabs and Zen Browser Spaces (receive-only) from Firefox-based browsers, and receiving account history (newest 100 modified records). Received history shows in the "From Other Devices" section of the history dialog (latest 20), quick open lists other devices' latest tabs (5 per device), and local history is never uploaded.
+- Firefox account sync: two-way bookmarks, publishing this device's open tabs, receiving tabs and Zen Browser Spaces from Firefox-based browsers, and receiving account history (newest 100 modified records). Received history shows in the "From Other Devices" section of the history dialog (latest 20), quick open lists other devices' latest tabs (5 per device), and automatic sync does not upload local history. An explicit Send once action can upload recent non-private visits or new empty Spaces and renames of previously synced Zen Spaces.
 
 ## Reproducible repository gates
 
@@ -43,8 +43,8 @@ These gates establish source and build behavior. They do not, by themselves, est
 
 - Android landscape tablets are the only runnable target; the iOS directory exposes an interface but no application.
 - Distribution artifacts and their exact scope are listed in [GitHub Releases](https://github.com/loopy-lim/yeoyu/releases). There is no supported automatic update channel.
-- Sync covers bookmarks and open tabs (both directions), receive-only Zen Spaces, and receive-only history (newest 100 modified records); history upload and Spaces upload are not implemented. Isolated account profiles and automatic tab archiving are not implemented.
-- The mini player and Android PiP move the full browser surface/session; they do not extract a service-independent video overlay.
+- Spaces use separate Gecko login containers. Shared cookies are not copied into the new containers; users may need to sign in again. This does not create separate Firefox account profiles. Zen Space layout and deletion propagation and automatic tab archiving are not supported.
+- Android PiP crops the original Gecko surface to a tracked playing video. It does not expose the whole page when no video region can be confirmed, or extract the video to a separate service.
 - Automatic memory release stays conservative when the app cannot prove that page state is safely restorable. No general memory-saving claim is made.
 - Passkeys, autofill, OAuth, DRM media, accessibility, downloads under process death, and provider-specific behavior require dedicated device/account validation.
 - Automated accessibility and layout checks do not establish manual TalkBack speech/gesture acceptance or long-duration device reliability. Device acceptance must identify the exact source and APK being exercised.

@@ -32,12 +32,12 @@ export function BrowserContentMenu({ request, sourcePrivate, onClose, onChoose }
           {(["link", "image"] as const).map((target) => {
             const url = target === "link" ? request?.linkUri : request?.imageUri;
             if (!url) return null;
-            // Chrome-parity item set: open (new tab), open in private tab
-            // (non-private sources only), download, copy address, share.
-            const actions = (sourcePrivate
-              ? (["open", "download", "copy", "share"] as const)
-              : (["open", "privateOpen", "download", "copy", "share"] as const)
-            ).filter((action) => target === "link" || action !== "privateOpen");
+            const actions: ContentAction[] = ["open"];
+            if (target === "link") {
+              actions.push("preview", "split");
+              if (!sourcePrivate) actions.push("privateOpen");
+            }
+            actions.push("download", "copy", "share");
             return (
               <View key={target} className="gap-sm">
                 <Text

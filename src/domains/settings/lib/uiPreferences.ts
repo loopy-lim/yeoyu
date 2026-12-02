@@ -186,6 +186,7 @@ export const defaultFramePadding: FramePadding = {
 
 export interface UiPreferences {
   sidebarCollapsed: boolean;
+  toolbarHidden?: boolean;
   // Expanded sidebar width in dp; user-draggable (Arc's resizable sidebar).
   sidebarWidth: number;
   appearance: Appearance;
@@ -221,6 +222,7 @@ export interface UiPreferences {
 export type UiPreferenceAction =
   | { type: "toggleSidebar" }
   | { type: "setSidebarCollapsed"; collapsed: boolean }
+  | { type: "toggleToolbar" }
   | { type: "setSidebarWidth"; width: number }
   | { type: "setAppearance"; appearance: Appearance }
   | { type: "setLanguage"; language: LanguagePreference }
@@ -244,6 +246,7 @@ export type UiPreferenceAction =
 
 export const defaultUiPreferences: UiPreferences = {
   sidebarCollapsed: false,
+  toolbarHidden: false,
   sidebarWidth: 240,
   appearance: "lavender",
   language: "system",
@@ -372,7 +375,7 @@ export function reduceUiPreferences(
     const { phoneChromeLayout: _chrome, ...rest0 } = preferences;
     const { sidebarPanelId: _panel, ...rest } = rest0;
     return { ...rest, sidebarWidth: defaultUiPreferences.sidebarWidth,
-      sidebarCollapsed: defaultUiPreferences.sidebarCollapsed, framePx: { ...defaultFramePadding } };
+      sidebarCollapsed: defaultUiPreferences.sidebarCollapsed, toolbarHidden: false, framePx: { ...defaultFramePadding } };
   }
   if (action.type === "toggleSidebar") {
     return {
@@ -380,6 +383,7 @@ export function reduceUiPreferences(
       sidebarCollapsed: !preferences.sidebarCollapsed,
     };
   }
+  if (action.type === "toggleToolbar") return { ...preferences, toolbarHidden: !preferences.toolbarHidden };
   if (action.type === "setSidebarCollapsed") {
     return { ...preferences, sidebarCollapsed: action.collapsed };
   }
@@ -555,6 +559,7 @@ export async function loadUiPreferences(
       const spacePalettes = readSpacePalettes(rawPalettes);
       return {
         ...existing,
+        toolbarHidden: prefs.toolbarHidden === true,
         colorMode: normalizeColorMode(prefs.colorMode),
         language: normalizeLanguage(prefs.language),
         ...(spacePalettes ? { spacePalettes } : {}),

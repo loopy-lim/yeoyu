@@ -3,6 +3,7 @@ import { Alert, Pressable, Text, View } from "react-native";
 import { cn } from "@/shared/ui/lib/cn";
 import { useI18n } from "@/shared/i18n/component/i18nContext";
 import { SettingsGroup, SettingsGroupRow, settingsClasses } from "@/domains/settings/component/kit";
+import type { OptionalEngine } from "../lib/optionalUploads";
 import type { SyncStoreState } from "@/domains/sync/lib/syncStore";
 
 function formatLastSync(atMs: number | null): string {
@@ -34,10 +35,17 @@ export function SyncSettingsSection({
   platformAvailable: boolean;
   onConnect: () => void;
   onCancelConnect: () => void;
-  onSyncNow: () => void;
+  onSyncNow: (engine?: OptionalEngine) => void;
   onDisconnect: () => void;
 }) {
-  const { tr } = useI18n();
+  const { language, tr } = useI18n();
+  const korean = language === "ko";
+  const options = [
+    { engine: "history", label: korean ? "방문 기록 보내기" : "Send browsing history",
+      detail: korean ? "최근 일반 방문 기록 최대 100개의 주소, 제목, 방문 시간을 이번 한 번만 계정에 보냅니다." : "Send URLs, titles and visit times from up to 100 recent non-private history entries to this account once." },
+    { engine: "spaces", label: korean ? "스페이스 이름 보내기" : "Send Space names",
+      detail: korean ? "이번 한 번, 기본 스페이스를 제외한 로컬 스페이스의 이름과 새 동기화 ID로 Zen에 빈 스페이스를 만들고, 연결된 스페이스의 이름 변경도 보냅니다. 탭, URL, 레이아웃은 보내지 않습니다." : "This time only: create empty Zen Spaces for unlinked local Spaces (except the default) using their names and new sync IDs. Also send renames of linked Spaces. No local tabs, URLs or layout are sent." },
+  ] as const;
   const disabled = !platformAvailable || state.connection === "connecting";
 
   const disconnectWithConfirm = () =>
@@ -173,6 +181,18 @@ export function SyncSettingsSection({
           </Text>
         </SettingsGroupRow>
       )}
+      {options.map(({ engine, label, detail }) => (
+        <SettingsGroupRow key={engine}>
+          <Pressable accessibilityRole="button" disabled={state.syncing} accessibilityState={{ disabled: state.syncing }}
+            className={settingsClasses.actionSecondary}
+            onPress={() => Alert.alert(label, detail, [
+              { text: tr("common.cancel"), style: "cancel" },
+              { text: korean ? "한 번 보내기" : "Send once", onPress: () => onSyncNow(engine) },
+            ])}>
+            <Text className={settingsClasses.rowTitle}>{label}</Text>
+          </Pressable>
+        </SettingsGroupRow>
+      ))}
       <SettingsGroupRow last>
         <Pressable
           accessibilityRole="button"
@@ -184,7 +204,7 @@ export function SyncSettingsSection({
             settingsClasses.chipSelected,
             "flex-1 items-center"
           )}
-          onPress={onSyncNow}
+          onPress={() => onSyncNow()}
         >
           <Text className="text-ink text-input-plus font-semibold text-center">
             {state.syncing ? syncingText : tr("sync.syncNow")}

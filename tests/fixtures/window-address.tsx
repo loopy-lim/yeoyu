@@ -175,6 +175,7 @@ mock.module(
 );
 mock.module("../../src/app/lib/controllerRuntime", () => ({
   controller: {
+    getSnapshot: () => snapshot,
     get snapshot() {
       return snapshot;
     },

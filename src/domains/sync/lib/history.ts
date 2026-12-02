@@ -1,11 +1,3 @@
-// Sync 1.5 history engine, receive-only: one BSO per visited URL in the
-// "history" collection, encrypted with the DEFAULT key bundle (history has
-// no dedicated collection key). Each record's `visits` carries the visit
-// events with PRTime epoch-MICROsecond dates; yeoyu surfaces the newest
-// visits of the account (Zen, Firefox desktop/mobile) in the history dialog
-// and never publishes local history back (see tabs.ts for the bidirectional
-// counterpart of this pattern).
-
 import type { KeyBundle } from "./crypto";
 import type { SyncedHistoryVisit } from "./model";
 import { StorageContext, decryptRecordCleartext, fetchCollection } from "./sync15";

@@ -171,6 +171,23 @@ test("connected shows identity, age, and manual actions", async () => {
   expect(syncNow).toBe(1);
 });
 
+test("ordinary sync sends neither optional collection; each send requires a separate confirmation", async () => {
+  const calls: Array<string | undefined> = [];
+  const tree = await mount(<SyncSettingsSection state={state({})} platformAvailable
+    onConnect={() => {}} onDisconnect={() => {}} onCancelConnect={() => {}}
+    onSyncNow={engine => { calls.push(engine); }} />);
+  await act(() => button(tree, "Sync now").props.onPress());
+  expect(calls).toEqual([undefined]);
+  await act(() => button(tree, "Send browsing history").props.onPress());
+  expect(alerts[0]?.buttons[0]?.style).toBe("cancel");
+  expect(calls).toEqual([undefined]);
+  await act(() => alerts[0]?.buttons[1]?.onPress?.());
+  await act(() => button(tree, "Send Space names").props.onPress());
+  expect(calls).toEqual([undefined, "history"]);
+  await act(() => alerts[1]?.buttons[1]?.onPress?.());
+  expect(calls).toEqual([undefined, "history", "spaces"]);
+});
+
 test("an in-flight sync disables the row and relabels it", async () => {
   const tree = await mount(
     <SyncSettingsSection

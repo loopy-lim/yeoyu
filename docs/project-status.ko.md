@@ -20,13 +20,13 @@
 - Android 별도 창, 공유 받기, 백그라운드 미디어, 다운로드 복구, 앱 실행 중 웹 알림.
 - 동시에 resumed 상태인 창을 위한 공유 React host lifecycle 조정, 안정적인 window/tab binding, 소유한 창별 권한·file-picker 결과 처리.
 - 호환되는 Mozilla 확장 검색·설치, 툴바 동작, 권한 검토·철회, 확장 페이지 제어.
-- 시작할 때 내장 확장을 재시작하지 않고, session의 첫 문서는 두 내장 확장이 settle한 뒤 적재합니다. 확장 재시작 중 큐잉된 port가 재생되며 죽던 `EventDispatcher.shutdownNative` 크래시를 제거합니다.
+- 시작할 때 내장 확장을 재시작하지 않고, session의 첫 문서는 내장 확장의 초기화가 끝난 뒤 적재합니다. 확장 재시작 중 큐잉된 port가 재생되며 죽던 `EventDispatcher.shutdownNative` 크래시를 제거합니다.
 - 재시작 후에도 남는 이름 지정 가능한 저장 split group(방향·비율 복원), 탭 이름 변경(다른 URL 이동 시 해제), 일괄 닫기·스페이스 이동이 있는 탭 멀티 셀렉트.
 - 보안 DNS(auto/off/HTTPS 사용자 지정 리졸버) 설정과 페이지를 PDF로 캡처해 공유 시트로 보내는 기능.
 - 로딩 중 주소 영역 새로고침 버튼의 정지 전환(사이드바·컴팩트 툴바·보조 창), 콘텐츠 메뉴의 링크·이미지 다운로드와 새 비공개 탭 열기, 사이드바 메뉴의 페이지 내 찾기·페이지 링크 공유·다운로드 목록·사이트별 데스크톱 모드 전환.
 - 시계, 테마 배경, 편집 가능한 고정 사이트 바로가기(최대 12개)를 가진 새 탭 대시보드. 빠른 열기는 대시보드 위 overlay로 동작.
 - 사이드바 웹 패널: 사이드바 "+" 메뉴의 "현재 사이트를 패널로 추가"로 만들고, 탐색 행과 웹 화면을 가진 패널 보기로 열며 재시작 후 복원(사이드바 폭 200-320dp). 패널은 활성 탭 전환, split 순환, Favorite·pinned 역할, 탭 동기화 송신에서 제외되고 길게 눌러 순서를 바꾼다.
-- Firefox 계정 동기화: 북마크 양방향, 이 기기 열린 탭 발행, Firefox 계열 브라우저의 탭과 Zen Browser 스페이스 수신(스페이스는 수신 전용), 계정 히스토리 수신(최근 수정 100레코드). 받은 히스토리는 히스토리 dialog의 "다른 기기" section(최근 20건)에 보이고 빠른 열기는 다른 기기의 최근 탭을 기기당 5개 보여준다. 로컬 히스토리는 올리지 않는다.
+- Firefox 계정 동기화: 북마크 양방향, 이 기기 열린 탭 발행, Firefox 계열 브라우저의 탭과 Zen Browser 스페이스 수신, 계정 히스토리 수신(최근 수정 100레코드). 받은 히스토리는 히스토리 dialog의 "다른 기기" section(최근 20건)에 보이고 빠른 열기는 다른 기기의 최근 탭을 기기당 5개 보여준다. 자동 동기화는 로컬 히스토리를 올리지 않는다. 설정에서 한 번 보내기를 확인한 경우에만 일반 방문 기록 또는 새 빈 Space와 기존 Zen Space의 이름 변경을 보낸다.
 
 ## 저장소에서 재현 가능한 gate
 
@@ -43,8 +43,8 @@
 
 - 실행 가능한 대상은 Android 가로 화면 tablet뿐입니다. iOS directory에는 interface만 있고 app은 없습니다.
 - 배포 파일과 정확한 검증 범위는 [GitHub Releases](https://github.com/loopy-lim/yeoyu/releases)에 기록합니다. 자동 update channel은 제공하지 않습니다.
-- 동기화는 북마크·열린 탭(양방향), 수신 전용 Zen 스페이스, 수신 전용 history(최근 수정 100레코드)를 다룹니다. history 업로드와 스페이스 업로드는 구현하지 않았습니다. 분리된 account profile과 자동 tab archive도 구현하지 않았습니다.
-- Mini player와 Android PIP는 browser surface/session 전체를 옮깁니다. 서비스와 독립적인 video overlay를 추출하지 않습니다.
+- Space마다 별도의 Gecko 로그인 컨테이너를 사용합니다. 기존 공유 쿠키는 컨테이너로 복사하지 않으므로 업데이트 후 다시 로그인해야 할 수 있습니다. 독립된 Firefox 계정 프로필과는 다릅니다. Zen Space 레이아웃·삭제 전파와 자동 탭 보관은 지원하지 않습니다.
+- Android PiP는 실제 재생 중인 영상의 위치를 추적해 기존 Gecko 화면을 그 영역만 보이도록 자릅니다. 영상 영역을 확인할 수 없으면 페이지 전체를 대신 노출하지 않습니다. 독립 서비스로 영상을 추출하는 방식은 아닙니다.
 - Page state의 안전한 복원을 증명할 수 없으면 automatic memory release를 보수적으로 막습니다. 일반적인 memory 절감 효과를 주장하지 않습니다.
 - Passkey, autofill, OAuth, DRM media, accessibility, process death 중 download, provider별 동작은 전용 device/account validation이 필요합니다.
 - 자동 accessibility·layout 검사는 수동 TalkBack 음성·gesture acceptance나 장시간 기기 안정성을 증명하지 않습니다. Device acceptance는 실행한 정확한 source와 APK를 명시해야 합니다.

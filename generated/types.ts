@@ -11,6 +11,7 @@ export { UnikitCommandError } from '@unikit-bridge/rustra/types';
 
 export type Workspace = {
   id: string;
+  contextKey?: string;
   name: string;
   /** Space tint as #rrggbb. Empty means "follow the appearance hue" — the default space stays appearance-colored so existing snapshots keep their look; created spaces pick from the palette round-robin. */
   color?: string;
@@ -96,6 +97,7 @@ export type BookmarkCreateInput = {
 export type Snapshot = {
   version: number;
   revision: number;
+  nextSpaceOrdinal?: number | bigint;
   /** The native incoming-link queue acknowledges FIFO deliveries only after this snapshot is durable. Its head may replay across a bridge restart. */
   lastExternalRequestId?: string;
   workspaces: Workspace[];
@@ -185,6 +187,11 @@ export type SplitGroupSaveInput = {
 
 export type TabIdInput = {
   tabId: string;
+};
+
+export type TabCloseInput = {
+  tabId: string;
+  returnToTabId?: string | null;
 };
 
 export type TabCreateInput = {

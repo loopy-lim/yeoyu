@@ -439,7 +439,7 @@ function fixture(seed: Snapshot = initial()) {
   let state: FixtureSnapshot = { ...seed, bookmarks: seed.bookmarks ?? [] };
   const writes: Snapshot[] = [];
   const reconciled: string[][] = [];
-  const reconcilePayloads: { id: string; private: boolean }[][] = [];
+  const reconcilePayloads: { id: string; private: boolean; automaticPreview?: boolean }[][] = [];
   let holdWrite: Promise<void> | undefined;
   const requireTab = (id: string) => {
     const tab = state.tabs.find((item) => item.id === id);
@@ -1003,8 +1003,7 @@ test("empty startup creates its first ordinary tab inside the startup transactio
   ]);
   // The last trailing write is the seeded startup state.
   expect(ports.writes.at(-1)?.tabs.map((tab) => tab.id)).toEqual(["seed"]);
-  // The empty pre-seed publish hits the unchanged-reconcile skip.
-  expect(ports.reconciled).toEqual([["seed"]]);
+  expect(ports.reconciled).toEqual([[], ["seed"]]);
 });
 
 test("opening a bookmark reuses its current-workspace tab with equivalent origin URL", async () => {
@@ -1111,7 +1110,7 @@ test("bookmark reuse does not collapse distinct path trailing slashes", async ()
 });
 
 test("favoriting a tab publishes the flag on that tab only", async () => {
-  const { controller, settle, writes } = await setup();
+  const { controller, settle, writes, reconcilePayloads } = await setup();
   const favorited = await controller.setFavorite("b", true);
   await settle();
   expect(favorited.tabs.map((tab) => [tab.id, tab.favorite ?? false])).toEqual([
@@ -1119,8 +1118,10 @@ test("favoriting a tab publishes the flag on that tab only", async () => {
     ["b", true],
   ]);
   expect(writes.at(-1)).toEqual(favorited);
+  expect(reconcilePayloads.at(-1)?.find(tab => tab.id === "b")?.automaticPreview).toBe(true);
   const cleared = await controller.setFavorite("b", false);
   expect(cleared.tabs.every((tab) => !tab.favorite)).toBe(true);
+  expect(reconcilePayloads.at(-1)?.find(tab => tab.id === "b")).not.toHaveProperty("automaticPreview");
 });
 
 test("a corrupt snapshot falls back to the quarantined last-good copy", async () => {
@@ -1474,7 +1475,7 @@ test("startup with only closed saved rows seeds a page without removing them", a
       (tab) => tab.id === controller.snapshot?.activeTabId
     )?.url
   ).toBe("about:blank");
-  expect(ports.reconciled).toEqual([["created-1"]]);
+  expect(ports.reconciled).toEqual([[], ["created-1"]]);
 });
 
 test("retrying initialization reapplies a native configuration that previously threw", async () => {

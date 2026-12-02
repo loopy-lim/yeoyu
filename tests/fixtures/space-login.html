@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Space login fixture</title>
+<h1>La casa tiene una puerta azul</h1>
+<p>Este artículo describe un pequeño pueblo al norte de España. Cada mañana los habitantes se reúnen en la plaza para conversar sobre el tiempo y las noticias del día. El panadero prepara el desayuno mientras los niños caminan hacia la escuela.</p>
+<button id="sign-in">Set fixture cookie</button>
+<output id="session"></output>
+<p><a href="./next.html">Same-site destination</a></p>
+<p><a id="cross-site">Cross-site destination</a></p>
+<script>
+const refresh = () => {
+  document.querySelector('#session').textContent = document.cookie.split('; ').includes('space_fixture=present') ? 'cookie-present' : 'cookie-absent';
+};
+document.querySelector('#sign-in').onclick = () => {
+  document.cookie = 'space_fixture=present; Path=/; SameSite=Lax';
+  refresh();
+};
+const other = new URL('./next.html', location.href);
+other.hostname = location.hostname === 'localhost' ? '127.0.0.1' : 'localhost';
+document.querySelector('#cross-site').href = other.href;
+refresh();
+</script>
+</html>

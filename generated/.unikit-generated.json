@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "schemaHash": "99a6a3d112ebe095117ed0927d74ea260a760eec6f6234b1e31faff7cc0b6d14",
-  "generatorVersion": "0.13.0",
+  "schemaHash": "622fc415ed18d201003e85eb7a7645682d68cb925065426b45ce079638353b6d",
+  "generatorVersion": "0.14.0",
   "files": [
     {
       "path": "../modules/unikit-jsi/android/build-rust-android.sh",
@@ -29,7 +29,7 @@
     },
     {
       "path": "../modules/unikit-jsi/generated/unikit-generated-codecs.cpp",
-      "sha256": "75e6c895280aec1756c1908c9dd11fc1c5ede9b903279bfc0d88a8a1ea28bf4f"
+      "sha256": "cadba9db248b446ff5eab8867eaad15b35a996f0854ab3811df07ed9128b4c18"
     },
     {
       "path": "../modules/unikit-jsi/generated/unikit-generated-codecs.hpp",
@@ -49,7 +49,7 @@
     },
     {
       "path": "../modules/unikit-jsi/package.json",
-      "sha256": "7223433620236fae7b97b87b2d8c81e703f705bbbea79d6fcad756a03cf9e0d0"
+      "sha256": "82eefab43b05b245ae4972564f6109c373703627eb24c6beae256b2b705c1bde"
     },
     {
       "path": "../modules/unikit-jsi/react-native.config.js",
@@ -69,15 +69,15 @@
     },
     {
       "path": "commands.ts",
-      "sha256": "489e639f2df96bcbd1cd1c6c1577d11742a9c8e0f3ccec2f21a4e332eee35d24"
+      "sha256": "673d3f53cc3a53ad70fd52e14a98363f88c77b8da7b2bd2714ac1360a61e8c31"
     },
     {
       "path": "contract.ts",
-      "sha256": "4c0ce772ed1bcf04700fc8ae2d6977f364527f75db4322012368fbf9605e7d4d"
+      "sha256": "c3c88ded4203b415f9f302ddde898a00a7a969bdde0dad7f2c9fe1ddda1f9cdd"
     },
     {
       "path": "frame-codecs.ts",
-      "sha256": "b6d22fe1e3715641dbb02759672690d7a6a862722d0b56efd7cf7e7f546f45bd"
+      "sha256": "59a839ec150f55197e76fde7ed442352615f7ce681938757e95a863c1aed0158"
     },
     {
       "path": "frame-registry.ts",
@@ -89,7 +89,7 @@
     },
     {
       "path": "types.ts",
-      "sha256": "66cac864e3874cc6d89f41fda239b7ca989846888e1103f333de04814dba97fb"
+      "sha256": "489eb1cc59d7a64d07d95b2aeab8a81c4cd02235e700903ffbb92f7b68dbf5f1"
     }
   ]
 }

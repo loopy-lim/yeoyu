@@ -97,6 +97,7 @@ export interface OutboundState {
   client?: { id: string; name: string };
   /** Zen Spaces remote→local id bindings (receive materialization). */
   spacesBindings?: SpacesBindings;
+  localSpaceUuids?: Record<string, string>;
 }
 
 export function emptyOutboundState(): OutboundState {
@@ -198,6 +199,11 @@ export function deserializeOutbound(json: string | null): OutboundState | null {
     }
   }
   state.spacesBindings = parseSpacesBindings(raw.spacesBindings);
+  if (raw.localSpaceUuids !== undefined) {
+    const entries = Object.entries(stringMap(raw.localSpaceUuids) ?? {});
+    state.localSpaceUuids = Object.fromEntries(entries.filter(([id, uuid]) =>
+      /^workspace-[1-9]\d*$/.test(id) && /^\{[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}\}$/.test(uuid)));
+  }
   state.guidByLocalId = guidByLocalId;
   state.localIdByGuid = localIdByGuid;
   return state;

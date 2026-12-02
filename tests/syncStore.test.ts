@@ -2343,6 +2343,146 @@ describe("synced history (receive-only)", () => {
   });
 });
 
+test("only the explicitly requested history flight reads local visits and issues a conditional encrypted POST; 412 is not replayed", async () => {
+  const { storage, http } = connectedStore({ historyCollectionsModified: 3.25 });
+  let reads = 0;
+  const store = new SyncStore(storage, http, { historySource: () => {
+    reads++;
+    return [{ url: "https://test.example/", at: 1000, title: "test" }];
+  } });
+  const base = http.handler;
+  const posts: HttpRequest[] = [];
+  http.handler = async req => {
+    if (req.method === "POST" && req.url.endsWith("/storage/history")) {
+      posts.push(req);
+      return { status: 412, body: "" };
+    }
+    return base(req);
+  };
+  await store.load();
+  expect((await store.runSync()).kind).toBe("ok");
+  expect(reads).toBe(0);
+  expect((await store.runSync("history")).kind).not.toBe("ok");
+  expect((await store.runSync()).kind).toBe("ok");
+  expect(reads).toBe(1);
+  expect(posts).toHaveLength(1);
+  expect(posts[0]!.headers?.["X-If-Unmodified-Since"]).toBe("3.25");
+  expect(posts[0]!.body).not.toContain("test.example");
+  const [record] = JSON.parse(posts[0]!.body!);
+  expect(JSON.parse(decryptRecordCleartext(DEFAULT_KEYS.bundle, record))).toMatchObject({
+    id: record.id, histUri: "https://test.example/", visits: [{ date: 1000000, type: 1 }],
+  });
+});
+
+test("a declined history engine, unreadable record or truncated baseline never uploads", async () => {
+  for (const mode of ["declined", "unreadable", "truncated"]) {
+    const meta = JSON.parse(META_GLOBAL_CLEARTEXT);
+    if (mode === "declined") meta.declined = ["history"];
+    const { storage, http } = connectedStore({ metaRecords: [bso("global", JSON.stringify(meta))], historyCollectionsModified: 2 });
+    const base = http.handler;
+    http.handler = async req => {
+      if (req.method === "GET" && req.url.includes("/storage/history?")) {
+        const count = mode === "truncated" ? 2000 : 1;
+        return { status: 200, headers: mode === "truncated" ? { "X-Weave-Next-Offset": "more" } : {},
+          body: JSON.stringify(Array.from({ length: count }, (_, i) => bso(String(i), "broken"))) };
+      }
+      return base(req);
+    };
+    const store = new SyncStore(storage, http, { historySource: () => [{ url: "https://public.example/", at: 100, title: "test" }] });
+    await store.load();
+    expect((await store.runSync("history")).kind).not.toBe("ok");
+    expect(http.calls.some(r => r.method === "POST" && r.url.endsWith("/storage/history"))).toBe(false);
+  }
+});
+
+test("an explicit Space send patches only the bound workspace name under the collection precondition", async () => {
+  const meta = JSON.parse(META_GLOBAL_CLEARTEXT);
+  meta.engines.spaces = { version: 3, syncID: "spacesSyncID" };
+  const data = { uuid: "space-test", name: "Work", children: [], custom: 123 };
+  const { store, http } = connectedStore({
+    metaRecords: [bso("global", JSON.stringify(meta))], spacesCollectionsModified: 5.25,
+    spacesRecords: zenSpacesRecords([{ id: "space-test", kind: "space", data }]),
+  });
+  const local = { id: "local-1", name: "Work" };
+  const snapshot = { version: 1, revision: 1, activeTabId: "", keyBindings: [], workspaces: [local], tabs: [], bookmarks: [], bookmarkFolders: [], activeWorkspaceId: local.id };
+  const unexpected = () => { throw Error("Unexpected host mutation"); };
+  store.setSpacesHost({
+    getSnapshot: () => snapshot, activateWorkspace: async () => snapshot,
+    createWorkspace: unexpected, renameWorkspace: unexpected, removeWorkspace: unexpected,
+    moveWorkspace: unexpected, createTab: unexpected, closeTab: unexpected, renameTab: unexpected,
+    setFavorite: unexpected, setPinned: unexpected, bookmarkFolderCreate: unexpected,
+    bookmarkFolderRename: unexpected, bookmarkFolderSetParent: unexpected, bookmarkFolderRemove: unexpected,
+    bookmarkCreate: unexpected, bookmarkUpdate: unexpected, bookmarkRemove: unexpected, skipLocalId: unexpected,
+  });
+  await store.load();
+  expect((await store.runSync()).kind).toBe("ok");
+  expect(http.calls.some(r => r.method === "POST" && r.url.endsWith("/spaces"))).toBe(false);
+  local.name = "Projects";
+  const base = http.handler;
+  let posted: unknown;
+  http.handler = async req => {
+    if (req.method !== "POST" || !req.url.endsWith("/storage/spaces")) return base(req);
+    expect(req.headers?.["X-If-Unmodified-Since"]).toBe("5.25");
+    const [record] = JSON.parse(req.body!);
+    posted = JSON.parse(decryptRecordCleartext(DEFAULT_KEYS.bundle, record));
+    return { status: 200, body: JSON.stringify({ modified: 6, success: [record.id] }) };
+  };
+  expect(await store.runSync("spaces")).toMatchObject({ kind: "ok", uploaded: 1 });
+  expect(posted).toEqual({ id: "space-test", kind: "space", data: { ...data, name: "Projects" } });
+});
+
+test("an unverified Zen engine version cannot send any Space records", async () => {
+  for (const version of [1, 2, 4]) {
+    const meta = JSON.parse(META_GLOBAL_CLEARTEXT);
+    meta.engines.spaces = { version, syncID: "spacesSyncID" };
+    const { store, http } = connectedStore({ metaRecords: [bso("global", JSON.stringify(meta))] });
+    await store.load();
+    expect((await store.runSync("spaces")).kind).not.toBe("ok");
+    expect(http.calls.some(req => req.url.includes("/storage/spaces"))).toBe(false);
+  }
+});
+
+test("creating an empty Zen Space journals the UUID before POST and reuses it after 412 and restart", async () => {
+  const meta = JSON.parse(META_GLOBAL_CLEARTEXT);
+  meta.engines.spaces = { version: 3, syncID: "spacesSyncID" };
+  const { store, storage, http } = connectedStore({ metaRecords: [bso("global", JSON.stringify(meta))] });
+  const snapshot = { version: 1, revision: 1, activeTabId: "", keyBindings: [],
+    workspaces: [{ id: "workspace-1", name: "Default" }, { id: "workspace-2", name: "Work" }],
+    get tabs(): never { throw Error("Space upload read local tabs"); }, bookmarks: [], bookmarkFolders: [], activeWorkspaceId: "workspace-2" };
+  const unexpected = () => { throw Error("Unexpected host mutation"); };
+  const host = { getSnapshot: () => snapshot, activateWorkspace: unexpected,
+    createWorkspace: unexpected, renameWorkspace: unexpected, removeWorkspace: unexpected,
+    moveWorkspace: unexpected, createTab: unexpected, closeTab: unexpected, renameTab: unexpected,
+    setFavorite: unexpected, setPinned: unexpected, bookmarkFolderCreate: unexpected,
+    bookmarkFolderRename: unexpected, bookmarkFolderSetParent: unexpected, bookmarkFolderRemove: unexpected,
+    bookmarkCreate: unexpected, bookmarkUpdate: unexpected, bookmarkRemove: unexpected, skipLocalId: unexpected };
+  const base = http.handler;
+  const ids: string[] = [];
+  http.handler = async req => {
+    if (req.method !== "POST" || !req.url.endsWith("/storage/spaces")) return base(req);
+    expect(req.headers?.["X-If-Unmodified-Since"]).toBe("0");
+    const records = JSON.parse(req.body!);
+    expect(records).toHaveLength(1);
+    const [record] = records;
+    expect(deserializeOutbound(storage.outbound)?.localSpaceUuids?.["workspace-2"]).toBe(record.id);
+    expect(JSON.parse(decryptRecordCleartext(DEFAULT_KEYS.bundle, record))).toEqual({ id: record.id, kind: "space",
+      data: { uuid: record.id, name: "Work", icon: null, theme: null, containerGuid: null, children: [] } });
+    ids.push(record.id);
+    return ids.length === 1 ? { status: 412, body: "" } : { status: 200, body: JSON.stringify({ modified: 6, success: [record.id] }) };
+  };
+  await store.load();
+  store.setSpacesHost(host);
+  expect((await store.runSync("spaces")).kind).not.toBe("ok");
+  const reopened = new SyncStore(storage, http, { nonce: () => "nonce12345" });
+  await reopened.load();
+  reopened.setSpacesHost(host);
+  expect(await reopened.runSync("spaces")).toMatchObject({ kind: "ok", uploaded: 1 });
+  expect(ids).toHaveLength(2);
+  expect(ids[1]).toBe(ids[0]);
+  expect(ids[0]).toMatch(/^\{[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}\}$/);
+  expect(await reopened.runSync("spaces")).toMatchObject({ kind: "ok", uploaded: 0 });
+});
+
 describe("synced spaces (receive-only)", () => {
   test("receives Zen spaces tree; disconnect clears it", async () => {
     const { store } = connectedStore({

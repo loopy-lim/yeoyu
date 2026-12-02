@@ -23,6 +23,13 @@ test("an unreadable settings store must not hydrate and overwrite saved preferen
   expect(writes).toEqual([]);
 });
 
+test("hiding navigation survives reopening without collapsing the sidebar", async () => {
+  const hidden = reduceUiPreferences(defaultUiPreferences, { type: "toggleToolbar" });
+  expect(hidden.sidebarCollapsed).toBe(false);
+  expect((await loadUiPreferences(async () => JSON.stringify(hidden))).toolbarHidden).toBe(true);
+  expect(reduceUiPreferences(hidden, { type: "toggleSidebar" }).toolbarHidden).toBe(true);
+});
+
 test("sidebar toggle collapses and expands from the current preference", () => {
   const collapsed = reduceUiPreferences(defaultUiPreferences, {
     type: "toggleSidebar",

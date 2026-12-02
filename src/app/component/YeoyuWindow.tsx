@@ -9,7 +9,9 @@ import React, {
 import {
   AppState,
   DeviceEventEmitter,
+  Image,
   Pressable,
+  ScrollView,
   Text,
   TextInput,
   useColorScheme,
@@ -202,6 +204,18 @@ function WindowBody({
     canGoBack: false,
     canGoForward: false,
   });
+  const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  const boundTab = snapshot?.tabs.find(tab => tab.id === tabId);
+  const boundSpace = boundTab?.favorite ? snapshot?.activeWorkspaceId : boundTab?.workspaceId;
+  const mirrorScope = JSON.stringify([tabId, boundSpace, snapshot?.workspaces?.find(space => space.id === boundSpace)?.contextKey, !!boundTab?.private]);
+  const mirrors = snapshot?.tabs.filter(tab => boundTab && !tab.suspended && !tab.panel && !!tab.private === !!boundTab.private && (tab.favorite ? snapshot.activeWorkspaceId : tab.workspaceId) === boundSpace) ?? [];
+  const [tabsOpen, setTabsOpen] = useState(false);
+  const [mirror, setMirror] = useState<{ id: string; url: string; image: string; scope: string } | null>(null);
+  const previewSequence = useRef(0);
+  const dismissMirror = () => { ++previewSequence.current; setMirror(null); };
+  useEffect(() => { ++previewSequence.current; setMirror(null); }, [mirrorScope]);
+  const liveMirror = mirror?.scope === mirrorScope && mirrors.some(tab => tab.id === mirror.id && tab.url === mirror.url) ? mirror : null;
+  const [switchFailed, setSwitchFailed] = useState(false);
   const [draft, setDraft] = useState("");
   const [editing, setEditing] = useState(false);
   const [security, setSecurity] = useState<BrowserSecurity | null>(null);
@@ -391,7 +405,7 @@ function WindowBody({
     shield === "secure" ? "lock" : shield === "attention" ? "warning" : null;
 
   const iconButton = (
-    icon: "back" | "forward" | "reload" | "close",
+    icon: "back" | "forward" | "reload" | "close" | "sidebar",
     label: string,
     disabled: boolean,
     onPress: () => void
@@ -424,6 +438,7 @@ function WindowBody({
         }
       >
         <View className="flex-row items-center gap-md px-lg h-input border-b-hairline-width border-hairline-on-chrome bg-chrome">
+          {iconButton("sidebar", tr("window.tabs"), !boundTab, () => { dismissMirror(); setTabsOpen(!tabsOpen); })}
           {iconButton("back", tr("chrome.back"), !nav.canGoBack, () => {
             const ref = surfaceRef.current;
             if (ref) Commands.goBack(ref);
@@ -499,6 +514,35 @@ function WindowBody({
             )?.catch((failure) => setPermissionError(String(failure)));
           })}
         </View>
+        {tabsOpen && <View className="bg-chrome">
+          <ScrollView horizontal contentContainerClassName="gap-sm px-md py-sm">
+            {mirrors.map(tab => <Pressable key={tab.id} accessibilityRole="tab" accessibilityState={{ selected: tab.id === tabId }} className="px-lg py-md rounded-control bg-sunken" onPress={async () => {
+              if (!windowId || !platform.bindWindowTabFor) return;
+              const ticket = ++previewSequence.current;
+              try {
+                const image = await platform.visibleWindowPreview?.(windowId, tab.id);
+                if (ticket !== previewSequence.current) return;
+                if (image) {
+                  setMirror({ id: tab.id, url: tab.url, image, scope: mirrorScope });
+                  setSwitchFailed(false);
+                  return;
+                }
+                setMirror(null);
+                await platform.bindWindowTabFor(windowId, tab.id);
+                setEditing(false);
+                setSecurity(null);
+                setNav({ tabId: tab.id, url: tab.url, title: tab.title, loading: false, canGoBack: false, canGoForward: false });
+                setTabId(tab.id);
+                setSwitchFailed(false);
+                setTabsOpen(false);
+              } catch { setSwitchFailed(true); }
+            }}><Text className="text-ink">{tab.title || tab.url}</Text></Pressable>)}
+          </ScrollView>
+          {liveMirror && <Pressable accessibilityRole="button" accessibilityLabel={tr("common.close")} onPress={dismissMirror}>
+            <Image accessibilityLabel={liveMirror.url} resizeMode="contain" source={{ uri: liveMirror.image }} style={{ width: "100%", height: 180, opacity: 0.72 }} />
+          </Pressable>}
+          {switchFailed && <Text accessibilityRole="alert" className="text-ink">{tr("window.tabInUse")}</Text>}
+        </View>}
         <View className="flex-1 bg-canvas">
           {tabId ? (
             <Surface

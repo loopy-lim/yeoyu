@@ -150,6 +150,29 @@ class BrowserModule(context:ReactApplicationContext):ReactContextBaseJavaModule(
    promise.reject("WINDOW","The browser window is closed or the tab belongs to another window")
   else promise.resolve(null)
  }
+ @ReactMethod fun visibleWindowPreview(windowId:String, tabId:String, promise:Promise) = onUi(promise) {
+  val bound = BrowserWindowCoordinator.missionFor(windowId) ?: error("Window closed")
+  val entry = GeckoSessionRegistry.entry(tabId)
+  val owner = entry?.owner
+  if (bound == tabId || owner == null || !owner.isShown || !owner.isAttachedToWindow) {
+   promise.resolve(null); return@onUi
+  }
+  val current = GeckoSessionRegistry.entry(bound)
+  require(!entry.privateSession && current != null && !current.privateSession && current.session.settings.contextId == entry.session.settings.contextId)
+  val generation = entry.documentGeneration
+  owner.gecko.capturePixels().accept({ bitmap ->
+   if (bitmap == null || BrowserWindowCoordinator.missionFor(windowId) != bound || GeckoSessionRegistry.entry(bound) !== current || GeckoSessionRegistry.entry(tabId) !== entry || entry.owner !== owner || entry.documentGeneration != generation) {
+    promise.reject("WINDOW", "Preview expired"); return@accept
+   }
+   runCatching {
+    val scale = minOf(1.0, 640.0 / maxOf(bitmap.width, bitmap.height))
+    val thumb = android.graphics.Bitmap.createScaledBitmap(bitmap, maxOf(1,(bitmap.width*scale).toInt()), maxOf(1,(bitmap.height*scale).toInt()), true)
+    val bytes = java.io.ByteArrayOutputStream()
+    check(thumb.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, bytes))
+    "data:image/jpeg;base64," + android.util.Base64.encodeToString(bytes.toByteArray(), android.util.Base64.NO_WRAP)
+   }.onSuccess { promise.resolve(it) }.onFailure { promise.reject("WINDOW", "Could not read preview", it) }
+  }, { promise.reject("WINDOW", "Could not read preview", it) })
+ }
  @ReactMethod fun closeWindowFor(windowId:String,promise:Promise) = onUi(promise) {
   if(!BrowserWindowCoordinator.closeFor(windowId)) promise.reject("WINDOW","The browser window is closed")
   else promise.resolve(null)
@@ -282,16 +305,32 @@ class BrowserModule(context:ReactApplicationContext):ReactContextBaseJavaModule(
  @ReactMethod fun setTabMetadataCount(count:Int) {
   UiThreadUtil.runOnUiThread { GeckoSessionRegistry.setTabMetadataCount(count) }
  }
- @ReactMethod fun reconcileTabs(payload:ReadableArray) {
-  val keep=HashSet<String>(); val privateIds=HashSet<String>()
+ @ReactMethod fun reconcileTabs(payload:ReadableArray, workspaces:ReadableArray) {
+  val storage=reactApplicationContext.getSharedPreferences("gecko-space-contexts", android.content.Context.MODE_PRIVATE)
+  val ids=(0 until workspaces.size()).mapNotNull { workspaces.getString(it) }.toSet()
+  val known = storage.getStringSet("known", emptySet()).orEmpty()
+  val multipleContexts=storage.getBoolean("multiple",false) || (known + ids).size > 1
+  if (!known.containsAll(ids)) check(storage.edit().putStringSet("known",known + ids).putBoolean("multiple",multipleContexts).commit())
+  val firstAdmission = currentSpaceKeys == null
+  currentSpaceKeys = ids
+  if (firstAdmission && !ids.containsAll(known)) requestRetiredSpaceClears(known - ids)
+  val keep=HashSet<String>(); val privateIds=HashSet<String>(); val spaces=HashMap<String,String>(); val automaticPreviewIds=HashSet<String>(); val panelIds=HashSet<String>()
   for(i in 0 until payload.size()) {
    if(payload.getType(i) != com.facebook.react.bridge.ReadableType.Map) continue
    val v=payload.getMap(i) ?: continue
    val id=v.getString("id") ?: continue
+   val space=v.getString("spaceKey")?.takeIf { it.isNotBlank() } ?: continue
+   if (space !in ids) continue
+   spaces[id]=space
    keep.add(id)
+   if(v.hasKey("panel") && v.getBoolean("panel")) panelIds.add(id)
    if(v.getBoolean("private")) privateIds.add(id)
+   else if(v.hasKey("automaticPreview") && v.getBoolean("automaticPreview")) automaticPreviewIds.add(id)
   }
-  UiThreadUtil.runOnUiThread {GeckoSessionRegistry.reconcile(keep, privateIds)}
+  UiThreadUtil.runOnUiThread {
+   BrowserLinkPreview.reconcile(automaticPreviewIds,panelIds)
+   GeckoSessionRegistry.reconcile(keep, privateIds, spaces, multipleContexts)
+  }
  }
  @ReactMethod fun refreshMedia() {UiThreadUtil.runOnUiThread {GeckoSessionRegistry.allMedia()}}
  @ReactMethod fun loadTabUrl(id:String,url:String) {
@@ -311,19 +350,28 @@ class BrowserModule(context:ReactApplicationContext):ReactContextBaseJavaModule(
  @ReactMethod fun readSnapshot(promise:Promise) {
   promise.resolve(reactApplicationContext.getSharedPreferences("browser",0).getString("snapshot",null))
  }
+ private var currentSpaceKeys: Set<String>? = null
+ private val requestedSpaceClears = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+ private fun requestRetiredSpaceClears(retired: Set<String>) {
+  val prefs=reactApplicationContext.getSharedPreferences("browser",0)
+  val removable = removableSpaceContexts(retired, prefs.getString("snapshot", null), prefs.getString("snapshot.lastGood", null))
+  for (key in removable) if (requestedSpaceClears.add(key)) UiThreadUtil.runOnUiThread {
+   runCatching { GeckoSessionRegistry.clearSpaceContext(reactApplicationContext, key) }
+    .onFailure { requestedSpaceClears.remove(key) }
+  }
+ }
  @ReactMethod fun saveSnapshot(json:String,promise:Promise) {
+  val containers = reactApplicationContext.getSharedPreferences("gecko-space-contexts",0)
+  val known = containers.getStringSet("known",emptySet()).orEmpty().toSet()
+  val retired = currentSpaceKeys?.let { known - it - requestedSpaceClears }.orEmpty()
   val prefs=reactApplicationContext.getSharedPreferences("browser",0)
   try {
    SnapshotPersistence({ key -> prefs.getString(key,null) }) { changes ->
     val edit=prefs.edit()
     changes.forEach { (key,value) -> if(value==null) edit.remove(key) else edit.putString(key,value) }
-    // apply(): this runs on the RN native-modules queue; a synchronous commit
-    // here would stall every later JS→native call behind a disk flush. The
-    // in-memory preference view still updates immediately, so the Boolean
-    // contract reports the write as accepted.
-    edit.apply()
-    true
+    if (retired.isEmpty()) { edit.apply(); true } else edit.commit()
    }.save(json)
+   if (retired.isNotEmpty()) requestRetiredSpaceClears(retired)
    promise.resolve(null)
   } catch(_:Exception) { promise.reject("STORAGE","Snapshot write failed; previous data has been retained") }
  }
@@ -371,6 +419,17 @@ class BrowserModule(context:ReactApplicationContext):ReactContextBaseJavaModule(
  @ReactMethod fun zoom(id:String,direction:String) {UiThreadUtil.runOnUiThread {GeckoSessionRegistry.zoom(id,direction)}}
  @ReactMethod fun setReaderMode(tabId:String,enabled:Boolean,promise:Promise) = onUi(promise) {
   BrowserReaderMode.setReaderMode(tabId,enabled) { complete(promise,it) }
+ }
+ @ReactMethod fun translatePage(tabId:String, target:String, promise:Promise) = onUi(promise) {
+  val entry = requireNotNull(GeckoSessionRegistry.entry(tabId))
+  val api = requireNotNull(entry.session.sessionTranslation)
+  val result = if (target.isEmpty()) api.restoreOriginalPage() else {
+   require(target in setOf("en", "ko"))
+   val source = requireNotNull(entry.translationSource)
+   require(!source.substringBefore('-').equals(target, ignoreCase = true))
+   api.translate(source, target, org.mozilla.geckoview.TranslationsController.SessionTranslation.TranslationOptions.Builder().downloadModel(true).build())
+  }
+  result.accept({ promise.resolve(null) }, { error -> promise.reject("E_TRANSLATE", "Translation unavailable", error) })
  }
  @ReactMethod fun configureReaderStyle(json:String) {
   UiThreadUtil.runOnUiThread { BrowserReaderMode.configureStyle(json) }

@@ -1,6 +1,5 @@
 // Materialize a received Zen Spaces tree into yeoyu's local Snapshot model
-// (workspaces / favorites / pinned tabs / bookmark folders). Receive-only:
-// outbound Spaces upload is intentionally out of scope.
+// (workspaces / favorites / pinned tabs / bookmark folders).
 
 import type { Snapshot } from "@generated/types";
 import type {
@@ -103,7 +102,8 @@ const SEED_URLS = new Set(["about:blank", "about:home", ""]);
 export async function applySyncedSpacesTree(
   tree: SyncedSpacesTree,
   host: SpacesApplyHost,
-  bindingsIn: SpacesBindings
+  bindingsIn: SpacesBindings,
+  localSpaceUuids: Readonly<Record<string, string>> = {}
 ): Promise<SpacesBindings> {
   const bindings: SpacesBindings = {
     workspaceByRemote: { ...bindingsIn.workspaceByRemote },
@@ -120,13 +120,13 @@ export async function applySyncedSpacesTree(
   // -- workspaces -----------------------------------------------------------
   const remoteSpaceIds = new Set(tree.spaces.map((space) => space.uuid));
   for (const space of tree.spaces) {
-    await ensureWorkspace(space, host, bindings);
+    await ensureWorkspace(space, host, bindings, localSpaceUuids);
   }
   // Drop mapped workspaces Zen deleted (never remove the last local space).
   for (const [remoteId, localId] of Object.entries({
     ...bindings.workspaceByRemote,
   })) {
-    if (remoteSpaceIds.has(remoteId)) continue;
+    if (remoteSpaceIds.has(remoteId) || localSpaceUuids[localId] === remoteId) continue;
     const snap = host.getSnapshot();
     if (!snap || snap.workspaces.length <= 1) continue;
     if (!snap.workspaces.some((workspace) => workspace.id === localId)) {
@@ -139,7 +139,7 @@ export async function applySyncedSpacesTree(
   }
 
   // Drop "Name 2" leftovers from earlier collision suffixes.
-  await cleanupNumberedWorkspaceDuplicates(tree.spaces, host, bindings);
+  await cleanupNumberedWorkspaceDuplicates(tree.spaces, host, bindings, localSpaceUuids);
 
   // Order local workspaces to match layout (local-only spaces keep their
   // relative positions after the synced block).
@@ -170,7 +170,7 @@ export async function applySyncedSpacesTree(
   // -- per-space folders + pinned tabs --------------------------------------
   for (const space of tree.spaces) {
     const workspaceId = bindings.workspaceByRemote[space.uuid];
-    if (!workspaceId) continue;
+    if (!workspaceId || localSpaceUuids[workspaceId]) continue;
     await host.activateWorkspace(workspaceId);
     await applySpaceContents(space, workspaceId, host, bindings);
     await closeSeedTabs(workspaceId, host);
@@ -218,18 +218,25 @@ export function isNumberedNameVariant(name: string, base: string): boolean {
 async function ensureWorkspace(
   space: SyncedSpace,
   host: SpacesApplyHost,
-  bindings: SpacesBindings
+  bindings: SpacesBindings,
+  localSpaceUuids: Readonly<Record<string, string>>
 ): Promise<void> {
   const snap = host.getSnapshot();
   if (!snap) return;
   const desired = (space.name || "Space").trim() || "Space";
-  const existingId = bindings.workspaceByRemote[space.uuid];
+  const ownerId = Object.keys(localSpaceUuids).find(id => localSpaceUuids[id] === space.uuid);
+  const owner = ownerId ? snap.workspaces.find(w => w.id === ownerId) : undefined;
+  if (ownerId && !owner) {
+    bindings.workspaceByRemote[space.uuid] = ownerId;
+    return;
+  }
+  const existingId = owner?.id ?? bindings.workspaceByRemote[space.uuid];
   const bound = existingId
     ? snap.workspaces.find((workspace) => workspace.id === existingId)
     : undefined;
   // Prefer an exact-name workspace so re-sync after a lost binding does not
   // spawn "Name 2" while the original "Name" is still around.
-  const byName = snap.workspaces.find((workspace) => workspace.name === desired);
+  const byName = !owner && snap.workspaces.find((workspace) => workspace.name === desired && !localSpaceUuids[workspace.id]);
   if (byName) {
     bindings.workspaceByRemote[space.uuid] = byName.id;
     if (
@@ -314,16 +321,17 @@ async function discardWorkspace(
 async function cleanupNumberedWorkspaceDuplicates(
   spaces: SyncedSpace[],
   host: SpacesApplyHost,
-  bindings: SpacesBindings
+  bindings: SpacesBindings,
+  localSpaceUuids: Readonly<Record<string, string>>
 ): Promise<void> {
   for (const space of spaces) {
     const desired = (space.name || "Space").trim() || "Space";
     const canonicalId = bindings.workspaceByRemote[space.uuid];
-    if (!canonicalId) continue;
+    if (!canonicalId || localSpaceUuids[canonicalId]) continue;
     const snap = host.getSnapshot();
     if (!snap || snap.workspaces.length <= 1) continue;
     for (const workspace of [...snap.workspaces]) {
-      if (workspace.id === canonicalId) continue;
+      if (workspace.id === canonicalId || localSpaceUuids[workspace.id]) continue;
       if (!isNumberedNameVariant(workspace.name, desired)) continue;
       if ((host.getSnapshot()?.workspaces.length ?? 0) <= 1) break;
       await discardWorkspace(workspace.id, host, bindings);

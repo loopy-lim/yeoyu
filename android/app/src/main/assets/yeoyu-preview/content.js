@@ -1,0 +1,43 @@
+(() => {
+  if (window !== window.top || browser.extension.inIncognitoContext) return;
+  let port, policy;
+  function connect() {
+    if (port) return;
+    try {
+      const peer = browser.runtime.connectNative("yeoyu_preview");
+      port = peer;
+      peer.onDisconnect.addListener(() => {
+        if (port === peer) { port = null; policy = null; }
+      });
+      peer.onMessage.addListener(message => {
+        if (port === peer && message.type === "policy") policy = message;
+      });
+    } catch {}
+  }
+  window.addEventListener("pageshow", event => { if (event.isTrusted) connect(); });
+  window.addEventListener("pagehide", event => {
+    if (!event.isTrusted) return;
+    const peer = port;
+    policy = null; port = null; peer?.disconnect();
+  });
+  window.addEventListener("click", event => {
+    if (!port || !policy?.enabled || !event.isTrusted || !event.cancelable || event.defaultPrevented ||
+        event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const path = event.composedPath();
+    const anchor = path.find(node => node instanceof HTMLAnchorElement && node.hasAttribute("href"));
+    if (!anchor || anchor.hasAttribute("download") || path.some(node => node.isContentEditable)) return;
+    let url;
+    try { url = new URL(anchor.href); } catch { return; }
+    if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.href.length > 16384 ||
+        url.href.split("#")[0] === location.href.split("#")[0]) return;
+    const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+    if (!event.altKey && (!policy.automatic || host === policy.site ||
+        (policy.subdomains && host.endsWith("." + policy.site)))) return;
+    try {
+      port.postMessage({ url: url.href, source: location.href, trigger: event.altKey ? "alt" : "cross-site" });
+    } catch { return; }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, { capture: true, passive: false });
+  connect();
+})();

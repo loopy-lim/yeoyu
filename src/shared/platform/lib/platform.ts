@@ -50,6 +50,7 @@ export interface BrowserRuntime {
   bindWindowTab?(tabId: string): Promise<void>;
   windowMissionFor?(windowId: string): Promise<string>;
   bindWindowTabFor?(windowId: string, tabId: string): Promise<void>;
+  visibleWindowPreview?(windowId: string, tabId: string): Promise<string | null>;
   closeWindowFor?(windowId: string): Promise<void>;
   closeWindowForTab?(tabId: string): Promise<boolean>;
   closeWindow?(): Promise<void>;
@@ -87,7 +88,7 @@ export interface BrowserRuntime {
   setAddressInputActive?(enabled: boolean): void;
   ensureAddressImeSession?(): void;
   setChromeModalActive?(enabled: boolean): void;
-  reconcileTabs(tabs: { id: string; private: boolean }[]): void;
+  reconcileTabs(tabs: { id: string; private: boolean; spaceKey: string; panel?: boolean; automaticPreview?: boolean }[], workspaces: string[]): void;
   setTabMetadataCount?(count: number): void;
   loadTabUrl?(id: string, url: string): void;
   resolveNewSession?(
@@ -103,6 +104,7 @@ export interface BrowserRuntime {
   findClose(tabId: string): void;
   zoom(tabId: string, direction: "in" | "out" | "reset"): void;
   setReaderMode?(tabId: string, enabled: boolean): Promise<boolean>;
+  translatePage(tabId: string, target: "ko" | "en" | ""): Promise<void>;
   configureReaderStyle?(json: string): void;
   copyToClipboard(text: string): void;
   haptic(kind: "tick" | "click"): void;

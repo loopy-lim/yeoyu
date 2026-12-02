@@ -7,12 +7,14 @@ use unikit_bridge::{Result, UnikitError};
 pub const SNAPSHOT_VERSION: u32 = 1;
 /// Bumped when default chords change in a way that existing installs must
 /// remap. v1: ⌘D favorites→pins. v2: Arc N-family. v3: clear/zoom/space/markdown.
-pub const CURRENT_KEYMAP_VERSION: u32 = 3;
+pub const CURRENT_KEYMAP_VERSION: u32 = 4;
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Workspace {
     pub id: String,
+    #[serde(default)]
+    pub context_key: String,
     pub name: String,
     /// Space tint as #rrggbb. Empty means "follow the appearance hue" — the
     /// default space stays appearance-colored so existing snapshots keep
@@ -177,6 +179,8 @@ impl KeyBinding {
 pub struct Snapshot {
     pub version: u32,
     pub revision: u32,
+    #[serde(default)]
+    pub next_space_ordinal: u64,
     /// The native incoming-link queue acknowledges FIFO deliveries only after
     /// this snapshot is durable. Its head may replay across a bridge restart.
     #[serde(default)]
@@ -199,6 +203,7 @@ pub struct Snapshot {
 
 #[derive(Debug, Clone)]
 pub struct BrowserState {
+    pub(crate) import_namespace: uuid::Uuid,
     pub(crate) snapshot: Snapshot,
     pub(crate) next_workspace_id: u64,
     pub(crate) next_tab_id: u64,
@@ -210,13 +215,16 @@ pub struct BrowserState {
 impl Default for BrowserState {
     fn default() -> Self {
         Self {
+            import_namespace: uuid::Uuid::new_v4(),
             snapshot: Snapshot {
                 version: SNAPSHOT_VERSION,
                 revision: 0,
+                next_space_ordinal: 2,
                 last_external_request_id: String::new(),
                 workspaces: vec![Workspace {
                     id: "workspace-1".into(),
                     name: "Default".into(),
+                    context_key: uuid::Uuid::new_v4().to_string(),
                     color: String::new(),
                     last_active_tab_id: None,
                 }],
@@ -276,6 +284,7 @@ impl BrowserState {
         let mut candidate = self.snapshot.clone();
         candidate.workspaces.push(Workspace {
             id: id.clone(),
+            context_key: uuid::Uuid::new_v4().to_string(),
             name: name.into(),
             color,
             last_active_tab_id: Some(tab_id.clone()),
@@ -296,6 +305,7 @@ impl BrowserState {
             suspended: false,
             updated_at: now_ms(),
         });
+        candidate.next_space_ordinal = next_workspace_id;
         candidate.active_workspace_id = id.clone();
         candidate.active_tab_id = Some(tab_id);
         self.commit(candidate)?;
@@ -753,6 +763,14 @@ impl BrowserState {
     }
 
     pub fn close_tab(&mut self, tab_id: &str) -> Result<Snapshot> {
+        self.close_tab_returning_to(tab_id, None)
+    }
+
+    pub fn close_tab_returning_to(
+        &mut self,
+        tab_id: &str,
+        return_to_tab_id: Option<&str>,
+    ) -> Result<Snapshot> {
         let index = self
             .snapshot
             .tabs
@@ -783,7 +801,11 @@ impl BrowserState {
                 .filter(|tab| tab_available_in(tab, &workspace_id))
                 .collect();
             let survivor = remaining
-                .get(position)
+                .iter()
+                .find(|tab| {
+                    Some(tab.id.as_str()) == return_to_tab_id && tab.private == closing.private
+                })
+                .or_else(|| remaining.get(position))
                 .or_else(|| remaining.last())
                 .map(|tab| tab.id.clone());
             candidate.active_tab_id = survivor.clone();
@@ -897,8 +919,14 @@ impl BrowserState {
             migrate_arc_host_n_shortcuts(&mut candidate.key_bindings);
             candidate.keymap_version = 2;
         }
-        if candidate.keymap_version < CURRENT_KEYMAP_VERSION {
+        if candidate.keymap_version < 3 {
             migrate_arc_host_extra_shortcuts(&mut candidate.key_bindings);
+            candidate.keymap_version = 3;
+        }
+        if candidate.keymap_version < CURRENT_KEYMAP_VERSION {
+            if candidate.key_bindings == pre_zen_key_bindings() {
+                candidate.key_bindings = default_key_bindings();
+            }
             candidate.keymap_version = CURRENT_KEYMAP_VERSION;
         }
         validate_snapshot(&candidate)?;
@@ -914,7 +942,9 @@ impl BrowserState {
                 .map(|item| item.id.as_str())
                 .collect::<Vec<_>>(),
             "workspace-",
-        )?;
+        )?
+        .max(candidate.next_space_ordinal);
+        candidate.next_space_ordinal = next_workspace_id;
         let next_tab_id = next_id(
             &candidate
                 .tabs
@@ -1423,6 +1453,11 @@ pub(crate) fn validate_snapshot(snapshot: &Snapshot) -> Result<()> {
     let mut workspace_ids = HashSet::new();
     let mut workspace_names = HashSet::new();
     for workspace in &snapshot.workspaces {
+        if !workspace.context_key.is_empty()
+            && uuid::Uuid::parse_str(&workspace.context_key).is_err()
+        {
+            return Err(domain_error("invalid Space container key"));
+        }
         if !valid_space_color(&workspace.color) {
             return Err(domain_error(
                 "workspace color must be empty or a #rrggbb hex string",
@@ -2089,6 +2124,19 @@ fn legacy_default_bookmarks() -> Vec<Bookmark> {
 }
 
 pub fn default_key_bindings() -> Vec<KeyBinding> {
+    let mut bindings = pre_zen_key_bindings();
+    for (key, command) in [
+        ("h", "browser.split.horizontal"),
+        ("v", "browser.split.vertical"),
+        ("g", "browser.split.grid"),
+        ("u", "browser.split.close"),
+    ] {
+        bindings.push(KeyBinding::command(key, false, true, true, false, command));
+    }
+    bindings
+}
+
+fn pre_zen_key_bindings() -> Vec<KeyBinding> {
     // Meta/Command chords follow Arc's macOS set; Android delivers shortcuts
     // through Ctrl while the OS reserves Meta combinations (e.g. Meta+L locks
     // the device), so every Meta binding ships with a Ctrl twin.

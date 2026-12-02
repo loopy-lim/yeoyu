@@ -105,6 +105,7 @@ import {
   reduceUiPreferences,
   type PermissionKind,
 } from "@/domains/settings/lib/uiPreferences";
+import { gridLayoutFor } from "@/domains/workspaces/lib/gridTabs";
 import { littleArcOrphaned } from "@/domains/windows/lib/littleArcLifecycle";
 import { permissionKindsFromEvent } from "@/domains/permissions/lib/permissions";
 import {
@@ -873,12 +874,16 @@ function BrowserApp() {
   const liveSecond = liveRenderSplit
     ? state?.tabs.find((t) => t.id === liveRenderSplit.second)
     : undefined;
-  const livePaneIds = [liveFirst?.id, liveSecond?.id];
+  const gridTabs = validSplit?.gridTail && liveRenderSplit?.first === validSplit.first && liveRenderSplit.second === validSplit.second
+    ? activatableTabs(state?.tabs, state?.activeWorkspaceId).filter(tab => validSplit.gridTail!.includes(tab.id) && !!tab.private === !!liveFirst?.private)
+    : [];
+  const gridActive = gridTabs.length > 0;
+  const livePaneIds = [liveFirst?.id, liveSecond?.id, ...gridTabs.map(tab => tab.id)];
   const liveTarget =
     focused && livePaneIds.includes(focused) ? focused : liveFirst?.id;
   const fullscreenPaneIds = useMemo(
-    () => (validSplit ? [validSplit.first, validSplit.second] : [active?.id]),
-    [validSplit?.first, validSplit?.second, active?.id]
+    () => (validSplit ? [validSplit.first, validSplit.second, ...gridTabs.map(tab => tab.id)] : [active?.id]),
+    [validSplit?.first, validSplit?.second, gridTabs.map(tab => tab.id).join(","), active?.id]
   );
   const fullscreen = useContentFullscreen({
     navigation,
@@ -898,6 +903,7 @@ function BrowserApp() {
   };
   const [littleArcTabId, setLittleArcTabId] = useState<string | null>(null);
   const isExternalLaunchRef = useRef(false);
+  const [linkPreview, setLinkPreview] = useState<{ source: string; preview: string } | null>(null);
   const littleArcTranslateY = useRef(new Animated.Value(0)).current;
   const littleArcOpacity = useRef(new Animated.Value(1)).current;
   const littleArcHeaderCollapsed = useRef(new Animated.Value(0)).current;
@@ -970,6 +976,7 @@ function BrowserApp() {
     onNotice: flashNotice,
     onCommand: (command) => registry.execute(command),
     onExternalTab: (snapshot) => {
+      setLinkPreview(null);
       setSplitLayout(null);
       const id = snapshot.activeTabId ?? null;
       setFocused(id);
@@ -978,6 +985,18 @@ function BrowserApp() {
       // Persist the overlay tab so a session that dies with the card open
       // restores as the overlay, never as sidebar pollution.
       updateUi({ type: "setLittleArcActiveTab", id });
+    },
+    canPreviewTab: id => fullscreenPaneIds.includes(id),
+    onContentTab: (snapshot, sourceId, mode) => {
+      const id = snapshot.activeTabId ?? null;
+      const previewId = mode === "preview" ? id : null;
+      setLinkPreview(previewId ? { source: sourceId, preview: previewId } : null);
+      isExternalLaunchRef.current = false;
+      setLittleArcTabId(previewId);
+      updateUi({ type: "setLittleArcActiveTab", id: previewId });
+      setSplitLayout(mode === "split" && id && snapshot.tabs.some(tab => tab.id === sourceId && !tab.suspended)
+        ? commitSplitDrop(null, id, sourceId, "right") : null);
+      setFocused(id);
     },
     onExternalHandoff: (tabId) => {
       // A Little Arc page that left for another app (OAuth return, mailto:)
@@ -1765,6 +1784,15 @@ function BrowserApp() {
     const id = littleArcTabId;
     const wasExternal = isExternalLaunchRef.current;
     isExternalLaunchRef.current = false;
+    if (id && linkPreview?.preview === id) {
+      run(controller.close(id, linkPreview.source).then(snapshot => {
+        setLinkPreview(null);
+        setLittleArcTabId(null);
+        updateUi({ type: "setLittleArcActiveTab", id: null });
+        setFocused(snapshot.activeTabId ?? null);
+      }));
+      return;
+    }
     Animated.parallel([
       Animated.timing(littleArcTranslateY, {
         toValue: 800,
@@ -1795,6 +1823,8 @@ function BrowserApp() {
     });
   }, [
     closeTab,
+    linkPreview,
+    run,
     littleArcHeaderCollapsed,
     littleArcOpacity,
     littleArcTabId,
@@ -1975,10 +2005,45 @@ function BrowserApp() {
   registry.register("browser.split", () => {
     if (!validSplit) toggleSplit();
   });
+  const openGrid = () => {
+    if (!state || !targetTab || isLittleArc || contentFullscreen) return;
+    const layout = gridLayoutFor(state.tabs, state.activeWorkspaceId, targetTab.id, windowedTabs);
+    if (!layout) return;
+    run(controller.activate(layout.first, [layout.first, layout.second, ...(layout.gridTail ?? [])]).then(() => {
+      setSplitLayout(layout);
+      setFocused(layout.first);
+    }));
+  };
+  registry.register("browser.split.grid", openGrid);
+  for (const orientation of ["horizontal", "vertical"] as const) {
+    registry.register(`browser.split.${orientation}`, () => {
+      if (isLittleArc || !targetTab) return;
+      if (validSplit) {
+        const first = gridTabs.some(tab => tab.id === targetTab.id) ? targetTab.id : validSplit.first;
+        const second = validSplit.second;
+        run(controller.activate(targetTab.id, [first, second]).then(() => {
+          setSplitLayout({ first, second, ratio: validSplit.ratio, orientation });
+          setFocused(targetTab.id);
+        }));
+        return;
+      }
+      const tabs = activatableTabs(state?.tabs, state?.activeWorkspaceId).filter(tab =>
+        !!tab.private === !!targetTab.private && !windowedTabsRef.current.includes(tab.id));
+      const index = tabs.findIndex(tab => tab.id === targetTab.id);
+      const partner = tabs[index + 1] ?? tabs[index - 1];
+      if (index < 0 || !partner) return;
+      const first = targetTab.id, second = partner.id;
+      run(controller.activate(first, [first, second]).then(() => {
+        setSplitLayout({ first, second, orientation, ratio: 0.5 });
+        setFocused(first);
+      }));
+    });
+  }
   registry.register("browser.split.close", () => {
     if (validSplit) toggleSplit();
   });
   registry.register("browser.splitGroup.save", () => {
+    if (gridActive) { flashNotice(tr("chrome.gridSaveUnavailable")); return; }
     const split = validSplit;
     const tabs = state?.tabs ?? [];
     const first = split && tabs.find((tab) => tab.id === split.first);
@@ -3853,6 +3918,22 @@ function BrowserApp() {
               .catch((error) => setError(String(error)));
           },
         },
+        { id: "grid", label: tr("command.grid"), icon: "split", onPress: openGrid },
+        {
+          id: "toolbar",
+          label: tr(ui.toolbarHidden ? "chrome.showToolbar" : "chrome.hideToolbar"),
+          icon: "window",
+          onPress: () => updateUi({ type: "toggleToolbar" }),
+        },
+        ...(["ko", "en", ""] as const).map(lang => ({
+          id: `translate-${lang || "original"}`,
+          label: tr(lang === "ko" ? "chrome.translateKo" : lang === "en" ? "chrome.translateEn" : "chrome.restoreOriginal"),
+          icon: "reader" as const,
+          disabled: !target || !pageOrigin,
+          onPress: () => {
+            if (target) void platform.translatePage(target, lang).catch(() => setError(tr("chrome.translationUnavailable")));
+          },
+        })),
         {
           id: "reader-mode",
           label: tr(
@@ -4204,6 +4285,7 @@ function BrowserApp() {
                   ]}
                 >
                   <View className={c.sidebarTop}>
+                    <View style={ui.toolbarHidden ? { display: "none" } : undefined}>
                     <View className={c.navigationRow}>
                       <IconButton
                         label={tr("chrome.collapseSidebar")}
@@ -4269,6 +4351,8 @@ function BrowserApp() {
                       actions={extensionActions}
                       onOpen={openExtensionAction}
                     />
+                    </View>
+                    {ui.toolbarHidden && <IconButton label={tr("chrome.collapseSidebar")} icon="sidebar" onPress={toggleSidebar} />}
                     <View
                       ref={favoritesRowRef}
                       className={c.favoritesDropTarget}
@@ -5154,7 +5238,7 @@ function BrowserApp() {
                   isLittleArc && c.contentLittleArc
                 )}
                 style={[
-                  { opacity: spaceMotion.opacity },
+                  { opacity: spaceMotion.opacity, transform: [{ translateY: 0 }] },
                   isLittleArc && littleArcCardStyle,
                   isLittleArc && {
                     opacity: littleArcOpacity,
@@ -5296,6 +5380,22 @@ function BrowserApp() {
                             </Text>
                           )}
                         </UnikitButton>
+                        {linkPreview && linkPreview.preview === littleArcTabId && state?.tabs.some(tab => tab.id === linkPreview.source && !tab.suspended) && (
+                          <IconButton
+                            label={tr("content.split")}
+                            icon="split"
+                            onPress={() => {
+                              const { source, preview } = linkPreview;
+                              run(controller.activate(preview, [source, preview]).then(() => {
+                                setLinkPreview(null);
+                                setLittleArcTabId(null);
+                                updateUi({ type: "setLittleArcActiveTab", id: null });
+                                setSplitLayout(commitSplitDrop(null, preview, source, "right"));
+                                setFocused(preview);
+                              }));
+                            }}
+                          />
+                        )}
                         <IconButton
                           label={tr("littleArc.close")}
                           icon="close"
@@ -5312,13 +5412,13 @@ function BrowserApp() {
                     !isLittleArc &&
                     // Bottom phone chrome replaces this top row (issue #19);
                     // the rail column beside the content stays.
-                    !bottomChrome
+                    !bottomChrome && !ui.toolbarHidden
                   }
                   active={
                     ui.sidebarCollapsed && !contentFullscreen && !isLittleArc
                   }
                   className={cn(
-                    contentFullscreen || isLittleArc ? "hidden" : "flex",
+                    contentFullscreen || isLittleArc || ui.toolbarHidden ? "hidden" : "flex",
                     "overflow-hidden"
                   )}
                   style={{
@@ -5411,7 +5511,7 @@ function BrowserApp() {
                     renderSplit?.orientation === "vertical" && c.panesVertical
                   )}
                 >
-                  {[first, second].filter(Boolean).map((tab, index) => {
+                  {[first, second, ...gridTabs].filter(Boolean).map((tab, index) => {
                     const item = tab!;
                     const hiddenByFullscreen =
                       contentFullscreen && item.id !== fullscreenTabId;
@@ -5465,8 +5565,8 @@ function BrowserApp() {
                           }
                         : null;
                     return (
-                      <React.Fragment key={item.id}>
-                        {index === 1 && renderSplit && (
+                      <React.Fragment key={`${gridActive ? "grid" : "pane"}:${item.id}`}>
+                        {index === 1 && !gridActive && renderSplit && (
                           <AnimatedView
                             className={cn(contentFullscreen && c.hidden)}
                             style={[
@@ -5550,7 +5650,7 @@ function BrowserApp() {
                             fullscreen: contentFullscreen,
                             hidden: hiddenByFullscreen,
                           })}
-                          style={[{ flex: ratio }]}
+                          style={gridActive && !contentFullscreen ? { position: "absolute", left: index % 2 ? "50%" : 0, top: index >= 2 ? "50%" : 0, width: "50%", height: "50%" } : [{ flex: ratio }]}
                         >
                           {renderSplit && (
                             <AnimatedView
@@ -5712,7 +5812,7 @@ function BrowserApp() {
                 translate keeps the column layout — and the tablet's top
                 chrome, which never reaches this branch — untouched. */}
             {(bottomChrome || hybridChrome) &&
-              !contentFullscreen &&
+              !ui.toolbarHidden && !contentFullscreen &&
               !isLittleArc && (
                 <View
                   collapsable={false}

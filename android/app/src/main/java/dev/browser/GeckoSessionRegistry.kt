@@ -57,6 +57,8 @@ object GeckoSessionRegistry {
     private var metadataCount = 0
     /** Tabs whose GeckoSession must run private mode; owned by reconcile. */
     private val privateIds = mutableSetOf<String>()
+    private var tabSpaces: Map<String,String> = emptyMap()
+    private var ambiguousNotificationContext = true
     private val writeGate = SessionWriteGate()
     private val isolation = SessionIsolationBarrier()
     private val recoveryBudget = SessionRecoveryBudget()
@@ -411,6 +413,7 @@ object GeckoSessionRegistry {
         awaitBuiltIns(listOfNotNull(
             BrowserVideoRegions.initialize(it, diagnostics = (app.packageName == "ll3.kr.yeoyu.acceptance" || app.packageName.startsWith("com.workspacebrowser.acceptance."))),
             BrowserReaderMode.initialize(it),
+            BrowserLinkPreview.initialize(it),
         ))
     }
 
@@ -491,7 +494,7 @@ object GeckoSessionRegistry {
         if ((0 until state.size).any { state[it].uri?.startsWith("moz-extension:", ignoreCase = true) == true }) return
         if (!entry.initialNavigation.acceptSessionState(entry.url, state[state.currentIndex].uri)) return
         val raw = state.toString() ?: return
-        val value = StoredSessionState(id, entry.url, raw, System.currentTimeMillis())
+        val value = StoredSessionState(id, entry.url, raw, System.currentTimeMillis(), entry.session.settings.contextId.orEmpty())
         if (value.byteSize > MAX_SESSION_STATE_BYTES) {
             savedStates.remove(id); pendingStateWrites.remove(id)
             writeGate.register(id, entry)
@@ -595,6 +598,7 @@ object GeckoSessionRegistry {
         var recording: Boolean = false, var blockedCount: Int = 0, var security: JSONObject? = null,
         var fullscreen: Boolean = false, var mediaTitle: String? = null,
         var fullscreenVideoSize: Pair<Int, Int>? = null, var scrollY: Int = 0) {
+        internal var translationSource: String? = null
         internal var lastContentfulPaintDocument: Long = -1
         internal val permissionPrompts = DocumentPermissionPrompts()
         /** Fixed for the session lifetime at creation; private sessions never
@@ -613,6 +617,10 @@ object GeckoSessionRegistry {
         entries.values.forEach { (it.session.promptDelegate as? BrowserPromptDelegate)?.cancelPending() }
     }
     private var boosts: Map<String, String> = emptyMap()
+    fun sameWindowPartition(from: String, to: String): Boolean = tabSpaces[from]?.let { context ->
+        context == tabSpaces[to] && (from in privateIds) == (to in privateIds)
+    } == true
+    fun clearSpaceContext(app: Context, context: String) = getRuntime(app).storageController.clearDataForSessionContext("yeoyu-space-$context")
     fun entry(id: String): Entry? = entries[id]
     internal fun isMediaPlaying(id: String, session: GeckoSession?): Boolean {
         val entry = entries[id] ?: return false
@@ -772,7 +780,7 @@ object GeckoSessionRegistry {
                 val origin = BrowserWebNotifications.consumeWindowActivation(url)
                     ?: return GeckoResult.fromException(IllegalStateException("A current website notification click is required"))
                 val host = activityProvider?.invoke()
-                if (host == null || host.isFinishing || host.isDestroyed || isolation.clearing ||
+                if (host == null || host.isFinishing || host.isDestroyed || isolation.clearing || ambiguousNotificationContext ||
                     entries.values.any { it.privateSession && permissionOrigin(it.url) == origin })
                     return GeckoResult.fromException(IllegalStateException("The notification window is not available"))
                 val opener = entries.entries.firstOrNull { (id, entry) ->
@@ -784,7 +792,7 @@ object GeckoSessionRegistry {
                 return requestWindow(opener.key, session, url, fromExtension = false, notificationWindow = true,
                     isAuthorized = {
                         val current = entries[opener.key]
-                        current != null && current.session === session && !current.privateSession && current.documentGeneration == generation &&
+                        !ambiguousNotificationContext && current != null && current.session === session && !current.privateSession && current.documentGeneration == generation &&
                             permissionOrigin(current.url) == origin &&
                             entries.values.none { it.privateSession && permissionOrigin(it.url) == origin }
                     }) ?: GeckoResult.fromException(IllegalStateException("The notification window could not be opened"))
@@ -848,7 +856,10 @@ object GeckoSessionRegistry {
             reply("Popup session is already allocated"); return
         }
         try {
-            val entry = createEntry(app.applicationContext, tabId, pending.uri, openInitially = false, isPrivate = isPrivate)
+            val opener = requireNotNull(entries[pending.openerId])
+            require(opener.privateSession == isPrivate)
+            val entry = createEntry(app.applicationContext, tabId, pending.uri, openInitially = false, isPrivate = isPrivate,
+                contextId = requireNotNull(opener.session.settings.contextId))
             if (pending.notificationWindow) {
                 entry.initialNavigation = InitialNavigationAdmission(pending.uri, true) { entries[tabId] === entry }
             }
@@ -889,7 +900,8 @@ object GeckoSessionRegistry {
     }
     /** Builds the GeckoSession + delegates for a tab; also the recovery
      *  path when a crashed/killed content process leaves a session dead. */
-    private fun createEntry(app: Context, id: String, initialUrl: String, openInitially: Boolean = true, isPrivate: Boolean = false): Entry {
+    private fun createEntry(app: Context, id: String, initialUrl: String, openInitially: Boolean = true, isPrivate: Boolean = false,
+        contextId: String = "yeoyu-space-${requireNotNull(tabSpaces[id]) { "Tab space not admitted" }}"): Entry {
         check(isolation.allowAttach(id)) { "This tab is paused" }
         val rt = getRuntime(app)
         // Request desktop content while respecting responsive meta viewports
@@ -898,6 +910,7 @@ object GeckoSessionRegistry {
         // mode keeps cookies/storage out of the shared profile for the whole
         // session lifetime; the flag can never change afterwards.
         val session = GeckoSession(GeckoSessionSettings.Builder()
+            .contextId(contextId)
             .userAgentMode(GeckoSessionSettings.USER_AGENT_MODE_DESKTOP)
             .viewportMode(GeckoSessionSettings.VIEWPORT_MODE_MOBILE)
             .usePrivateMode(isPrivate).build())
@@ -920,8 +933,16 @@ object GeckoSessionRegistry {
         }
         traceBootstrap("created", initialUrl)
         BrowserExtensionHost.bind(session, id)
+        session.translationsSessionDelegate = object : TranslationsController.SessionTranslation.Delegate {
+            override fun onTranslationStateChange(session: GeckoSession, state: TranslationsController.SessionTranslation.TranslationState?) {
+                if (current()) e.translationSource = state?.detectedLanguages?.takeIf { it.isDocLangTagSupported == true }?.docLangTag
+            }
+        }
         BrowserVideoRegions.bind(session, ::current, { e.documentGeneration })
         BrowserReaderMode.bind(id, session, ::current, { e.documentGeneration })
+        BrowserLinkPreview.bind(id, session, { e.documentGeneration }, {
+            current() && !isolation.clearing && e.owner?.let { it.isAttachedToWindow && it.isShown && it.hasWindowFocus() } == true
+        }, { e.url })
         e.contentFullscreen = ContentFullscreenSession(session, ::current, {
             ExternalPictureInPicture.holdsSession(session) ||
                 e.owner?.let { it.isAttachedToWindow && it.isShown && it.width > 0 && it.height > 0 } == true
@@ -1198,6 +1219,7 @@ object GeckoSessionRegistry {
                 if (!e.initialNavigation.acceptPageStart(url)) { traceBootstrap("suppressed-page-start", url); return }
                 fullscreenOperation { e.contentFullscreen.leave() }
                 PrivateDownloadConfirmation.cancel(s)
+                e.translationSource = null
                 e.documentGeneration += 1
                 e.permissionPrompts.clear()
                 e.lastContentfulPaintDocument = -1
@@ -1205,6 +1227,7 @@ object GeckoSessionRegistry {
                 SpaceTransitionCover.returnDocumentChanged(id)
                 BrowserVideoRegions.navigationStarted(s)
                 BrowserReaderMode.navigationStarted(s)
+                BrowserLinkPreview.navigationStarted(s)
                 e.activityVersion += 1
                 writeGate.register(id, e)
                 pendingStateWrites.remove(id)
@@ -1308,7 +1331,7 @@ object GeckoSessionRegistry {
                 fun startDocument(): Exception? {
                     if (entries[id] !== e) return null
                     try {
-                        val saved = savedStates[id]?.takeIf { it.url == initialUrl }
+                        val saved = savedStates[id]?.takeIf { it.url == initialUrl && it.space == session.settings.contextId }
                         val restored = saved?.let { snapshot -> runCatching {
                             GeckoSession.SessionState.fromString(snapshot.state)?.takeIf { it.size > 0 && it.currentIndex in 0 until it.size }
                         }.getOrNull() }
@@ -1409,6 +1432,7 @@ object GeckoSessionRegistry {
         BrowserExtensionHost.unbind(e.session)
         BrowserVideoRegions.retire(e.session)
         BrowserReaderMode.retire(e.session)
+        BrowserLinkPreview.retire(e.session)
         PrivateDownloadConfirmation.cancel(e.session)
         writeGate.remove(id)
         pendingStateWrites.remove(id)
@@ -1446,11 +1470,24 @@ object GeckoSessionRegistry {
         waitingSurfaces.remove(id)
         io.execute { try { store?.remove(id) } catch (_: Exception) { main.post { storageError("A closed tab state could not be removed") } } }
     }
-    fun reconcile(ids: Set<String>, newPrivateIds: Set<String> = privateIds) {
-        if (activeIds == ids && privateIds == newPrivateIds) return
+    fun reconcile(ids: Set<String>, newPrivateIds: Set<String>, spaces: Map<String,String>, multipleContexts: Boolean) {
+        ambiguousNotificationContext = multipleContexts
+        if (activeIds == ids && privateIds == newPrivateIds && spaces == tabSpaces) return
+        val moved = spaces.keys.filter { id -> entries[id]?.let { entry ->
+            entry.session.settings.contextId != "yeoyu-space-${spaces[id]}" || entry.privateSession != (id in newPrivateIds)
+        } == true }
+        tabSpaces = spaces.toMap()
         activeIds = ids.toSet()
         privateIds.clear(); privateIds.addAll(newPrivateIds)
         (entries.keys + savedStates.keys + suspended.keys + waitingSurfaces.keys).filter { it !in ids }.forEach { disposeEntry(it) }
+        moved.forEach { id ->
+            val entry = entries[id] ?: return@forEach
+            val owner = entry.owner
+            val url = entry.url
+            retireEntry(id, "space-changed")
+            savedStates.remove(id)
+            if (owner != null && owner.isAttachedToWindow && owner.tabId == id) attach(owner, id, url)
+        }
         recoveryBudget.reconcile(ids)
         // Fabric may already have mounted a tab from a newer JS snapshot.
         // Keep its deletion barrier until that tab's native admission arrives.

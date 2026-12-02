@@ -95,6 +95,8 @@ internal object BrowserWindowCoordinator {
     fun bindFor(windowId: String, tabId: String): Boolean {
         if (tabId.isBlank()) return false
         val target = owner(windowId) ?: return false
+        val previous = tabOf(target)
+        if (!previous.isNullOrEmpty() && previous != tabId && !GeckoSessionRegistry.sameWindowPartition(previous, tabId)) return false
         val elsewhere = synchronized(windows) {
             windows.any { (activity, bound) -> activity !== target && bound == tabId &&
                 !activity.isDestroyed && !activity.isFinishing }
@@ -132,6 +134,8 @@ internal object BrowserWindowCoordinator {
 
     fun close(activity: Activity) { activity.finish() }
 
+    fun ownsTab(id: String): Boolean = synchronized(windows) { id in windows.values }
+
     fun tabsJson(): String = synchronized(windows) {
         JSONArray(windows.values.filterNotNull().distinct()).toString()
     }
@@ -144,6 +148,7 @@ internal object BrowserWindowCoordinator {
 
     private fun emitTabs() {
         main.post {
+            BrowserLinkPreview.refreshPolicies()
             GeckoSessionRegistry.emit?.let { emit ->
                 val payload = com.facebook.react.bridge.Arguments.createMap().apply {
                     putString("tabIds", tabsJson())
