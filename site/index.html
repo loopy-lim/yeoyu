@@ -4,27 +4,53 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Yeoyu — A browser for Android tablets</title>
-    <meta name="description" content="Keep your tabs in the sidebar and read two pages side by side. Explore Yeoyu, an experimental browser for Android tablets.">
+    <meta name="description" content="Preview a link without leaving the page, compare up to four tabs, and keep logins separate across Spaces in Yeoyu for Android tablets.">
     <link rel="canonical" href="https://yeoyu.ll3.kr/">
+    <link rel="alternate" hreflang="en" href="https://yeoyu.ll3.kr/">
+    <link rel="alternate" hreflang="ko" href="https://yeoyu.ll3.kr/ko/">
     <link rel="icon" type="image/png" href="assets/yeoyu-icon.png">
     <link rel="stylesheet" href="style.css">
   </head>
   <body>
+    <a class="skip" href="#main">Skip to content</a>
     <header>
-      <span class="wordmark"><img src="assets/yeoyu-icon.png" alt="" width="32" height="32">Yeoyu</span>
-      <a href="https://github.com/loopy-lim/yeoyu">Source on GitHub <span aria-hidden="true">↗</span></a>
+      <a class="wordmark" href="#main"><img src="assets/yeoyu-icon.png" alt="" width="32" height="32">Yeoyu</a>
+      <nav aria-label="Main navigation"><a href="#features">Features</a><a href="#android">Android build</a><a href="ko/index.html" lang="ko" hreflang="ko">한국어</a></nav>
     </header>
-    <main>
-      <p class="eyebrow">A browser for Android tablets</p>
-      <h1>A little more room to browse.</h1>
-      <p class="intro">Keep your tabs in the sidebar. Open a second page beside the one you’re reading.</p>
-      <figure>
-        <div class="screen"><img src="assets/android-new-tab-en.webp" width="1920" height="833" alt="Yeoyu’s new tab on an Android tablet, with a left sidebar and shortcuts to GitHub, MDN, and Maps."></div>
-        <figcaption>
-          <span>Android 8.0+ · ARM64 · Experimental</span>
-          <a href="https://github.com/loopy-lim/yeoyu/releases">View Android builds <span aria-hidden="true">↗</span></a>
-        </figcaption>
-      </figure>
+    <main id="main">
+      <section class="hero" aria-labelledby="title">
+        <div class="hero-copy">
+          <div><p class="kicker">A browser for Android tablets</p><h1 id="title">A little more room to browse.</h1></div>
+          <p class="intro">Keep the article open while you check its sources. A link can be a quick preview, a second pane, or part of a four-tab grid.</p>
+        </div>
+        <figure>
+          <div class="screen"><img src="assets/android-new-tab-en.webp" width="1920" height="833" alt="Yeoyu’s new tab page with a left sidebar and shortcuts to GitHub, MDN, and Maps."></div>
+          <figcaption><span>01 / The new tab page</span><span>Android tablet · Landscape</span></figcaption>
+        </figure>
+      </section>
+      <section id="features" aria-labelledby="guide-title">
+        <p class="kicker">Field guide</p><h2 id="guide-title">From one page to four.</h2>
+        <div class="guide">
+          <article><span class="gesture">01 / Preview</span><h3>Follow a link. Keep your place.</h3><p>Long-press a link and choose <strong>Preview link</strong>, or hold <kbd>Alt</kbd> as you click. Close it to return to the original page, or open it beside the source.</p><p class="aside">In regular browsing, links to another site from a pinned tab or Favorite open in preview automatically.</p></article>
+          <article><span class="gesture">02 / Compare</span><h3>Lay the pages out.</h3><p>Open the sidebar’s <strong>+</strong> menu and choose the grid. Yeoyu arranges up to four open tabs from the same Space without mixing regular and private tabs.</p><div class="keys"><span>Grid shortcut</span><span><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>G</kbd></span></div></article>
+          <article><span class="gesture">03 / Space</span><h3>One site, two logins.</h3><p>Give work and personal browsing their own Spaces. Each has its own cookie container, so signing in to a site in one doesn’t sign you in to it in the other.</p><p class="aside">Existing shared cookies aren’t copied over. You may need to sign in again after upgrading.</p></article>
+        </div>
+      </section>
+      <section class="tools" aria-labelledby="tools-title">
+        <div><p class="kicker">Around the page</p><h2 id="tools-title">At the edges of your workspace.</h2></div>
+        <dl>
+          <div><dt>Less chrome</dt><dd>Hide the navigation toolbar without closing the sidebar. Bring it back from the same sidebar menu.</dd></div>
+          <div><dt>A second window</dt><dd>Browse the same Space’s tab list in another window. A regular tab visible in the first window appears as a still preview rather than a second live session.</dd></div>
+          <div><dt>Page translation</dt><dd>Read a supported page in English or Korean, then switch back to the original. Translation runs locally after the language model downloads.</dd></div>
+          <div><dt>Picture-in-picture</dt><dd>Take a playing video with you when you go Home. On supported pages, the floating player shows the video area, not the rest of the page.</dd></div>
+          <div><dt>Firefox sync</dt><dd>Sync bookmarks and open tabs. Choose <strong>Send once</strong> to share recent non-private history or send new Space names and renames to Zen. Tab layouts and deletions aren’t uploaded to Zen Spaces.</dd></div>
+        </dl>
+      </section>
+      <section id="android" class="release" aria-labelledby="build-title">
+        <div><p class="kicker">Android 8.0+ · ARM64 · Pre-release</p><h2 id="build-title">Try Yeoyu on your tablet.</h2><p>The alpha.4 test build installs alongside your regular app. It has been tested on an emulator; physical tablet verification is still pending.</p></div>
+        <a class="button" href="https://github.com/loopy-lim/yeoyu/releases/tag/v0.1.0-alpha.4">Get the test build <span aria-hidden="true">↗</span></a>
+      </section>
     </main>
+    <footer><span>Yeoyu</span><nav aria-label="Project links"><a href="https://github.com/loopy-lim/yeoyu/releases">View Android builds</a><a href="https://github.com/loopy-lim/yeoyu">Source on GitHub ↗</a></nav></footer>
   </body>
 </html>
