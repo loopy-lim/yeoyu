@@ -10,6 +10,7 @@ import {
   bookmarkHtmlToArchive,
   bookmarksToHtml,
   checkArchiveSize,
+  importedSpacePalettes,
   parsePresentation,
   portablePresentation,
   type PortablePresentation,
@@ -64,7 +65,7 @@ export function BrowserDataPanel({
   controller: BrowserController;
   ui: UiPreferences;
   hydrated: boolean;
-  onPresentation(value: PortablePresentation): Promise<void>;
+  onPresentation(value: Omit<PortablePresentation, 'spaceTints'>, palettes?: UiPreferences['spacePalettes']): Promise<void>;
   onError(message: string): void;
   onNotice(message: string): void;
 }) {
@@ -171,7 +172,7 @@ export function BrowserDataPanel({
             perform(async (signal) => {
               if (!portableFiles) throw new Error(tr("archive.unavailable"));
               const archive = await controller.exportArchive(
-                html ? null : portablePresentation(ui),
+                html ? null : snapshot => portablePresentation(ui, snapshot.workspaces),
                 signal
               );
               const result = await portableFiles.chooseExport(
@@ -210,6 +211,7 @@ export function BrowserDataPanel({
     let parsedPresentation: PortablePresentation | null;
     try {
       parsedPresentation = parsePresentation(counts.presentation ?? null);
+      if (parsedPresentation?.spaceTints && parsedPresentation.spaceTints.length !== counts.spaces) throw new Error();
     } catch {
       throw new Error(tr("archive.unsupportedAppearance"));
     }
@@ -250,13 +252,15 @@ export function BrowserDataPanel({
   };
   const chooseImport = () => perform(readImportPreview);
   const commitImport = async (selected: Preview, signal: AbortSignal) => {
-    await controller.importArchive(selected.json, favorites, keymap, signal);
+    const committed = await controller.importArchive(selected.json, favorites, keymap, signal);
     // Clear the preview once data is committed; a failed appearance write
     // must never invite retrying the entire append and duplicating Spaces.
     setPreview(null);
     if (presentation && selected.presentation) {
       try {
-        await onPresentation(selected.presentation);
+        const { spaceTints, ...appearance } = selected.presentation;
+        const palettes = spaceTints?.length ? importedSpacePalettes(spaceTints, committed.workspaces.slice(-spaceTints.length)) : undefined;
+        await onPresentation(appearance, palettes);
       } catch {
         throw Object.assign(new Error(tr("archive.appearanceFailed")), {
           postCommit: true as const,

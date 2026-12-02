@@ -111,6 +111,7 @@ export interface SpaceSwitcherProps {
   counts: Record<string, number>;
   onSwitch: (id: string) => void;
   onCreate: () => void;
+  onEditColor?: () => void;
   onRename: (id: string, name: string) => void;
   onDelete: (id: string) => void;
   onReorder: (id: string, index: number) => void;
@@ -123,6 +124,7 @@ function SpaceSwitcherContent({
   counts,
   onSwitch,
   onCreate,
+  onEditColor,
   onRename,
   onDelete,
   onReorder,
@@ -228,6 +230,11 @@ function SpaceSwitcherContent({
             ))}
           </ScrollView>
           <Separator className="my-xs bg-hairline" />
+          {onEditColor && <Pressable accessibilityRole="button" onPress={onEditColor}
+            className="min-h-[44px] px-lg rounded-control flex-row items-center gap-md active:bg-sunken">
+            <ChromeIcon name="edit" className="size-[15px] text-icon" />
+            <Text className={dialogControls.rowTitle}>{tr('spaceColor.edit')}</Text>
+          </Pressable>}
           <NewSpaceRow onPress={onCreate} />
         </>
       )}

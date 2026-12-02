@@ -5,6 +5,8 @@
 
 import { resolveColorMode, type ResolvedColorMode, type UiPreferences } from "@/domains/settings/lib/uiPreferences";
 
+import { hueOffsets, percent, wrapHue, type SpacePalette } from "@/domains/workspaces/lib/spacePalette";
+
 export type Appearance = "lavender" | "warm";
 
 // 4dp-leaning spacing scale (dp). Odd gaps snap to the nearest step.
@@ -446,6 +448,10 @@ const retintOne = (color: string, hue: number, saturationScale = 1) => {
   const { h, s, l } = parsed;
   const saturation = s * saturationScale;
   const target = luminance(hslToHex(h, s, l));
+  return tonedHex(hue, saturation, target);
+};
+
+function tonedHex(hue: number, saturation: number, target: number) {
   let lo = 0;
   let hi = 1;
   for (let i = 0; i < 24; i++) {
@@ -459,7 +465,30 @@ const retintOne = (color: string, hue: number, saturationScale = 1) => {
       ? lo
       : hi;
   return hslToHex(hue, saturation, pick);
-};
+}
+
+export function initialSpacePalette(seed = ""): SpacePalette {
+  const [h, s] = hexToHsl(HEX6_RE.test(seed) ? seed : WORKSPACE_PALETTE[0]);
+  return { hue: wrapHue(h), saturation: percent(s * 100), intensity: 35 };
+}
+
+export const spacePaletteColor = (p: SpacePalette, offset = 0) =>
+  tonedHex(p.hue + offset, 0.29 * p.saturation / 100, 0.41);
+
+function withSpacePalette(base: Theme, p: SpacePalette): Theme {
+  const chroma = p.saturation / 100;
+  const tint = (role: string, offset = 0) => {
+    if (!p.intensity) return role;
+    const pigment = parseHex(tonedHex(p.hue + offset, chroma * 0.38, luminance(role)));
+    return blendOn(`rgba(${pigment.join(',')},${p.intensity / 100})`, role);
+  };
+  return { ...base,
+    accent: retintOne(base.accent, p.hue, chroma),
+    accentStrong: retintOne(base.accentStrong, p.hue, chroma),
+    chrome: tint(base.chrome), sidebar: tint(base.sidebar), canvas: tint(base.canvas),
+    paperEdge: tint(base.paperEdge, hueOffsets[1]), paperEnd: tint(base.paperEnd, hueOffsets[2]),
+  };
+}
 
 // Space tinting: slide the hue of the chrome surfaces, ink, and accents
 // toward the space color while preserving each color's WCAG luminance, so
@@ -503,7 +532,8 @@ export const retintTheme = (base: Theme, color: string, saturationScale = 1): Th
 export function resolveTheme(
   preferences: Pick<UiPreferences, "appearance" | "colorMode" | "colorSource" | "customColor">,
   spaceColor = "",
-  systemScheme?: ResolvedColorMode | null
+  systemScheme?: ResolvedColorMode | null,
+  spacePalette?: SpacePalette
 ): Theme {
   const palettes = resolveColorMode(preferences.colorMode, systemScheme) === "dark" ? darkThemes : themes;
   const base = palettes[preferences.appearance];
@@ -513,5 +543,5 @@ export function resolveTheme(
     if (!HEX6_RE.test(color)) return base;
     return retintTheme(base, color, hexToHsl(color)[1]);
   }
-  return retintTheme(base, spaceColor);
+  return spacePalette ? withSpacePalette(base, spacePalette) : retintTheme(base, spaceColor);
 }

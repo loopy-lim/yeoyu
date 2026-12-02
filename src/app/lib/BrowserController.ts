@@ -447,13 +447,13 @@ export class BrowserController {
   private assertMutable() {
     if (this.importRecoveryRequired) throw this.importRecoveryRequired;
   }
-  exportArchive(presentation: string | null, signal?: AbortSignal) {
+  exportArchive(presentation: string | null | ((snapshot: Snapshot) => string), signal?: AbortSignal) {
     return this.initialize().then(() =>
       this.queue.run(async () => {
         if (!this.commands.workArchiveExport)
           throw new Error("Rebuild the browser to export data");
         const exported = await this.commands.workArchiveExport(
-          { presentation },
+          { presentation: typeof presentation === 'function' ? presentation(this.snapshot!) : presentation },
           archiveInvokeOptions(signal)
         );
         return exported.json;

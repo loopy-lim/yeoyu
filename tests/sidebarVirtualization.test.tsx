@@ -124,6 +124,7 @@ function renderList(rail: boolean, grouped = false) {
     theme: {},
     space: { lg: 8 },
     activeWorkspace: { name: "A" },
+    activeColor: undefined,
     state: { tabs, activeWorkspaceId: "a" },
     ordinaryTabs: tabs,
     railTabs: tabs,

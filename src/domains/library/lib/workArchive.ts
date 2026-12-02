@@ -1,6 +1,8 @@
 import type { UiPreferences } from "@/domains/settings/lib/uiPreferences";
 import { normalizeCustomColor } from "@/domains/settings/lib/uiPreferences";
 
+import { readSpacePalettes, type SpacePalette } from "@/domains/workspaces/lib/spacePalette";
+
 export const MAX_ARCHIVE_BYTES = 8 * 1024 * 1024;
 const MAX_ITEMS = 10_000;
 interface PortableBookmark { title: string; url: string; folderIndex: number | null }
@@ -122,13 +124,18 @@ export function bookmarksToHtml(archiveJson: string): string {
   return lines.join("\n");
 }
 
-export type PortablePresentation = Pick<UiPreferences, "appearance" | "colorMode" | "colorSource" | "customColor" | "sidebarCollapsed" | "sidebarWidth" | "framePx"> & { schema: 1 };
-export function portablePresentation(ui: UiPreferences): string {
-  return JSON.stringify({ schema: 1, appearance: ui.appearance, colorMode: ui.colorMode ?? "system", colorSource: ui.colorSource, customColor: ui.customColor, sidebarCollapsed: ui.sidebarCollapsed, sidebarWidth: ui.sidebarWidth, framePx: ui.framePx } satisfies PortablePresentation);
+export type PortablePresentation = Pick<UiPreferences, "appearance" | "colorMode" | "colorSource" | "customColor" | "sidebarCollapsed" | "sidebarWidth" | "framePx"> & { schema: 1; spaceTints?: (SpacePalette | null)[] };
+export function importedSpacePalettes(tints: (SpacePalette | null)[], appended: readonly { id: string }[]) {
+  if (appended.length !== tints.length) throw invalid();
+  return Object.fromEntries(tints.flatMap((p, i) => p ? [[appended[i].id, p] as const] : []));
+}
+export function portablePresentation(ui: UiPreferences, spaces: readonly { id: string }[] = []): string {
+  const tints = spaces.map(w => ui.spacePalettes?.[w.id] ?? null);
+  return JSON.stringify({ schema: 1, ...(tints.some(Boolean) ? { spaceTints: tints } : {}), appearance: ui.appearance, colorMode: ui.colorMode ?? "system", colorSource: ui.colorSource, customColor: ui.customColor, sidebarCollapsed: ui.sidebarCollapsed, sidebarWidth: ui.sidebarWidth, framePx: ui.framePx } satisfies PortablePresentation);
 }
 export function parsePresentation(raw: string | null): PortablePresentation | null {
   if (raw === null) return null;
-  if (raw.length > 4096) throw invalid();
+  if (raw.length > 64 * 1024) throw invalid();
   const v = JSON.parse(raw);
   if (!v || v.schema !== 1 || !["lavender", "warm"].includes(v.appearance) || typeof v.sidebarCollapsed !== "boolean" || !Number.isInteger(v.sidebarWidth) || v.sidebarWidth < 200 || v.sidebarWidth > 320 || !v.framePx) throw invalid();
   for (const side of ["left", "right", "top", "bottom"])
@@ -137,8 +144,18 @@ export function parsePresentation(raw: string | null): PortablePresentation | nu
   if (v.colorMode !== undefined && !["system", "light", "dark"].includes(v.colorMode)) throw invalid();
   const customColor = normalizeCustomColor(v.customColor);
   if ((v.customColor !== undefined && !customColor) || (v.colorSource === "custom" && !customColor)) throw invalid();
+  let spaceTints: PortablePresentation['spaceTints'];
+  if (v.spaceTints !== undefined) {
+    if (!Array.isArray(v.spaceTints) || v.spaceTints.length > 256) throw invalid();
+    spaceTints = v.spaceTints.map((tint: unknown) => {
+      if (tint === null) return null;
+      const parsed = readSpacePalettes({ entry: tint })?.entry;
+      if (!parsed) throw invalid();
+      return parsed;
+    });
+  }
   // Reconstruct an allowlist, excluding executable/site-specific and unknown fields.
-  return { schema: 1, appearance: v.appearance,
+  return { schema: 1, ...(spaceTints ? { spaceTints } : {}), appearance: v.appearance,
     colorMode: v.colorMode ?? "system",
     ...(v.colorSource !== undefined ? { colorSource: v.colorSource } : {}),
     ...(customColor ? { customColor } : {}),

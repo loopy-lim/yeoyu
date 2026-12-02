@@ -172,7 +172,9 @@ import { cva } from "class-variance-authority";
 import { controlVariants, rowVariants } from "@/shared/ui/lib/variants";
 import { ThemeScope, useTierSizes } from "@/shared/ui/component/ThemeScope";
 import { withUniwind } from "uniwind";
-import { motion as motionTokens, phoneSize, resolveTheme, size, space } from "@/shared/ui/constants/theme";
+import { SpaceColorPicker } from "@/domains/workspaces/component/SpaceColorPicker";
+import type { SpacePalette } from "@/domains/workspaces/lib/spacePalette";
+import { initialSpacePalette, spacePaletteColor, motion as motionTokens, phoneSize, resolveTheme, size, space } from "@/shared/ui/constants/theme";
 import {
   compactToolbarVisibleExtensions,
   denseVerticalHitSlop,
@@ -554,8 +556,19 @@ function BrowserApp() {
   const activeWorkspace = state?.workspaces.find(
     (w) => w.id === state.activeWorkspaceId
   );
+  const [spaceEdit, setSpaceEdit] = useState<{ id: string; value: SpacePalette } | null>(null);
+  const closeSpaces = useCallback(() => { setSpaceSwitcher(false); setSpaceEdit(null); }, []);
+  const editingId = spaceEdit?.id;
+  useEffect(() => { if (editingId && editingId !== activeWorkspace?.id) closeSpaces(); }, [editingId, activeWorkspace?.id, closeSpaces]);
+  const draft = spaceSwitcher && editingId === activeWorkspace?.id ? spaceEdit?.value : undefined;
+  const savedPalette = activeWorkspace && ui.spacePalettes?.[activeWorkspace.id];
+  const markerColor = (w: { id: string; color?: string }) => {
+    const palette = w.id === activeWorkspace?.id && draft ? draft : ui.spacePalettes?.[w.id];
+    return palette ? spacePaletteColor(palette) : w.color;
+  };
+  const activeColor = activeWorkspace && markerColor(activeWorkspace);
   const systemColorScheme = useColorScheme();
-  const theme = useMemo(
+  const committedTheme = useMemo(
     () =>
       resolveTheme(
         {
@@ -565,7 +578,8 @@ function BrowserApp() {
           customColor: ui.customColor,
         },
         activeWorkspace?.color ?? "",
-        systemColorScheme
+        systemColorScheme,
+        savedPalette
       ),
     [
       ui.appearance,
@@ -573,9 +587,12 @@ function BrowserApp() {
       ui.colorSource,
       ui.customColor,
       activeWorkspace?.color,
-      systemColorScheme,
+      systemColorScheme, savedPalette,
     ]
   );
+  const theme = useMemo(() => draft
+    ? resolveTheme({ appearance: ui.appearance, colorMode: ui.colorMode, colorSource: 'space' }, '', systemColorScheme, draft)
+    : committedTheme, [draft, committedTheme, ui.appearance, ui.colorMode, systemColorScheme]);
   // BrowserApp owns the provider, so useContext here would lag one render
   // behind a theme change; feed the fresh theme straight into the sheet.
   useEffect(() => {
@@ -584,10 +601,10 @@ function BrowserApp() {
       .setAppearance?.(
         ui.colorMode ?? "system",
         resolveColorMode(ui.colorMode, systemColorScheme),
-        theme.chrome
+        committedTheme.chrome
       )
       .catch((error) => setError(String(error)));
-  }, [uiHydrated, ui.colorMode, systemColorScheme, theme.chrome]);
+  }, [uiHydrated, ui.colorMode, systemColorScheme, committedTheme.chrome]);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [navigation, setNavigation] = useState<Record<string, Navigation>>({});
   const [navigationOrder] = useState(() => new NavigationEventOrder());
@@ -973,13 +990,13 @@ function BrowserApp() {
     platform.configureReaderStyle?.(
       JSON.stringify(
         deriveReaderStyle(
-          theme,
+          committedTheme,
           browser.config?.textScale,
           tr("reader.readTimeFormat")
         )
       )
     );
-  }, [browser.ready, theme, browser.config?.textScale, tr]);
+  }, [browser.ready, committedTheme, browser.config?.textScale, tr]);
   // Tabs hosted in secondary OS windows. They stay in the global session;
   // tapping one in the sidebar closes its window and reveals it here.
   const {
@@ -1418,7 +1435,10 @@ function BrowserApp() {
   // and hardware-back dismissal behave identically in either presentation.
   const spaceSwitcherProps: SpaceSwitcherProps | null = state
     ? {
-        workspaces: state.workspaces,
+        workspaces: state.workspaces.map(w => ({ ...w, color: markerColor(w) })),
+        onEditColor: uiHydrated && activeWorkspace ? () => {
+          setSpaceEdit({ id: activeWorkspace.id, value: savedPalette ?? initialSpacePalette(activeWorkspace.color) });
+        } : undefined,
         activeWorkspaceId: state.activeWorkspaceId,
         counts: Object.fromEntries(
           state.workspaces.map((w) => [
@@ -1454,6 +1474,7 @@ function BrowserApp() {
         onDelete: (id) => {
           run(
             controller.removeWorkspace(id).then((snapshot) => {
+              updateUi({ type: 'setSpacePalette', id, palette: null });
               setSplitLayout(null);
               setFocused(snapshot.activeTabId ?? null);
               flashNotice(tr("dialog.spaceDeleted"));
@@ -2711,7 +2732,7 @@ function BrowserApp() {
       [!!sidebarMenu, () => setSidebarMenu(null)],
       [!!splitPickerTabId, () => setSplitPickerTabId(null)],
       [newFolderOpen, () => setNewFolderOpen(false)],
-      [spaceSwitcher, () => setSpaceSwitcher(false)],
+      [spaceSwitcher, closeSpaces],
       [
         historyOpen,
         () => closeSettingsChild("history", () => setHistoryOpen(false)),
@@ -2808,6 +2829,7 @@ function BrowserApp() {
     splitPickerTabId,
     newFolderOpen,
     spaceSwitcher,
+    closeSpaces,
     historyOpen,
     palette,
     keys,
@@ -4544,11 +4566,11 @@ function BrowserApp() {
                               )}
                               onPress={() => setSpaceSwitcher(true)}
                             >
-                              {activeWorkspace?.color ? (
+                              {activeColor ? (
                                 <View
                                   className="size-[8px] rounded-full"
                                   style={{
-                                    backgroundColor: activeWorkspace.color,
+                                    backgroundColor: activeColor,
                                   }}
                                 />
                               ) : (
@@ -4750,8 +4772,8 @@ function BrowserApp() {
                         >
                           <View className="flex-row items-center rounded-full bg-field-on-chrome px-[3px] py-[2px] gap-[2px]">
                             {(state?.workspaces ?? []).map((workspace) => {
-                              const active =
-                                workspace.id === state?.activeWorkspaceId;
+                              const active = workspace.id === state?.activeWorkspaceId;
+                              const color = markerColor(workspace);
                               return (
                                 <SidebarPressable
                                   key={workspace.id}
@@ -4780,12 +4802,12 @@ function BrowserApp() {
                                       active
                                         ? "size-[8px]"
                                         : "size-[7px] opacity-60",
-                                      !workspace.color &&
+                                      !color &&
                                         (active ? "bg-ink" : "bg-ink-faint")
                                     )}
                                     style={
-                                      workspace.color
-                                        ? { backgroundColor: workspace.color }
+                                      color
+                                        ? { backgroundColor: color }
                                         : undefined
                                     }
                                   />
@@ -5051,11 +5073,11 @@ function BrowserApp() {
                       <View
                         className={cn(
                           "size-[8px] rounded-full",
-                          !activeWorkspace?.color && "bg-ink"
+                          !activeColor && "bg-ink"
                         )}
                         style={
-                          activeWorkspace?.color
-                            ? { backgroundColor: activeWorkspace.color }
+                          activeColor
+                            ? { backgroundColor: activeColor }
                             : undefined
                         }
                       />
@@ -6309,18 +6331,23 @@ function BrowserApp() {
                 top/tablet layouts keep the centered dialog. */}
             <OverlaySheet
               open={!!spaceSwitcher}
-              onClose={() => setSpaceSwitcher(false)}
+              onClose={closeSpaces}
               position={spaceBottomSheet ? "bottom" : "center"}
               contentClassName={
-                !spaceBottomSheet
-                  ? "justify-start items-start pt-[186px] pl-[12px]"
-                  : undefined
+                spaceBottomSheet ? undefined : draft ? "items-end justify-center px-xxl" : "justify-start items-start pt-[186px] pl-[12px]"
               }
               bottomInset={keyboardInset}
               reducedMotion={reducedMotion}
             >
-              {spaceSwitcherProps &&
-                (spaceBottomSheet ? (
+              {draft && activeWorkspace ? (
+                <SpaceColorPicker name={activeWorkspace.name} value={draft} sheet={spaceBottomSheet}
+                  followsSpace={!ui.colorSource || ui.colorSource === 'space'}
+                  onClose={closeSpaces} onChange={(value) => setSpaceEdit(current => current?.id === activeWorkspace.id ? { ...current, value } : current)}
+                  onApply={() => {
+                    updateUi({ type: 'setSpacePalette', id: activeWorkspace.id, palette: draft });
+                    closeSpaces();
+                  }} />
+              ) : spaceSwitcherProps && (spaceBottomSheet ? (
                   <SpaceSheet {...spaceSwitcherProps} />
                 ) : (
                   <SpaceSwitcherDialog {...spaceSwitcherProps} />
@@ -7035,7 +7062,7 @@ function BrowserApp() {
                           <AppearanceSettings
                             ui={ui}
                             hydrated={uiHydrated}
-                            spaceColor={activeWorkspace?.color ?? ""}
+                            spaceColor={activeColor ?? ""}
                             spaceName={
                               activeWorkspace?.name ?? "the current Space"
                             }
@@ -7399,13 +7426,13 @@ function BrowserApp() {
                             onPresentation={async ({
                               schema: _schema,
                               ...appearance
-                            }) => {
+                            }, palettes) => {
                               const {
                                 colorSource: _source,
                                 customColor: _color,
                                 ...current
                               } = currentUi.current;
-                              const next = { ...current, ...appearance };
+                              const next = { ...current, ...appearance, ...(palettes && { spacePalettes: { ...current.spacePalettes, ...palettes } }) };
                               await uiPersistence.persist(next);
                               // Keep non-presentation changes made while the import was saving.
                               const {
@@ -7415,7 +7442,7 @@ function BrowserApp() {
                               } = currentUi.current;
                               updateUi({
                                 type: "restore",
-                                preferences: { ...latest, ...appearance },
+                                preferences: { ...latest, ...appearance, ...(palettes && { spacePalettes: { ...latest.spacePalettes, ...palettes } }) },
                               });
                             }}
                             onError={setError}

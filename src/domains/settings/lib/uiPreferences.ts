@@ -1,3 +1,4 @@
+import { readSpacePalettes, type SpacePalette } from "@/domains/workspaces/lib/spacePalette";
 import { clampSidebarWidth } from "@/domains/workspaces/lib/sidebarSizing";
 
 export type Appearance = "lavender" | "warm";
@@ -194,6 +195,7 @@ export interface UiPreferences {
   // Missing fields preserve the original behavior: follow the current Space.
   colorSource?: ColorSource;
   customColor?: string;
+  spacePalettes?: Record<string, SpacePalette>;
   fullscreen: boolean;
   autoPictureInPicture: boolean;
   searchEngine: SearchEngine;
@@ -225,6 +227,7 @@ export type UiPreferenceAction =
   | { type: "setColorMode"; colorMode: ColorMode }
   | { type: "setColorSource"; source: ColorSource }
   | { type: "setCustomColor"; color: string }
+  | { type: "setSpacePalette"; id: string; palette: SpacePalette | null }
   | { type: "resetColors" }
   | { type: "resetLayout" }
   | { type: "setFullscreen"; fullscreen: boolean }
@@ -351,6 +354,13 @@ export function reduceUiPreferences(
   if (action.type === "setColorSource") {
     if (action.source === "custom" && !normalizeCustomColor(preferences.customColor)) return preferences;
     return { ...preferences, colorSource: action.source };
+  }
+  if (action.type === "setSpacePalette") {
+    if (!action.palette && !preferences.spacePalettes?.[action.id]) return preferences;
+    const spacePalettes = { ...preferences.spacePalettes };
+    if (action.palette) spacePalettes[action.id] = action.palette;
+    else delete spacePalettes[action.id];
+    return { ...preferences, spacePalettes };
   }
   if (action.type === "resetColors") {
     const { colorSource: _source, customColor: _color, ...rest } = preferences;
@@ -541,11 +551,13 @@ export async function loadUiPreferences(
         (prefs.colorSource !== "custom" || customColor) ? prefs.colorSource : undefined;
       const phoneChromeLayout = normalizePhoneChromeLayout(prefs.phoneChromeLayout);
       // Reconstruct color fields: malformed optional values must not reach rendering.
-      const { colorSource: _source, customColor: _color, phoneChromeLayout: _chrome, ...existing } = prefs;
+      const { colorSource: _source, customColor: _color, spacePalettes: rawPalettes, phoneChromeLayout: _chrome, ...existing } = prefs;
+      const spacePalettes = readSpacePalettes(rawPalettes);
       return {
         ...existing,
         colorMode: normalizeColorMode(prefs.colorMode),
         language: normalizeLanguage(prefs.language),
+        ...(spacePalettes ? { spacePalettes } : {}),
         ...(colorSource ? { colorSource } : {}),
         ...(customColor ? { customColor } : {}),
         ...(phoneChromeLayout ? { phoneChromeLayout } : {}),
