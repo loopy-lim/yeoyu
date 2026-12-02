@@ -29,6 +29,8 @@ test("scoped theme variables include every role with stable CSS names", () => {
       "--color-chrome",
       "--color-sidebar",
       "--color-canvas",
+      "--color-paper-edge",
+      "--color-paper-end",
       "--color-surface",
       "--color-surface-elevated",
       "--color-white",

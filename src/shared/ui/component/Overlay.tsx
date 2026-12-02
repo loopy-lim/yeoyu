@@ -190,7 +190,6 @@ export function OverlaySheet({
   children,
   position = "center",
   bottomInset,
-  dim = false,
   backdropDismiss = true,
   closeLabel,
   reducedMotion,
@@ -204,7 +203,6 @@ export function OverlaySheet({
   children: React.ReactNode;
   position?: OverlaySheetPosition;
   bottomInset?: number;
-  dim?: boolean;
   backdropDismiss?: boolean;
   closeLabel?: string;
   reducedMotion?: boolean;
@@ -221,13 +219,13 @@ export function OverlaySheet({
     <Overlay
       open={open}
       className={cn(
-        "absolute inset-0 bg-scrim justify-center items-center",
-        className
+        "absolute inset-0 justify-center items-center",
+        className,
+        "bg-scrim"
       )}
       style={resolvedStyle}
       pop={!isBottom}
       lift={isBottom ? 16 : 0}
-      dim={dim}
       reducedMotion={reducedMotion}
       onExited={onExited}
     >

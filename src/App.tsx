@@ -197,6 +197,7 @@ import {
 } from "@/domains/workspaces/query/sidebarPresentation";
 import { AddressBox } from "@/domains/navigation/component/AddressBox";
 import { NewTabPage } from "@/domains/navigation/component/NewTabPage";
+import { PaperSurface } from "@/shared/ui/component/PaperSurface";
 import { SettingsGroup } from "@/domains/settings/component/kit";
 import { AddressTrigger } from "@/domains/navigation/component/AddressTrigger";
 import {
@@ -334,15 +335,13 @@ const IconButton = ({
       onPress={onPress}
       onPressIn={pressIn}
       onPressOut={pressOut}
+      className={cn(
+        controlVariants({ size: "icon", disabled }),
+        c.iconButton,
+        active && "bg-pill"
+      )}
     >
-      <AnimatedView
-        className={cn(
-          controlVariants({ size: "icon", disabled }),
-          c.iconButton,
-          active && "bg-pill border-transparent"
-        )}
-        style={[{ transform: [{ scale }] }]}
-      >
+      <AnimatedView style={{ transform: [{ scale }] }}>
         <ChromeIcon
           className={cn("size-[16px]", active && "text-ink")}
           name={icon}
@@ -4053,7 +4052,7 @@ function BrowserApp() {
           <SafeInsetsContext.Provider value={safeInsets}>
           <SafeAreaView
             className={c.app}
-            style={[isLittleArc && { backgroundColor: "transparent" }]}
+            style={{ backgroundColor: isLittleArc ? "transparent" : contentFullscreen ? theme.chrome : theme.paperEdge }}
             edges={contentFullscreen ? ["left", "right", "bottom"] : undefined}
           >
             {!!error && !contentFullscreen && (
@@ -4158,6 +4157,7 @@ function BrowserApp() {
                   isLittleArc && { width: 0, display: "none" },
                 ]}
               >
+                {!contentFullscreen && !isLittleArc && <PaperSurface />}
                 <SidebarLayer
                   visible={
                     sidebarMotion.expanded && !contentFullscreen && !isLittleArc
@@ -4803,11 +4803,7 @@ function BrowserApp() {
                           accessibilityRole="button"
                           accessibilityLabel={tr("chrome.addSidebar")}
                           hitSlop={iconButtonHitSlop(compactWindow)}
-                          className={cn(
-                            controlVariants({ size: "icon" }),
-                            c.iconButton,
-                            "active:opacity-pressed"
-                          )}
+                          className={cn(controlVariants({ size: "icon" }), c.iconButton)}
                           onPress={(event) =>
                             setSidebarMenu({
                               kind: "create",
@@ -5048,8 +5044,7 @@ function BrowserApp() {
                       className={cn(
                         controlVariants({ size: "icon" }),
                         c.iconButton,
-                        c.spaceChipActive,
-                        "active:opacity-pressed"
+                        c.spaceChipActive
                       )}
                       onPress={() => setSpaceSwitcher(true)}
                     >
@@ -5079,11 +5074,7 @@ function BrowserApp() {
                       accessibilityRole="button"
                       accessibilityLabel={tr("chrome.newTab")}
                       hitSlop={iconButtonHitSlop(compactWindow)}
-                      className={cn(
-                        controlVariants({ size: "icon" }),
-                        c.iconButton,
-                        "active:opacity-pressed"
-                      )}
+                      className={cn(controlVariants({ size: "icon" }), c.iconButton)}
                       onPress={() => openQuickOpen("touch")}
                       onLongPress={(event) =>
                         setSidebarMenu({
@@ -6320,7 +6311,6 @@ function BrowserApp() {
               open={!!spaceSwitcher}
               onClose={() => setSpaceSwitcher(false)}
               position={spaceBottomSheet ? "bottom" : "center"}
-              className={!spaceBottomSheet ? "bg-transparent" : undefined}
               contentClassName={
                 !spaceBottomSheet
                   ? "justify-start items-start pt-[186px] pl-[12px]"

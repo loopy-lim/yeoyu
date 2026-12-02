@@ -82,7 +82,7 @@ export function AddressTrigger({
               "flex-1 h-address-compact bg-sunken border border-hairline",
               compactTier ? "px-md" : "px-lg ml-sm"
             )
-          : "self-stretch h-address px-lg bg-field-on-chrome border border-transparent"
+          : "self-stretch h-address px-lg bg-field-on-chrome border border-tile-border border-t-pill"
       )}
     >
       <View

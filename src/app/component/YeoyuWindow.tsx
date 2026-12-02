@@ -574,7 +574,6 @@ function WindowBody({
         open={!!permissionRequest}
         onClose={() => decidePermission("dismiss")}
         bottomInset={keyboardInset}
-        dim
         reducedMotion={reducedMotion}
         className="z-40"
       >

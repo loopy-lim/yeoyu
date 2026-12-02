@@ -5,8 +5,8 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { PaperSurface } from "@/shared/ui/component/PaperSurface";
 import { Button as UnikitButton } from "@unikit-bridge/ui";
 import { appClasses as c } from "@/shared/ui/constants/appStyles";
 import { ChromeIcon } from "@/shared/ui/component/ChromeIcon";
@@ -78,32 +78,13 @@ function DashboardClock({ language }: { language: string }) {
     return () => clearInterval(timer);
   }, [language]);
   return (
-    <View className="items-center gap-xs">
+    <View className="self-stretch items-start gap-xs">
       <Text className={c.newTabClockTime} maxFontSizeMultiplier={1.2}>
         {label.time}
       </Text>
       <Text className={c.newTabClockDate} maxFontSizeMultiplier={1.35}>
         {label.date}
       </Text>
-    </View>
-  );
-}
-
-// The wash follows the active theme: appearance roll, Space tint and dark
-// mode all retint the accent, so the backdrop tracks them for free.
-function ThemeWash() {
-  const theme = useTheme();
-  return (
-    <View className="absolute inset-0" pointerEvents="none">
-      <Svg width="100%" height="100%" preserveAspectRatio="none">
-        <Defs>
-          <LinearGradient id="new-tab-wash" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={theme.accent} stopOpacity={0.1} />
-            <Stop offset="1" stopColor={theme.accent} stopOpacity={0} />
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#new-tab-wash)" />
-      </Svg>
     </View>
   );
 }
@@ -211,10 +192,11 @@ export function NewTabPage({
         style={{ bottom: newTabKeyboardInset }}
         pointerEvents="box-none"
       >
-        <ThemeWash />
+        <PaperSurface wash />
         <View className={cn(c.newTabPanel, "max-h-full min-h-0")}>
           <DashboardClock language={language} />
           <AddressBox
+            onPaper
             engine={engine}
             siteSearches={siteSearches}
             autoFocus={false}
@@ -225,24 +207,46 @@ export function NewTabPage({
             onOpenTab={onOpenTab}
             onSubmit={onOpenUrl}
           />
-          <View className="self-stretch gap-md">
-            <View className="flex-row items-center justify-between">
-              <Text className={c.newTabHeading}>{tr("chrome.shortcuts")}</Text>
+          <ScrollView
+            className="self-stretch grow-0 shrink"
+            contentContainerClassName="gap-md"
+            keyboardShouldPersistTaps="handled"
+          >
+            <View className="flex-row flex-wrap items-center gap-sm">
+              <Text accessibilityRole="header" className={c.newTabHeading}>
+                {tr("chrome.shortcuts")}
+              </Text>
+              {!editing &&
+                !adding &&
+                shortcuts.length < NEW_TAB_SHORTCUT_MAX && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={tr("chrome.addShortcut")}
+                    className={c.newTabAddButton}
+                    onPress={startAdding}
+                  >
+                    <ChromeIcon name="plus" size={16} color={theme.ink} />
+                    <Text className="text-ink text-body font-medium">
+                      {tr("chrome.addShortcut")}
+                    </Text>
+                  </Pressable>
+                )}
               {(editing || shortcuts.length > 0) && (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={tr(
                     editing ? "chrome.shortcutDone" : "chrome.shortcutEdit"
                   )}
-                  hitSlop={8}
                   onPress={() => {
                     setEditing((value) => !value);
                     cancelAdding();
                   }}
-                  className={cn(c.newTabEditToggle, "active:opacity-pressed")}
+                  className={c.newTabEditToggle}
                 >
                   <Text className={c.newTabEditToggleLabel}>
-                    {tr(editing ? "chrome.shortcutDone" : "chrome.shortcutEdit")}
+                    {tr(
+                      editing ? "chrome.shortcutDone" : "chrome.shortcutEdit"
+                    )}
                   </Text>
                 </Pressable>
               )}
@@ -252,58 +256,43 @@ export function NewTabPage({
                 {tr("chrome.newTabShortcutHint")}
               </Text>
             )}
-            <View className={c.newTabGrid}>
-              {shortcuts.map((shortcut) => (
-                <Pressable
-                  key={shortcut.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={tr(
-                    editing ? "chrome.removeShortcut" : "chrome.openShortcut",
-                    { name: shortcut.title }
-                  )}
-                  className={cn(c.newTabTile, "active:opacity-pressed")}
-                  onPress={() =>
-                    editing
-                      ? removeShortcut(shortcut.id)
-                      : onOpenUrl(shortcut.url)
-                  }
-                >
-                  <View className={c.newTabTileIcon}>
-                    <Favicon
-                      url={shortcut.url}
-                      fallback={shortcut.title.slice(0, 1).toUpperCase()}
-                      size={32}
-                      radius={8}
-                    />
+            {!adding && shortcuts.length > 0 && (
+              <View className={c.newTabGrid}>
+                {shortcuts.map((shortcut) => (
+                  <Pressable
+                    key={shortcut.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={tr(
+                      editing ? "chrome.removeShortcut" : "chrome.openShortcut",
+                      { name: shortcut.title }
+                    )}
+                    className={cn(c.newTabTile, "active:opacity-pressed")}
+                    onPress={() =>
+                      editing
+                        ? removeShortcut(shortcut.id)
+                        : onOpenUrl(shortcut.url)
+                    }
+                  >
+                    <View className={c.newTabTileIcon}>
+                      <Favicon
+                        url={shortcut.url}
+                        fallback={shortcut.title.slice(0, 1).toUpperCase()}
+                        size={24}
+                        radius={6}
+                      />
+                    </View>
+                    <Text numberOfLines={1} className={c.newTabTileLabel}>
+                      {shortcut.title}
+                    </Text>
                     {editing && (
                       <View className={c.newTabTileBadge}>
                         <ChromeIcon name="minus" size={12} color={theme.ink} />
                       </View>
                     )}
-                  </View>
-                  <Text numberOfLines={1} className={c.newTabTileLabel}>
-                    {shortcut.title}
-                  </Text>
-                </Pressable>
-              ))}
-              {!editing &&
-                shortcuts.length < NEW_TAB_SHORTCUT_MAX &&
-                !adding && (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={tr("chrome.addShortcut")}
-                    className={cn(c.newTabTile, "active:opacity-pressed")}
-                    onPress={startAdding}
-                  >
-                    <View className={c.newTabTileIcon}>
-                      <ChromeIcon name="plus" size={20} color={theme.inkMuted} />
-                    </View>
-                    <Text numberOfLines={1} className={c.newTabTileLabel}>
-                      {tr("chrome.addShortcut")}
-                    </Text>
                   </Pressable>
-                )}
-            </View>
+                ))}
+              </View>
+            )}
             {adding && (
               <View className={c.newTabForm}>
                 <TextInput
@@ -364,7 +353,7 @@ export function NewTabPage({
                 </View>
               </View>
             )}
-          </View>
+          </ScrollView>
         </View>
       </View>
     </View>

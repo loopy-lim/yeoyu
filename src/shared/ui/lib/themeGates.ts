@@ -40,6 +40,19 @@ export const paletteContrastGates = (variant: string, t: Theme) => [
   gate(t, variant, "inkFaint", "sidebar", 4.5),
   gate(t, variant, "inkFaint", "surface", 4.5),
   gate(t, variant, "inkFaint", "sunken", 4.5),
+  ...([t.paperEdge, t.paperEnd]).flatMap((paper) =>
+    ["rgba(0,0,0,0.06)", "rgba(255,255,255,0.06)"].flatMap((grain) => {
+      const base = blendOn(grain, paper);
+      const glass = blendOn(t.fieldOnChrome, base);
+      return [
+        ...(["ink", "inkMuted", "inkFaint", "icon"] as const).flatMap((role) =>
+          [gate(t, `${variant} paper`, role, base, 4.5), gate(t, `${variant} glass`, role, glass, 4.5)]
+        ),
+        gate(t, `${variant} glass focus`, "accentStrong", glass, 3),
+        gate(t, `${variant} glass warning`, "errorInk", glass, 3),
+      ];
+    })
+  ),
   gate(t, variant, "accent", "sunken", 3),
   gate(t, variant, "accentStrong", "surfaceElevated", 3),
   // Little Arc promote CTA: the `white` role (light #ffffff / dark plum)

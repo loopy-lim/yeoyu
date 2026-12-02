@@ -44,8 +44,8 @@ function BarButton({
       onPress={onPress}
       className={cn(
         controlVariants({ size: "icon", disabled }),
-        active && "bg-sunken-strong border border-accent-strong",
-        "active:opacity-pressed"
+        appClasses.iconButton,
+        active && "bg-sunken-strong border-accent-strong"
       )}
     >
       <ChromeIcon

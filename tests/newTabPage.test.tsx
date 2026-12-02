@@ -16,6 +16,7 @@ const probe = `
   });
   mock.module('react-native', () => ({
     View,
+    ScrollView: 'ScrollView',
     Text: 'Text',
     TextInput: 'TextInput',
     Pressable: 'Pressable',
@@ -25,6 +26,8 @@ const probe = `
     Svg: 'Svg',
     Defs: 'Defs',
     LinearGradient: 'LinearGradient',
+    Pattern: 'Pattern',
+    Path: 'Path',
     Rect: 'Rect',
     Stop: 'Stop',
   }));
@@ -155,6 +158,7 @@ const probe = `
       const updates = [];
       const tree = mountPage({ onSetShortcuts: (next) => updates.push(next) });
       press(button(tree, 'Add shortcut'));
+      assert(tree.root.findAll(node => node.props.accessibilityLabel === 'Open GitHub').length === 0, 'site rows still precede the editor');
       changeText(textInput(tree, 'Address'), 'https://github.com/');
       press(button(tree, 'Add shortcut'));
       assert(textContent(tree).includes('A shortcut for this address already exists.'), 'duplicate message missing');

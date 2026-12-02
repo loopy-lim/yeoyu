@@ -112,6 +112,8 @@ export interface Theme {
   chrome: string; // app background behind the sidebar
   sidebar: string;
   canvas: string; // panes area behind the content card
+  paperEdge: string;
+  paperEnd: string;
   surface: string; // content card
   surfaceElevated: string; // dialogs, compact toolbar
   white: string; // raised tiles, pane background, mini players
@@ -174,6 +176,7 @@ export const themes: Record<Appearance, Theme> = {
     chrome: "#e8e8ec",
     sidebar: "#ebebf0",
     canvas: "#e8e8ec",
+    paperEdge: "#e7e5e7", paperEnd: "#ebe9e6",
     sunken: "#f1f1f5",
     sunkenStrong: "#e4e4ec",
     accent: "#7a7099",
@@ -201,6 +204,7 @@ export const themes: Record<Appearance, Theme> = {
     chrome: "#ebe7e5",
     sidebar: "#eeebe9",
     canvas: "#ebe7e5",
+    paperEdge: "#e8e1db", paperEnd: "#ece6df",
     sunken: "#f3efed",
     sunkenStrong: "#e7e1de",
     accent: "#967168",
@@ -245,6 +249,7 @@ export const darkThemes: Record<Appearance, Theme> = {
   lavender: {
     ...sharedDark,
     chrome: "#18181b", sidebar: "#1b1b1f", canvas: "#151518",
+    paperEdge: "#222123", paperEnd: "#232222",
     surface: "#202025", surfaceElevated: "#26262c", white: "#2b2b32",
     sunken: "#1d1d22", sunkenStrong: "#31313a",
     accent: "#a59bc7", accentStrong: "#bbb2dc", paneFocus: "#646175",
@@ -257,6 +262,7 @@ export const darkThemes: Record<Appearance, Theme> = {
   warm: {
     ...sharedDark,
     chrome: "#1b1918", sidebar: "#1f1c1b", canvas: "#181615",
+    paperEdge: "#262220", paperEnd: "#252221",
     surface: "#23201f", surfaceElevated: "#2a2624", white: "#302b29",
     sunken: "#201d1c", sunkenStrong: "#37312e",
     accent: "#c59e92", accentStrong: "#d8b3a8", paneFocus: "#74625c",
@@ -468,6 +474,8 @@ export const retintTheme = (base: Theme, color: string, saturationScale = 1): Th
     chrome: shift(base.chrome),
     sidebar: shift(base.sidebar),
     canvas: shift(base.canvas),
+    paperEdge: shift(base.paperEdge),
+    paperEnd: shift(base.paperEnd),
     surface: shift(base.surface),
     surfaceElevated: shift(base.surfaceElevated),
     white: shift(base.white),

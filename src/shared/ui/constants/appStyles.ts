@@ -18,7 +18,7 @@ export const appClasses = {
   identityRowCollapsed: "justify-center",
   hidden: "hidden",
   iconButton:
-    "w-icon-button h-icon-button rounded-[8px] items-center justify-center active:bg-field-on-chrome",
+    "w-icon-button h-icon-button rounded-[8px] items-center justify-center border border-transparent active:bg-field-on-chrome active:border-tile-border active:border-t-pill",
   icon: "text-icon text-icon-size font-semibold",
   pressed: "opacity-pressed",
   disabled: "opacity-disabled",
@@ -91,7 +91,7 @@ export const appClasses = {
   profileInitial: "text-white text-body font-extrabold",
   chevron: "text-ink-faint text-icon-size",
   content:
-    "flex-1 ml-sm border border-transparent rounded-card overflow-hidden bg-surface shadow-mini",
+    "flex-1 ml-sm border border-hairline rounded-card overflow-hidden bg-surface",
   contentFullscreen: "ml-0 border-0 rounded-none",
   contentLittleArc:
     "absolute z-[2] ml-0 rounded-dialog border border-card-border shadow-dialog overflow-hidden bg-surface",
@@ -158,24 +158,25 @@ export const appClasses = {
   paneContent: "flex-1",
   findOverlay: "absolute inset-0 z-[30]",
   newTabOverlay: "absolute inset-0 items-center justify-center bg-canvas",
-  newTabPanel: "w-full max-w-[460px] px-xxl items-center gap-xxxl",
+  newTabPanel: "w-full max-w-[500px] px-xxl gap-xxxl",
   newTabClockTime:
-    "text-ink text-[40px] leading-[46px] font-bold tracking-[-0.5px]",
-  newTabClockDate: "text-ink-muted text-body",
-  newTabHeading:
-    "self-start text-ink-faint text-small font-bold tracking-[0.8px] uppercase",
-  newTabGrid: "flex-row flex-wrap gap-xxl",
-  newTabTile: "w-[80px] items-center gap-md",
-  newTabTileIcon:
-    "w-[48px] h-[48px] rounded-tile items-center justify-center bg-sunken border border-hairline",
-  newTabTileLabel: "text-ink-muted text-small font-semibold",
+    "text-ink text-[32px] leading-[38px] font-medium tabular-nums",
+  newTabClockDate: "text-ink-muted text-body-plus",
+  newTabHeading: "grow text-ink text-body-plus font-semibold",
+  newTabAddButton:
+    "min-h-[44px] px-lg gap-sm flex-row items-center rounded-control bg-sunken active:bg-sunken-strong",
+  newTabGrid: "flex-row flex-wrap justify-between gap-y-sm",
+  newTabTile:
+    "w-[49%] min-h-[44px] px-md flex-row items-center gap-md rounded-control active:bg-sunken",
+  newTabTileIcon: "shrink-0 items-center justify-center",
+  newTabTileLabel: "flex-1 text-ink text-body font-medium",
   newTabTileBadge:
-    "absolute top-[-6px] right-[-6px] w-[20px] h-[20px] rounded-full items-center justify-center bg-surface-elevated border border-hairline",
-  newTabEditToggle: "px-sm py-xs rounded-control active:opacity-pressed",
+    "size-[20px] shrink-0 rounded-full items-center justify-center bg-sunken-strong",
+  newTabEditToggle: "min-h-[44px] px-md justify-center rounded-control active:bg-sunken",
   newTabEditToggleLabel: "text-ink-muted text-small font-semibold",
   newTabForm: "self-stretch gap-md",
   newTabFormError: "text-error-ink text-small",
-  newTabHint: "text-ink-faint text-body text-center",
+  newTabHint: "text-ink-muted text-body",
   quickOpenDialog: "w-[90%] max-w-[560px] gap-xl",
   quickOpenRow: "flex-row gap-xl py-sm",
   quickOpenTile: "w-[86px] items-center gap-sm",

@@ -2,6 +2,7 @@
 import { mock } from "bun:test";
 import assert from "node:assert/strict";
 import React from "react";
+import { resolveTestClassNames } from "../uniwindTestHarness";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import {
   animations,
@@ -175,6 +176,7 @@ try {
         }}
         position="bottom"
         bottomInset={240}
+        className="bg-transparent"
         closeLabel="Dismiss space sheet"
         reducedMotion={false}
         onExited={() => {
@@ -202,6 +204,13 @@ try {
       240,
       "bottomInset forwards { bottom: 240 } to Overlay"
     );
+
+    const host = renderer.root.find((node) =>
+      typeof node.type === "string" && node.props.pointerEvents === "auto" && !!node.props.onStartShouldSetResponder
+    );
+    const painted = Object.assign({}, ...host.props.style.flat(Infinity).filter(Boolean));
+    assert.ok(painted.backgroundColor);
+    assert.equal(painted.backgroundColor, resolveTestClassNames("bg-scrim").backgroundColor);
 
     const backdrop = renderer.root.findByProps({
       accessibilityRole: "button",
