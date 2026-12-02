@@ -223,6 +223,7 @@ export type UiPreferenceAction =
   | { type: "toggleSidebar" }
   | { type: "setSidebarCollapsed"; collapsed: boolean }
   | { type: "toggleToolbar" }
+  | { type: "showToolbar" }
   | { type: "setSidebarWidth"; width: number }
   | { type: "setAppearance"; appearance: Appearance }
   | { type: "setLanguage"; language: LanguagePreference }
@@ -383,6 +384,7 @@ export function reduceUiPreferences(
       sidebarCollapsed: !preferences.sidebarCollapsed,
     };
   }
+  if (action.type === "showToolbar") return preferences.toolbarHidden ? { ...preferences, toolbarHidden: false } : preferences;
   if (action.type === "toggleToolbar") return { ...preferences, toolbarHidden: !preferences.toolbarHidden };
   if (action.type === "setSidebarCollapsed") {
     return { ...preferences, sidebarCollapsed: action.collapsed };

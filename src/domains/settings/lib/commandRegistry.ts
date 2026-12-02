@@ -50,6 +50,7 @@ const labels = {
     title: "Toggle Reader Mode",
     keywords: "reader view article simplify read",
   },
+  "toolbar.toggle": { title: "Show or hide navigation toolbar" },
   "sidebar.toggle": { title: "Show or hide sidebar" },
   "favorites.toggle": {
     title: "Add or remove Favorite",
@@ -96,6 +97,7 @@ const commandKeys: Record<keyof typeof labels, TranslationKey> = {
   "browser.back": "command.back", "browser.forward": "command.forward", "browser.reload": "command.reload",
   "browser.zoomIn": "command.zoomIn", "browser.zoomOut": "command.zoomOut", "browser.zoomReset": "command.zoomReset",
   "browser.readerMode": "command.readerMode",
+  "toolbar.toggle": "command.toolbar",
   "sidebar.toggle": "command.sidebar", "favorites.toggle": "command.favorite", "pins.toggle": "command.pin",
   "tab.reset": "command.resetTab", "tabs.clearUnpinned": "command.clearUnpinned",
   "browser.split": "command.split", "browser.split.close": "command.closeSplit",

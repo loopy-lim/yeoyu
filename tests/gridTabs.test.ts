@@ -1,6 +1,12 @@
 import { expect, test } from "bun:test";
 import type { Tab } from "@generated/types";
-import { gridLayoutFor } from "../src/domains/workspaces/lib/gridTabs";
+import { detachGridPane, gridLayoutFor } from "../src/domains/workspaces/lib/gridTabs";
+
+test("detach keeps the other panes in order, including the transition to two panes", () => {
+  expect(detachGridPane(["a", "b", "c", "d"], "a")).toMatchObject({ first: "b", second: "c", gridTail: ["d"] });
+  expect(detachGridPane(["b", "c", "d"], "d")).toMatchObject({ first: "b", second: "c", gridTail: [] });
+  expect(detachGridPane(["b", "c", "d"], "x")).toBeNull();
+});
 
 function tab(id: string, overrides: Partial<Tab> = {}): Tab {
   return { id, workspaceId: "home", url: "https://example.test", title: id, ...overrides };

@@ -628,7 +628,7 @@ fn zen_shortcuts_only_upgrade_an_unmodified_v3_profile() {
     saved.keymap_version = 3;
     saved
         .key_bindings
-        .retain(|b| !(b.ctrl && b.alt && matches!(b.key.as_str(), "h" | "v" | "u" | "g")));
+        .retain(|b| !(b.ctrl && b.alt && matches!(b.key.as_str(), "h" | "v" | "u" | "g" | "w")));
     let next = state
         .restore(&serde_json::to_string(&saved).unwrap())
         .unwrap();
@@ -644,12 +644,41 @@ fn zen_shortcuts_only_upgrade_an_unmodified_v3_profile() {
 }
 
 #[test]
+fn toolbar_shortcut_migrates_only_an_unchanged_v4_keymap() {
+    let mut state = BrowserState::default();
+    let mut saved = state.snapshot().clone();
+    saved.keymap_version = 4;
+    saved
+        .key_bindings
+        .retain(|binding| binding.command != "toolbar.toggle");
+    let restore = |state: &mut BrowserState, saved: &_| {
+        state
+            .restore(&serde_json::to_string(saved).unwrap())
+            .unwrap()
+    };
+    let restored = restore(&mut state, &saved);
+    assert!(
+        restored
+            .key_bindings
+            .iter()
+            .any(|b| b.command == "toolbar.toggle"
+                && b.key == "w"
+                && b.ctrl
+                && b.alt
+                && !b.meta
+                && !b.shift)
+    );
+    saved.key_bindings.remove(0);
+    assert_eq!(restore(&mut state, &saved).key_bindings, saved.key_bindings);
+}
+
+#[test]
 fn defaults_cover_browser_commands_and_tab_slots() {
     let snapshot = BrowserState::default().snapshot();
     // Arc host set: prior 61 + N-family (+4) + clear/zoom (+10) + ⌥⌘ tab/space
     // (+6) + markdown copy (+2).
-    assert_eq!(snapshot.key_bindings.len(), 87);
-    assert_eq!(snapshot.keymap_version, 4);
+    assert_eq!(snapshot.key_bindings.len(), 88);
+    assert_eq!(snapshot.keymap_version, 5);
     for command in [
         "tab.new",
         "window.new",
@@ -721,7 +750,7 @@ fn keymap_v2_migrates_shift_n_window_chords_to_private_and_adds_plain_n() {
         {"key":"t","meta":true,"ctrl":false,"alt":false,"shift":false,"command":"tab.new"}
     ]);
     let restored = state.restore(&saved.to_string()).unwrap();
-    assert_eq!(restored.keymap_version, 4);
+    assert_eq!(restored.keymap_version, 5);
     let n = |meta: bool, ctrl: bool, alt: bool, shift: bool| {
         restored
             .key_bindings
@@ -754,7 +783,7 @@ fn keymap_v2_leaves_custom_shift_n_commands_alone() {
         {"key":"n","meta":true,"ctrl":false,"alt":false,"shift":false,"command":"sidebar.toggle"}
     ]);
     let restored = state.restore(&saved.to_string()).unwrap();
-    assert_eq!(restored.keymap_version, 4);
+    assert_eq!(restored.keymap_version, 5);
     assert_eq!(
         restored
             .key_bindings
@@ -782,7 +811,7 @@ fn keymap_v3_appends_clear_zoom_space_and_markdown_chords() {
         {"key":"t","meta":true,"ctrl":false,"alt":false,"shift":false,"command":"tab.new"}
     ]);
     let restored = state.restore(&saved.to_string()).unwrap();
-    assert_eq!(restored.keymap_version, 4);
+    assert_eq!(restored.keymap_version, 5);
     for command in [
         "tabs.clearUnpinned",
         "browser.zoomIn",

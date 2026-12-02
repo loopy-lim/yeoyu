@@ -105,7 +105,7 @@ import {
   reduceUiPreferences,
   type PermissionKind,
 } from "@/domains/settings/lib/uiPreferences";
-import { gridLayoutFor } from "@/domains/workspaces/lib/gridTabs";
+import { detachGridPane, gridLayoutFor } from "@/domains/workspaces/lib/gridTabs";
 import { littleArcOrphaned } from "@/domains/windows/lib/littleArcLifecycle";
 import { permissionKindsFromEvent } from "@/domains/permissions/lib/permissions";
 import {
@@ -512,6 +512,7 @@ function BrowserApp() {
       return next;
     });
   const [ui, updateUi] = useReducer(reduceUiPreferences, defaultUiPreferences);
+  const [toolbarPeek, setToolbarPeek] = useState(false);
   const [deviceLocale, setDeviceLocale] = useState("en");
   const language = resolveLanguage(ui.language, deviceLocale);
   const tr = useCallback(
@@ -1990,6 +1991,12 @@ function BrowserApp() {
   registry.register("browser.back", goBack);
   registry.register("browser.forward", () => invoke(Commands.goForward));
   registry.register("browser.reload", () => invoke(Commands.reload));
+  const toggleToolbar = () => {
+    if (!uiHydrated || contentFullscreen || isLittleArc) return;
+    setToolbarPeek(false);
+    updateUi({ type: "toggleToolbar" });
+  };
+  registry.register("toolbar.toggle", toggleToolbar);
   registry.register("sidebar.toggle", toggleSidebar);
   registry.register("favorites.toggle", favoriteCurrent);
   registry.register("favorites.addCurrent", () => {
@@ -3919,11 +3926,21 @@ function BrowserApp() {
           },
         },
         { id: "grid", label: tr("command.grid"), icon: "split", onPress: openGrid },
+        ...(gridActive && validSplit && target ? [{
+          id: "detach-grid-pane", label: tr("chrome.detachGridPane"), icon: "split" as const,
+          onPress: () => {
+            const next = detachGridPane([validSplit.first, validSplit.second, ...gridTabs.map(tab => tab.id)], target);
+            if (next) run(controller.activate(next.first, [next.first, next.second, ...(next.gridTail ?? [])]).then(() => {
+              setSplitLayout(next);
+              setFocused(next.first);
+            }));
+          },
+        }] : []),
         {
           id: "toolbar",
           label: tr(ui.toolbarHidden ? "chrome.showToolbar" : "chrome.hideToolbar"),
           icon: "window",
-          onPress: () => updateUi({ type: "toggleToolbar" }),
+          onPress: toggleToolbar,
         },
         ...(["ko", "en", ""] as const).map(lang => ({
           id: `translate-${lang || "original"}`,
@@ -5776,6 +5793,28 @@ function BrowserApp() {
                     />
                   )}
                 </View>
+                {ui.toolbarHidden && !contentFullscreen && !isLittleArc && (
+                  <View
+                    onPointerEnter={event => {
+                      if (event.nativeEvent.pointerType === "mouse") setToolbarPeek(true);
+                    }}
+                    onPointerLeave={() => setToolbarPeek(false)}
+                    className={cn("absolute right-0 flex-row items-center rounded-control bg-sunken", bottomChrome ? "bottom-0" : "top-0", toolbarPeek && "left-0")}
+                  >
+                    {toolbarPeek && <>
+                      <IconButton label={tr("chrome.back")} icon="back" disabled={!canGoBack} onPress={goBack} />
+                      <View className="flex-1"><AddressTrigger compact url={addressValue} security={target ? browser.security[target] : undefined} onPress={() => openLocationEditor("touch")} /></View>
+                    </>}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={tr("chrome.showToolbar")}
+                      onPress={() => { setToolbarPeek(false); updateUi({ type: "showToolbar" }); }}
+                      className="size-[48px] items-center justify-center"
+                    >
+                      <ChromeIcon name="window" className="size-[18px] text-ink" />
+                    </Pressable>
+                  </View>
+                )}
                 <Overlay
                   open={!!findTab}
                   className={c.findOverlay}

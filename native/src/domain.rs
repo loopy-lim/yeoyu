@@ -7,7 +7,7 @@ use unikit_bridge::{Result, UnikitError};
 pub const SNAPSHOT_VERSION: u32 = 1;
 /// Bumped when default chords change in a way that existing installs must
 /// remap. v1: ⌘D favorites→pins. v2: Arc N-family. v3: clear/zoom/space/markdown.
-pub const CURRENT_KEYMAP_VERSION: u32 = 4;
+pub const CURRENT_KEYMAP_VERSION: u32 = 5;
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -924,7 +924,9 @@ impl BrowserState {
             candidate.keymap_version = 3;
         }
         if candidate.keymap_version < CURRENT_KEYMAP_VERSION {
-            if candidate.key_bindings == pre_zen_key_bindings() {
+            if (candidate.keymap_version < 4 && candidate.key_bindings == pre_zen_key_bindings())
+                || candidate.key_bindings == grid_key_bindings()
+            {
                 candidate.key_bindings = default_key_bindings();
             }
             candidate.keymap_version = CURRENT_KEYMAP_VERSION;
@@ -2124,6 +2126,19 @@ fn legacy_default_bookmarks() -> Vec<Bookmark> {
 }
 
 pub fn default_key_bindings() -> Vec<KeyBinding> {
+    let mut bindings = grid_key_bindings();
+    bindings.push(KeyBinding::command(
+        "w",
+        false,
+        true,
+        true,
+        false,
+        "toolbar.toggle",
+    ));
+    bindings
+}
+
+fn grid_key_bindings() -> Vec<KeyBinding> {
     let mut bindings = pre_zen_key_bindings();
     for (key, command) in [
         ("h", "browser.split.horizontal"),

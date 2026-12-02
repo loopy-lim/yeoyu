@@ -3,6 +3,12 @@ import { activatableTabs } from "./sidebarModel";
 import type { SplitLayout } from "./splitLayout";
 import { NEW_TAB_URL } from "@/domains/tabs/constants/tabDefaults";
 
+export function detachGridPane(panes: readonly string[], focused: string): SplitLayout | null {
+  if (panes.length < 3 || !panes.includes(focused)) return null;
+  const [first, second, ...gridTail] = panes.filter(id => id !== focused);
+  return { first, second, gridTail, orientation: "horizontal", ratio: 0.5 };
+}
+
 export function gridLayoutFor(tabs: readonly Tab[], space: string, focus: string, windowed: readonly string[]): SplitLayout | null {
   const available = activatableTabs(tabs, space).filter(tab => !windowed.includes(tab.id));
   const selected = available.find(tab => tab.id === focus);
