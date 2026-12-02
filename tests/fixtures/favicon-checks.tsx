@@ -123,6 +123,21 @@ function exactBookmarkRows(
   return bookmarks.map((bookmark) => row(bookmark, false));
 }
 
+test("private split headers never read the ordinary favicon cache", async () => {
+  const app = readFileSync(repo + "/src/App.tsx", "utf8");
+  const source = app.match(/<Favicon\s+url=\{item\.url\}[\s\S]*?\/>/)?.[0];
+  if (!source) throw Error("Split header favicon not found");
+  const code = transformSync(`const render = item => (${source})`, {
+    filename: "split-header.tsx", babelrc: false, configFile: false,
+    presets: [require.resolve("@react-native/babel-preset")],
+  })!.code!;
+  const render = new Function("require", "Favicon", "tabLabel", code + "\nreturn render;")(require, Favicon, () => "Page");
+  const host = "split-private.example";
+  const tree = await mount(render({ url: `https://${host}/`, private: true }));
+  expect(reads.mock.calls.flat()).not.toContain(host);
+  expect(imageUris(tree)).toEqual([]);
+});
+
 test("actual App bookmark rows retain warm icons in every outgoing collapse commit while native Pressable resets", async () => {
   const bookmarks = ["News", "GitHub", "Docs"].map((title, i) => ({
     id: String(i),

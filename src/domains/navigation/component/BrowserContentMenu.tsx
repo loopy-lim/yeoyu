@@ -6,9 +6,10 @@ import { cn } from "@/shared/ui/lib/cn";
 import type { BrowserContentRequest, ContentAction } from "@/app/hooks/useBrowserWorkflows";
 import { useI18n } from "@/shared/i18n/component/i18nContext";
 
-export function BrowserContentMenu({ request, sourcePrivate, onClose, onChoose }: {
+export function BrowserContentMenu({ request, sourcePrivate, canDownload = true, onClose, onChoose }: {
   request: BrowserContentRequest | null;
   sourcePrivate?: boolean;
+  canDownload?: boolean;
   onClose(): void;
   onChoose(requestId: string, target: "link" | "image", action: ContentAction): Promise<void>;
 }) {
@@ -37,7 +38,8 @@ export function BrowserContentMenu({ request, sourcePrivate, onClose, onChoose }
               actions.push("preview", "split");
               if (!sourcePrivate) actions.push("privateOpen");
             }
-            actions.push("download", "copy", "share");
+            if (canDownload) actions.push("download");
+            actions.push("copy", "share");
             return (
               <View key={target} className="gap-sm">
                 <Text

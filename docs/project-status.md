@@ -41,7 +41,7 @@ These gates establish source and build behavior. They do not, by themselves, est
 
 ## Current limitations
 
-- Android landscape tablets are the only runnable target; the iOS directory exposes an interface but no application.
+- Android uses GeckoView. The experimental [iPadOS target](ipad.md) uses WebKit and the shared tablet chrome; no signed iPad build or device acceptance is claimed.
 - Distribution artifacts and their exact scope are listed in [GitHub Releases](https://github.com/loopy-lim/yeoyu/releases). There is no supported automatic update channel.
 - Spaces use separate Gecko login containers. Shared cookies are not copied into the new containers; users may need to sign in again. This does not create separate Firefox account profiles. Zen Space layout and deletion propagation and automatic tab archiving are not supported.
 - Android PiP crops the original Gecko surface to a tracked playing video. It does not expose the whole page when no video region can be confirmed, or extract the video to a separate service.

@@ -1,0 +1,38 @@
+name: iPad simulator
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'ios/**'
+      - 'modules/**'
+      - 'native/**'
+      - 'src/**'
+      - 'scripts/*ios*.sh'
+      - 'package.json'
+      - 'bun.lock'
+      - '.github/workflows/ipad.yml'
+permissions:
+  contents: read
+jobs:
+  browse:
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: .bun-version
+      - run: |
+          rustup target add aarch64-apple-ios-sim x86_64-apple-ios
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          ./scripts/bootstrap.sh
+          ./scripts/prepare-ios.sh
+      - name: Open a local page, split a link, rotate and relaunch
+        run: |
+          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for r,ds in json.load(sys.stdin)["devices"].items() if ".iOS-" in r for d in ds if "iPad" in d["name"]))')
+          python3 scripts/browser-fixture-server.py --port 8765 &
+          trap 'kill $!' EXIT
+          xcodebuild -workspace ios/Yeoyu.xcworkspace -scheme Yeoyu -configuration Release -destination "id=$device" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test

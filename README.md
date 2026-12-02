@@ -7,8 +7,8 @@
 <h1 align="center">Yeoyu</h1>
 
 <p align="center">
-  An experimental Android tablet browser for spacious, keyboard-friendly browsing.<br>
-  React Native chrome, GeckoView pages, and a Rust domain core behind generated JSI bindings.
+  An experimental tablet browser for spacious, keyboard-friendly browsing on Android and iPad.<br>
+  The React Native chrome and Rust workspace are shared; pages run in GeckoView on Android and WebKit on iPad.
 </p>
 
 <p align="center">
@@ -53,7 +53,11 @@ BrowserController and typed ports
 
 The engine and the durable browser model stay separate on purpose. Android owns live `GeckoSession` objects; Rust owns serializable identities and state transitions. Details: [Architecture](docs/architecture.md).
 
-## Quick start
+## iPad quick start
+
+[Build the iPadOS 17+ target on a Mac](docs/ipad.md). The WebKit target shares the Android app’s Zen-style sidebar, Spaces, split views, shortcuts and Rust workspace. No signed iPad build is distributed.
+
+## Android quick start
 
 **Needs:** Android 8+ (landscape tablets), Node.js 26, Bun 1.4.3, Rust 1.99.0 with `aarch64-linux-android`, JDK 17+, Android SDK 37.1 / Build Tools 37.0.0 / NDK 27.1.12297006, and `cargo-ndk` 4.1.2. Versions are pinned in `.node-version`, `.bun-version`, and `rust-toolchain.toml`.
 
@@ -96,7 +100,7 @@ Host gate: Rust format/tests/Clippy, Bun tests, Python checks, layout geometry, 
 
 ## Status and license
 
-Android-only proof of concept today. An iOS browser-surface interface exists, but there is no runnable iOS app. Firefox account sync covers bookmarks and open tabs (both directions), incoming Zen Spaces and history. An explicit Send once action can publish ordinary visits, create empty Spaces, or send Space renames; it does not upload their tab layouts or deletions. Spaces isolate website logins, not Firefox accounts. Automatic archiving is not supported. Extensions target compatible Mozilla add-ons — not Chrome CRX or every Firefox API.
+The iPad target is experimental; the following sync and extension features apply to Android. Firefox account sync covers bookmarks and open tabs (both directions), incoming Zen Spaces and history. An explicit Send once action can publish ordinary visits, create empty Spaces, or send Space renames; it does not upload their tab layouts or deletions. Spaces isolate website logins, not Firefox accounts. Automatic archiving is not supported. Extensions target compatible Mozilla add-ons — not Chrome CRX or every Firefox API.
 
 Inspired by spatial browser workflows; not affiliated with The Browser Company, Arc, Mozilla, or Google. Third-party components keep their own licenses and trademarks.
 

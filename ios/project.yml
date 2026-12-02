@@ -1,0 +1,81 @@
+name: Yeoyu
+options:
+  deploymentTarget:
+    iOS: '17.0'
+settings:
+  base:
+    TARGETED_DEVICE_FAMILY: '2'
+    SUPPORTS_MACCATALYST: NO
+    SWIFT_VERSION: '5.0'
+    CLANG_CXX_LANGUAGE_STANDARD: c++20
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: 0.0.1
+targets:
+  Yeoyu:
+    type: application
+    platform: iOS
+    sources:
+      - Yeoyu
+      - ../modules/browser-surface/ios
+      - ../modules/unikit-jsi/ios/UnikitBridge.cpp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: kr.ll3.yeoyu
+        INFOPLIST_FILE: Yeoyu/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_OBJC_BRIDGING_HEADER: Yeoyu/YeoyuWindow.h
+        HEADER_SEARCH_PATHS:
+          - $(inherited)
+          - $(SRCROOT)/../modules/browser-surface/ios
+          - $(SRCROOT)/../modules/unikit-jsi/generated
+          - $(SRCROOT)/../node_modules/@unikit-bridge/rustra/native/cpp
+        OTHER_LDFLAGS: $(inherited) -force_load "$(BUILT_PRODUCTS_DIR)/libyeoyu_core.a"
+    dependencies:
+      - sdk: WebKit.framework
+      - sdk: Security.framework
+      - sdk: libsqlite3.tbd
+    preBuildScripts:
+      - name: Build Rust domain core
+        script: /bin/sh "$SRCROOT/../scripts/build-ios-core.sh"
+        basedOnDependencyAnalysis: false
+        outputFiles:
+          - $(BUILT_PRODUCTS_DIR)/libyeoyu_core.a
+    postBuildScripts:
+      - name: Bundle React Native code and images
+        script: |
+          RN="$SRCROOT/../node_modules/react-native"
+          "$RN/scripts/xcode/with-environment.sh" "$RN/scripts/react-native-xcode.sh"
+        basedOnDependencyAnalysis: false
+  WebSessionTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - WebSessionTests
+      - ../modules/browser-surface/ios/YeoyuWebSessions.mm
+    dependencies:
+      - sdk: WebKit.framework
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: kr.ll3.yeoyu.sessiontests
+        HEADER_SEARCH_PATHS: $(SRCROOT)/../modules/browser-surface/ios
+  YeoyuUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [YeoyuUITests]
+    dependencies:
+      - target: Yeoyu
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: kr.ll3.yeoyu.uitests
+        TEST_TARGET_NAME: Yeoyu
+schemes:
+  Yeoyu:
+    build:
+      targets:
+        Yeoyu: all
+    test:
+      config: Release
+      targets: [WebSessionTests, YeoyuUITests]

@@ -9,6 +9,7 @@ const listeners = new Map<string, Set<(event: Record<string, unknown>) => void>>
 const emit = (name: string, message: Record<string, unknown>) =>
   listeners.get(name)?.forEach((listener) => listener(message));
 mock.module("react-native", () => ({
+  Platform: { OS: "android" },
   DeviceEventEmitter: {
     addListener(name: string, listener: (event: Record<string, unknown>) => void) {
       const group = listeners.get(name) ?? new Set();

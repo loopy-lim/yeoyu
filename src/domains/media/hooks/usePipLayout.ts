@@ -23,6 +23,10 @@ export function shouldApplySidebarWindowChange(
   );
 }
 
+export function compactChromeWindow(width: number, iPad = false): boolean {
+  return width < (iPad ? 600 : 840);
+}
+
 export interface SidebarWindowState {
   acceptedCompact: boolean;
   recovering: boolean;
@@ -33,6 +37,7 @@ export function advanceSidebarWindow(
   state: SidebarWindowState,
   input: {
     width: number;
+    iPad?: boolean;
     appState: string | null;
     pipVisible: boolean;
     restoredWindowWidth?: number;
@@ -44,7 +49,7 @@ export function advanceSidebarWindow(
     };
   }
   if (input.appState !== "active") return { state };
-  const compact = input.width < 840;
+  const compact = compactChromeWindow(input.width, input.iPad);
   if (state.recovering) {
     const restoredWidth = input.restoredWindowWidth;
     if (
