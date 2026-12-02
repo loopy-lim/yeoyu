@@ -20,14 +20,15 @@
     <main id="main">
       <section class="hero" aria-labelledby="title">
         <div class="hero-copy">
-          <div><p class="kicker">A browser for Android tablets</p><h1 id="title">A little more room to browse.</h1></div>
-          <p class="intro">Keep the article open while you check its sources. A link can be a quick preview, a second pane, or part of a four-tab grid.</p>
+          <div><p class="kicker">A browser for Android tablets</p><h1 id="title">Read two tabs side by side.</h1><p class="intro">Reading about Jungnangcheon? Open the Seoul Forest article beside it instead of switching tabs.</p></div>
+          <a class="button" href="https://github.com/loopy-lim/yeoyu/releases/tag/v0.1.0-alpha.4">Get the ARM64 build ↗</a>
         </div>
         <figure>
-          <div class="screen"><img src="assets/android-new-tab-en.webp" width="1920" height="833" alt="Yeoyu’s new tab page with a left sidebar and shortcuts to GitHub, MDN, and Maps."></div>
-          <figcaption><span>01 / The new tab page</span><span>Android tablet · Landscape</span></figcaption>
+          <div class="screen"><img src="assets/split-reading.webp" width="1920" height="1280" alt="Two Korean Wikipedia articles, Jungnangcheon and Seoul Forest, open side by side in Yeoyu."></div>
+          <figcaption><span>Split view · Jungnangcheon × Seoul Forest</span><a href="assets/split-reading.webp">Enlarge screenshot ↗</a></figcaption>
         </figure>
       </section>
+      <nav class="contents" aria-label="Feature guide contents"><a href="#features">01　Tabs &amp; Spaces</a><a href="#tools">02　Reading tools</a><a href="#privacy">03　Data &amp; privacy</a></nav>
       <section id="features" aria-labelledby="guide-title">
         <p class="kicker">Field guide</p><h2 id="guide-title">From one page to four.</h2>
         <div class="guide">
@@ -36,14 +37,23 @@
           <article><span class="gesture">03 / Space</span><h3>One site, two logins.</h3><p>Give work and personal browsing their own Spaces. Each has its own cookie container, so signing in to a site in one doesn’t sign you in to it in the other.</p><p class="aside">Existing shared cookies aren’t copied over. You may need to sign in again after upgrading.</p></article>
         </div>
       </section>
-      <section class="tools" aria-labelledby="tools-title">
-        <div><p class="kicker">Around the page</p><h2 id="tools-title">At the edges of your workspace.</h2></div>
+      <section id="tools" class="tools" aria-labelledby="tools-title">
+        <div><p class="kicker">02 / Reading tools</p><h2 id="tools-title">Stay with the page.</h2></div>
         <dl>
           <div><dt>Less chrome</dt><dd>Hide the navigation toolbar without closing the sidebar. Bring it back from the same sidebar menu.</dd></div>
           <div><dt>A second window</dt><dd>Browse the same Space’s tab list in another window. A regular tab visible in the first window appears as a still preview rather than a second live session.</dd></div>
           <div><dt>Page translation</dt><dd>Read a supported page in English or Korean, then switch back to the original. Translation runs locally after the language model downloads.</dd></div>
           <div><dt>Picture-in-picture</dt><dd>Take a playing video with you when you go Home. On supported pages, the floating player shows the video area, not the rest of the page.</dd></div>
+          <div><dt>Favorites &amp; pinned tabs</dt><dd>Keep everyday sites in Favorites across Spaces and pin project tabs only where you need them. Use folders and bookmarks to organize your references.</dd></div>
+          <div><dt>Keyboard &amp; mouse</dt><dd>Switch split direction with a shortcut, or assign your own keys to common commands. Drag tabs by touch and open menus with a mouse.</dd></div>
+        </dl>
+      </section>
+      <section id="privacy" class="tools" aria-labelledby="privacy-title">
+        <p class="kicker">03 / Data &amp; privacy</p><h2 id="privacy-title">Choose what you share.</h2>
+        <dl>
           <div><dt>Firefox sync</dt><dd>Sync bookmarks and open tabs. Choose <strong>Send once</strong> to share recent non-private history or send new Space names and renames to Zen. Tab layouts and deletions aren’t uploaded to Zen Spaces.</dd></div>
+          <div><dt>Private tabs &amp; tracking protection</dt><dd>Browse in private tabs separately from regular tabs and use tracking protection. Private visits are excluded from history uploads.</dd></div>
+          <div><dt>Extensions</dt><dd>Install compatible Mozilla add-ons. Chrome extensions and the full Firefox extension catalog aren’t supported.</dd></div>
         </dl>
       </section>
       <section id="android" class="release" aria-labelledby="build-title">

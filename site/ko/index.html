@@ -20,14 +20,15 @@
     <main id="main">
       <section class="hero" aria-labelledby="title">
         <div class="hero-copy">
-          <div><p class="kicker">안드로이드 태블릿용 브라우저</p><h1 id="title">읽던 페이지는 그대로.</h1></div>
-          <p class="intro">글을 읽다가 출처가 궁금하면 링크를 길게 누르세요. 잠깐 미리 보거나, 원문 옆에 열어 두 페이지를 나란히 읽을 수 있습니다.</p>
+          <div><p class="kicker">안드로이드 태블릿용 브라우저</p><h1 id="title">두 탭을 펴고 읽다.</h1><p class="intro">중랑천을 읽다가 서울숲이 궁금해지면,<br>탭을 오가는 대신 옆에 펼쳐 두세요.</p></div>
+          <a class="button" href="https://github.com/loopy-lim/yeoyu/releases/tag/v0.1.0-alpha.4">ARM64 검증판 받기 ↗</a>
         </div>
         <figure>
-          <div class="screen"><img src="../assets/android-new-tab-en.webp" width="1920" height="833" alt="왼쪽에 탭 목록이 있고 가운데에 검색창과 바로가기가 있는 여유의 새 탭 화면."></div>
-          <figcaption><span>01 / 새 탭 화면 · 영문 UI</span><span>안드로이드 태블릿 · 가로 보기</span></figcaption>
+          <div class="screen"><img src="../assets/split-reading.webp" width="1920" height="1280" alt="여유에서 한국어 위키백과 중랑천과 서울숲 문서를 나란히 연 모습."></div>
+          <figcaption><span>분할 보기 · 중랑천 × 서울숲</span><a href="../assets/split-reading.webp">큰 이미지로 보기 ↗</a></figcaption>
         </figure>
       </section>
+      <nav class="contents" aria-label="기능 안내 목차"><a href="#features">01　탭과 Space</a><a href="#tools">02　읽기와 탐색</a><a href="#privacy">03　데이터와 보호</a></nav>
       <section id="features" aria-labelledby="guide-title">
         <p class="kicker">사용 안내</p><h2 id="guide-title">탭을 오가지 않고 보는 법</h2>
         <div class="guide">
@@ -35,6 +36,25 @@
           <article><span class="gesture">02 / 격자 보기</span><h3>탭 네 개를 한눈에</h3><p>사이드바의 <strong>+</strong> 메뉴에서 격자 보기를 선택하세요. 같은 Space에 열어 둔 탭을 최대 네 개까지 나란히 볼 수 있습니다.</p><div class="keys"><span>단축키</span><span><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>G</kbd></span></div></article>
           <article><span class="gesture">03 / Space</span><h3>업무용 로그인 따로 두기</h3><p>업무용 Space에서 로그인해도 개인용 Space까지 로그인되지는 않습니다. 같은 사이트에 서로 다른 계정으로 접속할 수 있습니다.</p></article>
         </div>
+      </section>
+      <section id="tools" class="tools" aria-labelledby="tools-title">
+        <p class="kicker">02 / 읽기와 탐색</p><h2 id="tools-title">읽던 흐름을 이어 가세요.</h2>
+        <dl>
+          <div><dt>도구 모음과 사이드바</dt><dd>탭 목록은 남겨 두고 탐색 도구 모음만 숨기세요. 다시 필요할 땐 사이드바의 + 메뉴에서 켤 수 있습니다.</dd></div>
+          <div><dt>보조 창</dt><dd>같은 Space의 탭 목록을 다른 창에서도 봅니다. 첫 창에 표시 중인 일반 탭은 보조 창에서 정지 화면으로 확인할 수 있습니다.</dd></div>
+          <div><dt>페이지 번역</dt><dd>지원되는 페이지를 한국어나 영어로 읽고 원문으로 돌아오세요. 첫 번역에는 언어 모델 다운로드가 필요합니다.</dd></div>
+          <div><dt>동영상 PiP</dt><dd>재생 중 홈으로 나가도 작은 창에서 영상을 이어 봅니다. 지원되는 페이지에서는 웹페이지 전체가 아닌 영상 영역만 표시합니다.</dd></div>
+          <div><dt>즐겨찾기와 고정 탭</dt><dd>매일 쓰는 사이트는 모든 Space에서 보이는 Favorite에, 특정 작업에만 필요한 탭은 해당 Space에 고정하세요. 폴더와 북마크로 자료를 나눌 수도 있습니다.</dd></div>
+          <div><dt>키보드와 마우스</dt><dd>가로·세로 분할을 단축키로 바꾸거나 자주 쓰는 명령의 키를 직접 지정하세요. 터치로 탭을 끌고 마우스로 메뉴를 열 수도 있습니다.</dd></div>
+        </dl>
+      </section>
+      <section id="privacy" class="tools" aria-labelledby="privacy-title">
+        <p class="kicker">03 / 데이터와 보호</p><h2 id="privacy-title">무엇을 공유할지 선택하세요.</h2>
+        <dl>
+          <div><dt>Firefox 동기화</dt><dd>북마크와 열린 탭을 주고받습니다. 최근 일반 방문 기록이나 Zen Space의 생성·이름 변경은 ‘한 번 보내기’를 선택해야 전송됩니다. Space의 탭 배치나 삭제는 보내지 않습니다.</dd></div>
+          <div><dt>비공개 탭과 추적 보호</dt><dd>일반 탭과 비공개 탭을 분리하고 추적 보호를 사용할 수 있습니다. 비공개 방문 기록은 동기화로 보내지 않습니다.</dd></div>
+          <div><dt>확장 기능</dt><dd>호환되는 Mozilla 확장 기능을 사용할 수 있습니다. Chrome 확장이나 모든 Firefox 확장을 지원하는 것은 아닙니다.</dd></div>
+        </dl>
       </section>
       <section id="android" class="release" aria-labelledby="build-title">
         <div><p class="kicker">Android 8.0 이상 · ARM64</p><h2 id="build-title">태블릿에서 써 보기</h2><p>alpha.4는 기존 앱을 지우지 않고 별도로 설치하는 검증판입니다. 에뮬레이터에서 테스트했으며, 실기기 검증은 아직 진행하지 않았습니다.</p></div>
