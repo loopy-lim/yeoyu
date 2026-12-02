@@ -62,8 +62,12 @@
   },
   "codegenConfig": {
     "name": "BrowserSurfaceSpec",
-    "type": "components",
+    "type": "all",
     "jsSrcsDir": "modules/browser-surface/src",
+    "ios": {
+      "components": { "BrowserSurface": { "className": "YeoyuBrowserSurface" } },
+      "modules": { "UnikitBridge": { "className": "YeoyuCoreInstaller" } }
+    },
     "android": {
       "javaPackageName": "dev.browser"
     }

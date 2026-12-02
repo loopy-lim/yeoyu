@@ -19,6 +19,7 @@ import {
   Switch,
   DeviceEventEmitter,
   Platform,
+  StatusBar,
   Animated,
   AppState,
   BackHandler,
@@ -43,7 +44,7 @@ import { usePictureInPicture } from "@/domains/media/hooks/usePictureInPicture";
 import { useExternalPictureInPicture } from "@/domains/media/hooks/useExternalPictureInPicture";
 import { useExternalPipReturnLayout } from "@/domains/media/hooks/useExternalPipReturnLayout";
 import { useContentFullscreen } from "@/domains/media/hooks/useContentFullscreen";
-import { usePipLayout, advanceSidebarWindow } from "@/domains/media/hooks/usePipLayout";
+import { usePipLayout, advanceSidebarWindow, compactChromeWindow } from "@/domains/media/hooks/usePipLayout";
 import { PictureInPictureSettings } from "@/domains/media/component/PictureInPictureSettings";
 import { BrowserToolsPanel } from "@/domains/settings/component/BrowserToolsPanel";
 import { BrowserDataPanel } from "@/domains/library/component/BrowserDataPanel";
@@ -236,6 +237,8 @@ const AnimatedView = withUniwind(Animated.View);
 const AnimatedPressable = withUniwind(Animated.createAnimatedComponent(Pressable));
 const SafeAreaView = withUniwind(NativeSafeAreaView);
 const Surface = withUniwind(NativeSurface);
+const iPad = Platform.OS === "ios" && Platform.isPad;
+const webKit = Platform.OS === "ios";
 
 type SurfaceRef = React.ElementRef<typeof Surface>;
 
@@ -1911,7 +1914,7 @@ function BrowserApp() {
   };
   registry.register("tab.new", openQuickOpen);
   registry.register("private.newTab", () => createPrivateTabAndShow());
-  registry.register("window.new", () => {
+  if (platform.openInNewWindow) registry.register("window.new", () => {
     void platform.openInNewWindow?.(null).catch(() => {});
   });
   registry.register("tab.close", () => {
@@ -1961,7 +1964,7 @@ function BrowserApp() {
   registry.register("browser.zoomReset", () => {
     if (target) platform.zoom?.(target, "reset");
   });
-  registry.register("browser.readerMode", toggleReaderMode);
+  if (platform.setReaderMode) registry.register("browser.readerMode", toggleReaderMode);
   registry.register("tabs.clearUnpinned", () => {
     if (!state) return;
     const targets = clearUnpinnedTargets(state.tabs, state.activeWorkspaceId);
@@ -1971,7 +1974,7 @@ function BrowserApp() {
   });
   registry.register("space.next", () => stepSpace(1));
   registry.register("space.prev", () => stepSpace(-1));
-  registry.register("browser.captureShare", () => {
+  if (platform.capturePagePdf && platform.sharePagePdf) registry.register("browser.captureShare", () => {
     const current = state?.tabs.find((t) => t.id === target);
     if (!current || current.private || current.suspended || current.url === NEW_TAB_URL) {
       flashNotice(tr("chrome.captureUnavailable"));
@@ -2088,7 +2091,7 @@ function BrowserApp() {
       if (tab) switchTab(tab.id);
     });
   useEffect(() => {
-    run(initializeBrowserPermissions().then(() => controller.initialize()));
+    if (!webKit) run(initializeBrowserPermissions().then(() => controller.initialize()));
     return controller.subscribePersistenceError((failure) => {
       if (failure) setError(failure.message);
     });
@@ -2476,7 +2479,7 @@ function BrowserApp() {
     sidebarLimits.width,
     windowWidth,
   ]);
-  const compactWindow = windowWidth < 840;
+  const compactWindow = compactChromeWindow(windowWidth, iPad);
   // Issue #19: only the compact tier re-layouts — wider windows resolve to
   // "top" no matter what the stored phone preference says, so the tablet
   // path keeps today's structure.
@@ -2583,13 +2586,14 @@ function BrowserApp() {
     return () => subscription.remove();
   }, []);
   const sidebarWindow = useRef({
-    acceptedCompact: compactWindow,
+    acceptedCompact: iPad ? false : compactWindow,
     recovering: false,
   });
   useEffect(() => {
     if (!uiHydrated) return;
     const next = advanceSidebarWindow(sidebarWindow.current, {
       width: windowWidth,
+      iPad,
       appState: appLifecycleState ?? null,
       pipVisible,
       restoredWindowWidth: pip.state.restoredWindowWidth,
@@ -2788,7 +2792,7 @@ function BrowserApp() {
         }
       ),
     ];
-    platform.refreshMedia();
+    platform.refreshMedia?.();
     return () => subscriptions.forEach((sub) => sub.remove());
     // littleArcTabId gates BrowserScroll-driven header collapse; without it
     // the listener closes over a stale null and never matches the tab.
@@ -3804,7 +3808,7 @@ function BrowserApp() {
   const sidebarActions = (): MenuItem[] => {
     if (!sidebarMenu) return [];
     if (sidebarMenu.kind === "create")
-      return [
+      return ([
         {
           id: "new-tab",
           label: tr("chrome.newTab"),
@@ -3999,7 +4003,9 @@ function BrowserApp() {
           icon: "settings",
           onPress: () => setSettings(true),
         },
-      ];
+      ] satisfies MenuItem[]).filter(({ id }) => !webKit || !(
+        ["downloads", "desktop-site", "reader-mode", "picture-in-picture", "extensions", "capture-share"].includes(id) || id.startsWith("translate-")
+      ));
     if (
       sidebarMenu.kind === "bookmark" ||
       sidebarMenu.kind === "bookmarkMove"
@@ -4121,14 +4127,6 @@ function BrowserApp() {
       },
     ];
   };
-  if (Platform.OS !== "android")
-    return (
-      <SafeAreaView>
-        <Text>
-          WKWebView BrowserSurface is reserved for Phase 2. Android POC only.
-        </Text>
-      </SafeAreaView>
-    );
   if (!browser.ready)
     return (
       <I18nContext.Provider value={language}>
@@ -4170,6 +4168,7 @@ function BrowserApp() {
             A detached Little Arc window keeps its own YeoyuWindow ThemeScope. */}
         <ThemeScope theme={theme} sizes={compactWindow ? phoneSize : undefined}>
           <SafeInsetsContext.Provider value={safeInsets}>
+          {webKit && <StatusBar hidden={ui.fullscreen || contentFullscreen} barStyle={resolveColorMode(ui.colorMode, systemColorScheme) === "dark" ? "light-content" : "dark-content"} />}
           <SafeAreaView
             className={c.app}
             style={{ backgroundColor: isLittleArc ? "transparent" : contentFullscreen ? theme.chrome : theme.paperEdge }}
@@ -4860,11 +4859,11 @@ function BrowserApp() {
                       </>
                     ) : (
                       <>
-                        <IconButton
+                        {!webKit && <IconButton
                           label={tr("chrome.androidHome")}
                           icon="home"
                           onPress={goHome}
-                        />
+                        />}
                         <ScrollView
                           horizontal
                           showsHorizontalScrollIndicator={false}
@@ -5079,6 +5078,7 @@ function BrowserApp() {
                             ) : (
                               <Favicon
                                 url={t.url}
+                                persist={!t.private}
                                 fallback="globe"
                                 size={16}
                                 radius={4}
@@ -5183,11 +5183,11 @@ function BrowserApp() {
                         }
                       />
                     </SidebarPressable>
-                    <IconButton
+                    {!webKit && <IconButton
                       label={tr("chrome.androidHome")}
                       icon="home"
                       onPress={goHome}
-                    />
+                    />}
                     <IconButton
                       label={tr("chrome.settings")}
                       icon="settings"
@@ -5701,6 +5701,7 @@ function BrowserApp() {
                               >
                                 <Favicon
                                   url={item.url}
+                                  persist={!item.private}
                                   fallback={tabLabel(item)
                                     .slice(0, 1)
                                     .toUpperCase()}
@@ -6004,7 +6005,7 @@ function BrowserApp() {
                   onOpenInNewWindow={
                     // The focused pane can pop out only when another live tab can
                     // take its place, so the main browser never shows a stolen pane.
-                    menuTab &&
+                    platform.openInNewWindow && menuTab &&
                     !menuTab.suspended &&
                     (menuTab.id !== target ||
                       activatableTabs(
@@ -7114,7 +7115,7 @@ function BrowserApp() {
                             </View>
                           </SettingsRow>
                           </SettingsGroup>
-                          <BrowserToolsPanel
+                          {!webKit && <BrowserToolsPanel
                             section="browsing"
                             config={browser.config}
                             onSave={browser.saveConfig}
@@ -7129,7 +7130,7 @@ function BrowserApp() {
                             }
                             onError={setError}
                             onNotice={flashNotice}
-                          />
+                          />}
                           <SettingsGroup heading={tr("browsing.searchEngine")}>
                             <View className="px-xxl pt-lg pb-sm">
                               <Text className={c.dialogHelp}>
@@ -7542,7 +7543,7 @@ function BrowserApp() {
                         "downloads history bookmarks favorites archive backup restore 파일 다운로드 기록 북마크 백업 내보내기 가져오기",
                       content: (
                         <>
-                          <BrowserToolsPanel
+                          {!webKit && <><BrowserToolsPanel
                             section="downloads"
                             config={browser.config}
                             onSave={browser.saveConfig}
@@ -7586,7 +7587,7 @@ function BrowserApp() {
                             }}
                             onError={setError}
                             onNotice={flashNotice}
-                          />
+                          /></>}
                           <SettingsGroup heading={tr("data.title")}>
                           <Pressable
                             accessibilityRole="button"
@@ -7693,7 +7694,7 @@ function BrowserApp() {
                         "memory keep alive release tabs boosts css commands keyboard shortcuts 메모리 탭 단축키 키보드",
                       content: (
                         <>
-                          <BrowserToolsPanel
+                          {!webKit && <><BrowserToolsPanel
                             section="memory"
                             config={browser.config}
                             onSave={browser.saveConfig}
@@ -7740,7 +7741,7 @@ function BrowserApp() {
                               />
                             </View>
                           </Pressable>
-                          </SettingsGroup>
+                          </SettingsGroup></>}
                           <SettingsGroup heading={tr("advanced.commandsTitle")}>
                           <Pressable
                             accessibilityRole="button"
@@ -7792,7 +7793,7 @@ function BrowserApp() {
                         </>
                       ),
                     },
-                  ]}
+                  ].filter(({ id }) => !webKit || !["website", "permissions", "extensions", "privacy", "sync", "media"].includes(id))}
                 />
               )}
             </OverlaySheet>
@@ -7837,6 +7838,7 @@ function BrowserApp() {
             </OverlaySheet>
           </SafeAreaView>
           <BrowserContentMenu
+            canDownload={typeof platform.downloadUrl === "function"}
             request={browser.context}
             sourcePrivate={
               !!browser.context &&

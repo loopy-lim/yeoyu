@@ -3,6 +3,7 @@ import React, { Profiler, StrictMode, Suspense, useLayoutEffect } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import {
   advanceSidebarWindow,
+  compactChromeWindow,
   type SidebarWindowState,
   shouldApplySidebarWindowChange,
   usePipLayout,
@@ -11,6 +12,17 @@ import {
 // This hook has no native dependency. Keep it independent of react-native
 // module mocks shared by the chrome tests in Bun's process.
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+test("portrait iPad keeps the tablet sidebar until the app window is narrow", () => {
+  expect(compactChromeWindow(744, true)).toBe(false);
+  expect(compactChromeWindow(744)).toBe(true);
+  const update = (state: SidebarWindowState, width: number) => advanceSidebarWindow(state, {
+    width, iPad: true, appState: "active", pipVisible: false,
+  });
+  const narrow = update({ acceptedCompact: false, recovering: false }, 375);
+  expect(narrow.collapsed).toBe(true);
+  expect(update(narrow.state, 600).collapsed).toBe(false);
+});
 
 interface Layout {
   first: string;

@@ -23,6 +23,14 @@ modules/unikit-jsi/build/
 modules/unikit-jsi/android/src/main/cpp/libs/
 modules/unikit-jsi/android/.cxx/
 
+# Generated iPad project and local Xcode state
+ios/Yeoyu.xcodeproj/
+ios/Yeoyu.xcworkspace/
+ios/Pods/
+ios/build/
+ios/.xcode.env.local
+**/xcuserdata/
+
 # Kotlin/Native build caches
 android/.kotlin/
 

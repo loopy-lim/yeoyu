@@ -41,7 +41,7 @@
 
 ## 현재 한계
 
-- 실행 가능한 대상은 Android 가로 화면 tablet뿐입니다. iOS directory에는 interface만 있고 app은 없습니다.
+- Android는 GeckoView를, 실험용 [iPadOS 타깃](ipad.md)은 WebKit과 공통 태블릿 화면을 사용합니다. iPad 서명 배포본·실기기 검증은 없습니다.
 - 배포 파일과 정확한 검증 범위는 [GitHub Releases](https://github.com/loopy-lim/yeoyu/releases)에 기록합니다. 자동 update channel은 제공하지 않습니다.
 - Space마다 별도의 Gecko 로그인 컨테이너를 사용합니다. 기존 공유 쿠키는 컨테이너로 복사하지 않으므로 업데이트 후 다시 로그인해야 할 수 있습니다. 독립된 Firefox 계정 프로필과는 다릅니다. Zen Space 레이아웃·삭제 전파와 자동 탭 보관은 지원하지 않습니다.
 - Android PiP는 실제 재생 중인 영상의 위치를 추적해 기존 Gecko 화면을 그 영역만 보이도록 자릅니다. 영상 영역을 확인할 수 없으면 페이지 전체를 대신 노출하지 않습니다. 독립 서비스로 영상을 추출하는 방식은 아닙니다.

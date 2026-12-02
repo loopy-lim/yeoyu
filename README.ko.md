@@ -7,8 +7,8 @@
 <h1 align="center">여유 · Yeoyu</h1>
 
 <p align="center">
-  넓은 화면과 키보드 중심 탐색을 실험하는 Android 태블릿 브라우저입니다.<br>
-  React Native chrome, GeckoView 페이지, generated JSI 뒤의 Rust 도메인 코어를 결합합니다.
+  넓은 화면과 키보드 중심 탐색을 실험하는 태블릿 브라우저입니다.<br>
+  Android는 GeckoView, iPad는 WebKit을 사용하며 React Native 화면과 Rust 코어는 공유합니다.
 </p>
 
 <p align="center">
@@ -53,7 +53,20 @@ BrowserController와 typed port
 
 엔진과 저장 가능한 브라우저 모델을 의도적으로 분리했습니다. Android가 실제 `GeckoSession`을, Rust가 직렬화 가능한 ID와 상태 전이를 소유합니다. 자세한 경계는 [아키텍처](docs/architecture.ko.md).
 
-## 빠른 시작
+## iPad에서 실행하기
+
+iPadOS 17 이상을 대상으로 합니다. Mac에 Xcode·CocoaPods·XcodeGen과 프로젝트 버전의 Node·Bun·Rust를 설치한 뒤 실행하세요.
+
+```sh
+rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
+./scripts/bootstrap.sh
+./scripts/prepare-ios.sh
+open ios/Yeoyu.xcworkspace
+```
+
+Xcode에서 **Yeoyu** 스킴과 iPad를 고릅니다. 실기기는 서명 팀을 선택하고, Debug 빌드는 `bun start`로 Metro를 켜세요. 별도 모드 전환 없이 세로·가로에서 태블릿 사이드바를 씁니다. 링크를 길게 눌러 미리보기·분할을 열거나, 키보드에서 `⌘L`로 주소를 입력하고 `⌘S`로 사이드바를 접을 수 있습니다. 창 너비가 600pt 미만이면 작은 화면용 배치로 전환합니다. [검증 방법과 Android판과의 차이](docs/ipad.md)
+
+## Android 빠른 시작
 
 **필요:** Android 8+ (가로 태블릿), Node.js 26, Bun 1.4.3, `aarch64-linux-android`가 있는 Rust 1.99.0, JDK 17+, Android SDK 37.1 / Build Tools 37.0.0 / NDK 27.1.12297006, `cargo-ndk` 4.1.2. 버전은 `.node-version`, `.bun-version`, `rust-toolchain.toml`에 고정되어 있습니다.
 
@@ -96,7 +109,7 @@ Host gate는 Rust format/test/Clippy, Bun test, Python check, layout geometry, c
 
 ## 상태와 라이선스
 
-지금은 Android POC만 실행됩니다. iOS browser-surface interface는 있지만 실행 가능한 iOS 앱은 없습니다. Firefox 계정 동기화는 북마크·열린 탭(양방향), Zen 스페이스·방문 기록 수신을 지원합니다. 설정에서 한 번 보내기를 승인하면 일반 방문 기록이나 스페이스 생성·이름 변경도 보냅니다. 스페이스 안의 탭 배치·삭제는 보내지 않습니다. Space별 로그인 컨테이너는 사용하지만 별도 Firefox 계정 프로필과 자동 archive는 지원하지 않습니다. 확장은 호환 Mozilla 부가기능만 대상이며 Chrome CRX나 모든 Firefox API는 지원하지 않습니다.
+iPad판은 소스에서 빌드하는 실험용 타깃이며 서명된 배포본은 없습니다. 아래 동기화·확장 기능은 Android판에 해당합니다. Firefox 계정 동기화는 북마크·열린 탭(양방향), Zen 스페이스·방문 기록 수신을 지원합니다. 설정에서 한 번 보내기를 승인하면 일반 방문 기록이나 스페이스 생성·이름 변경도 보냅니다. 스페이스 안의 탭 배치·삭제는 보내지 않습니다. Space별 로그인 컨테이너는 사용하지만 별도 Firefox 계정 프로필과 자동 archive는 지원하지 않습니다. 확장은 호환 Mozilla 부가기능만 대상이며 Chrome CRX나 모든 Firefox API는 지원하지 않습니다.
 
 공간 중심 브라우징에서 영감을 받았지만 The Browser Company, Arc, Mozilla, Google과 제휴·승인 관계가 아닙니다. 외부 구성요소의 라이선스·상표는 각 권리자에게 있습니다.
 

@@ -18,6 +18,7 @@ const config = mergeConfig(defaultConfig, {
     nodeModulesPaths: [path.resolve(__dirname, "node_modules")],
     blockList: [
       /[/\\]android[/\\]build[/\\]/,
+      /[/\\]ios[/\\](Pods|build)[/\\]/,
       /[/\\]native[/\\]target[/\\]/,
       /[/\\]\.gradle[/\\]/,
       /[/\\]\.cxx[/\\]/,

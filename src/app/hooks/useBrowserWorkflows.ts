@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { AppState, DeviceEventEmitter } from "react-native";
+import { AppState, DeviceEventEmitter, Platform } from "react-native";
 import { controller } from "@/app/lib/controllerRuntime";
 import { platform } from "@/shared/platform/lib/platform";
 import { BrowserToolsStore, ExternalLinkDrain, parseBrowserTools, parseExternalLinks, retainLiveTabs, type BrowserToolsConfig, type BrowserToolsUpdate } from "@/app/lib/browserWorkflows";
@@ -74,9 +74,14 @@ export function useBrowserWorkflows(options: {
   useEffect(() => {
     let live = true;
     setStartupError("");
-    void Promise.resolve().then(() => platform.initializeBrowserTools()).then((json) => {
+    const initialize = Platform.OS === "ios"
+      ? () => controller.initialize()
+      : async () => {
+          const config = parseBrowserTools(await platform.initializeBrowserTools());
+          if (live) settings.initialize(config);
+        };
+    void Promise.resolve().then(initialize).then(() => {
       if (!live) return;
-      settings.initialize(parseBrowserTools(json));
       setReady(true);
     }).catch((error) => {
       if (live) setStartupError(String(error));
@@ -104,7 +109,7 @@ export function useBrowserWorkflows(options: {
     if (!ready) return;
     let live = true;
     const report = (error: unknown) => { if (live) callbacks.current.onError(String(error)); };
-    const drain = () => { void links.run().catch(report); };
+    const drain = () => { if (typeof platform.pendingExternalLinks === "function") void links.run().catch(report); };
     const valid = (id: string) => controller.snapshot?.tabs.some((tab) => tab.id === id && !tab.suspended) === true;
     const subscriptions = [
       DeviceEventEmitter.addListener("BrowserExternalLinksChanged", drain),
