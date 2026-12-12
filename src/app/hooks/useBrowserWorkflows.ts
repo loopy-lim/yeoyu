@@ -31,6 +31,7 @@ export type ContentAction = "open" | "privateOpen" | "split" | "preview" | "down
 export function useBrowserWorkflows(options: {
   onError(message: string): void;
   onNotice(message: string): void;
+  externalLinksReady: boolean;
   onExternalTab(snapshot: Snapshot): void;
   onContentTab(snapshot: Snapshot, sourceId: string, mode: "tab" | "split" | "preview"): void;
   canPreviewTab?(tabId: string): boolean;
@@ -104,7 +105,9 @@ export function useBrowserWorkflows(options: {
     if (!ready) return;
     let live = true;
     const report = (error: unknown) => { if (live) callbacks.current.onError(String(error)); };
-    const drain = () => { void links.run().catch(report); };
+    const drain = () => {
+      if (options.externalLinksReady) void links.run().catch(report);
+    };
     const valid = (id: string) => controller.snapshot?.tabs.some((tab) => tab.id === id && !tab.suspended) === true;
     const subscriptions = [
       DeviceEventEmitter.addListener("BrowserExternalLinksChanged", drain),
@@ -161,7 +164,7 @@ export function useBrowserWorkflows(options: {
     });
     drain();
     return () => { live = false; unsubscribe(); subscriptions.forEach((subscription) => subscription.remove()); };
-  }, [links, ready, settings]);
+  }, [links, options.externalLinksReady, ready, settings]);
 
   const saveConfig = useCallback((update: BrowserToolsUpdate) => settings.save(update), [settings]);
 

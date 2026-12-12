@@ -973,6 +973,7 @@ function BrowserApp() {
     run,
   ]);
   const browser = useBrowserWorkflows({
+    externalLinksReady: uiHydrated,
     onError: setError,
     onNotice: flashNotice,
     onCommand: (command) => registry.execute(command),
@@ -981,11 +982,10 @@ function BrowserApp() {
       setSplitLayout(null);
       const id = snapshot.activeTabId ?? null;
       setFocused(id);
-      setLittleArcTabId(id);
-      isExternalLaunchRef.current = true;
-      // Persist the overlay tab so a session that dies with the card open
-      // restores as the overlay, never as sidebar pollution.
-      updateUi({ type: "setLittleArcActiveTab", id });
+      const overlay = ui.externalLinksInLittleArc ? id : null;
+      setLittleArcTabId(overlay);
+      isExternalLaunchRef.current = overlay !== null;
+      updateUi({ type: "setLittleArcActiveTab", id: overlay });
     },
     canPreviewTab: id => fullscreenPaneIds.includes(id),
     onContentTab: (snapshot, sourceId, mode) => {
@@ -7064,12 +7064,11 @@ function BrowserApp() {
                       title: tr("category.browsing"),
                       description: tr("category.browsingDetail"),
                       keywords:
-                        "language 언어 한국어 English search engine google naver duckduckgo restore pages text scale default browser 검색 엔진 기본 브라우저 글자 크기",
+                        "language 언어 한국어 English search engine google naver duckduckgo restore pages text scale default browser 검색 엔진 기본 브라우저 글자 크기 external links Little Arc 외부 링크 리틀 아크",
                       content: (
                         <>
                           <SettingsGroup first>
                           <SettingsRow
-                            last
                             title={tr("language.title")}
                             summary={tr("language.detail")}
                             value={tr("language.current", {
@@ -7112,6 +7111,22 @@ function BrowserApp() {
                                 }
                               )}
                             </View>
+                          </SettingsRow>
+                          <SettingsRow
+                            last
+                            title={tr("browsing.externalLinks")}
+                            summary={tr("browsing.externalLinksHelp")}
+                          >
+                            <Switch
+                              accessibilityLabel={tr("browsing.externalLinks")}
+                              disabled={!uiHydrated}
+                              value={ui.externalLinksInLittleArc}
+                              onValueChange={(enabled) =>
+                                updateUi({ type: "setExternalLinksInLittleArc", enabled })
+                              }
+                              trackColor={{ false: theme.switchOff, true: theme.accent }}
+                              thumbColor={theme.surfaceElevated}
+                            />
                           </SettingsRow>
                           </SettingsGroup>
                           <BrowserToolsPanel

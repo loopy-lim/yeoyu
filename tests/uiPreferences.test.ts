@@ -33,6 +33,26 @@ test("hiding navigation survives reopening without collapsing the sidebar", asyn
   expect(reduceUiPreferences(hidden, { type: "toggleSidebar" }).toolbarHidden).toBe(true);
 });
 
+test("external links keep the Little Arc default unless explicitly disabled", async () => {
+  expect(defaultUiPreferences.externalLinksInLittleArc).toBe(true);
+  for (const value of [undefined, "false", null, true]) {
+    const restored = await loadUiPreferences(async () =>
+      JSON.stringify({ ...defaultUiPreferences, externalLinksInLittleArc: value })
+    );
+    expect(restored.externalLinksInLittleArc).toBe(true);
+  }
+  const disabled = reduceUiPreferences(defaultUiPreferences, {
+    type: "setExternalLinksInLittleArc", enabled: false,
+  });
+  let saved = "";
+  await saveUiPreferences(async (json) => { saved = json; }, disabled);
+  const restored = await loadUiPreferences(async () => saved);
+  expect(restored.externalLinksInLittleArc).toBe(false);
+  expect(reduceUiPreferences(restored, {
+    type: "setExternalLinksInLittleArc", enabled: true,
+  }).externalLinksInLittleArc).toBe(true);
+});
+
 test("sidebar toggle collapses and expands from the current preference", () => {
   const collapsed = reduceUiPreferences(defaultUiPreferences, {
     type: "toggleSidebar",

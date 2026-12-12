@@ -199,6 +199,7 @@ export interface UiPreferences {
   spacePalettes?: Record<string, SpacePalette>;
   fullscreen: boolean;
   autoPictureInPicture: boolean;
+  externalLinksInLittleArc: boolean;
   searchEngine: SearchEngine;
   siteSearches: SiteSearchEntry[];
   boosts: SiteBoost[];
@@ -235,6 +236,7 @@ export type UiPreferenceAction =
   | { type: "resetLayout" }
   | { type: "setFullscreen"; fullscreen: boolean }
   | { type: "setAutoPictureInPicture"; enabled: boolean }
+  | { type: "setExternalLinksInLittleArc"; enabled: boolean }
   | { type: "setSearchEngine"; searchEngine: SearchEngine }
   | { type: "setSiteSearches"; siteSearches: SiteSearchEntry[] }
   | { type: "setBoosts"; boosts: SiteBoost[] }
@@ -254,6 +256,7 @@ export const defaultUiPreferences: UiPreferences = {
   colorMode: "system",
   fullscreen: true,
   autoPictureInPicture: true,
+  externalLinksInLittleArc: true,
   searchEngine: "google",
   siteSearches: [],
   boosts: [],
@@ -401,6 +404,9 @@ export function reduceUiPreferences(
   }
   if (action.type === "setAutoPictureInPicture") {
     return { ...preferences, autoPictureInPicture: action.enabled };
+  }
+  if (action.type === "setExternalLinksInLittleArc") {
+    return { ...preferences, externalLinksInLittleArc: action.enabled };
   }
   if (action.type === "setSearchEngine") {
     return { ...preferences, searchEngine: action.searchEngine };
@@ -562,6 +568,7 @@ export async function loadUiPreferences(
       return {
         ...existing,
         toolbarHidden: prefs.toolbarHidden === true,
+        externalLinksInLittleArc: prefs.externalLinksInLittleArc !== false,
         colorMode: normalizeColorMode(prefs.colorMode),
         language: normalizeLanguage(prefs.language),
         ...(spacePalettes ? { spacePalettes } : {}),

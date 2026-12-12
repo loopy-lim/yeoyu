@@ -46,6 +46,7 @@ function Harness() {
   api = useBrowserWorkflows({
     onError: (error) => { throw Error("unexpected hook error: " + error); },
     onNotice() {},
+    externalLinksReady: true,
     onExternalTab() { throw Error("unexpected external launch"); },
     canPreviewTab: id => id === "t1",
     onContentTab: (snapshot, source, mode) => opened.push(`${snapshot}:${source}:${mode}`),
