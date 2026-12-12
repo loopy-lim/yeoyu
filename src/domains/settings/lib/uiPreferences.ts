@@ -19,7 +19,7 @@ export function currentThemePreset(ui: UiPreferences): ThemePreset {
     appearance: ui.appearance,
     colorMode: ui.colorMode ?? "system",
     colorSource: ui.colorSource ?? "space",
-    customColor: ui.colorSource === "custom" ? ui.customColor : undefined,
+    customColor: ui.customColor,
   };
 }
 
@@ -28,9 +28,9 @@ function readThemePreset(value: unknown): ThemePreset | undefined {
   const { appearance, colorMode, colorSource, customColor } = value as Partial<ThemePreset>;
   if (appearance !== "lavender" && appearance !== "warm") return;
   if (colorMode !== "system" && colorMode !== "light" && colorMode !== "dark") return;
-  if (colorSource === "space" || colorSource === "appearance")
-    return { appearance, colorMode, colorSource };
   const color = normalizeCustomColor(customColor);
+  if (colorSource === "space" || colorSource === "appearance")
+    return { appearance, colorMode, colorSource, customColor: color ?? undefined };
   if (colorSource === "custom" && color)
     return { appearance, colorMode, colorSource, customColor: color };
 }
@@ -401,7 +401,9 @@ export function reduceUiPreferences(
     return { ...preferences, savedTheme: currentThemePreset(preferences) };
   if (action.type === "applyTheme") {
     const preset = readThemePreset(action.preset);
-    return preset ? { ...preferences, ...preset } : preferences;
+    if (!preset) return preferences;
+    const savedTheme = preferences.savedTheme ?? currentThemePreset(preferences);
+    return { ...preferences, ...preset, savedTheme };
   }
   if (action.type === "resetColors") {
     const { colorSource: _source, customColor: _color, savedTheme: _saved, ...rest } = preferences;

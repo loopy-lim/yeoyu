@@ -23,7 +23,13 @@ const subscribe = (listener: () => void) => {
   };
 };
 const useScheme = () => useSyncExternalStore(subscribe, () => systemScheme);
+let discardColor: (() => void) | undefined;
 mock.module("react-native", () => ({
+  Alert: {
+    alert: (_title: string, _message: string, buttons: { onPress?: () => void }[]) => {
+      discardColor = buttons[1].onPress;
+    },
+  },
   View: ({
     className,
     children,
@@ -175,6 +181,32 @@ try {
   await act(() => button("Restore default colors").props.onPress());
   assert.equal(current!.savedTheme, undefined);
   assert.equal(current!.customColor, undefined);
+  await act(() => input().props.onChangeText("#123456"));
+  await act(() => button("Apply custom color").props.onPress());
+  assert.equal(current!.savedTheme, undefined);
+  await act(() => input().props.onChangeText("#abcdef"));
+  await act(() => choice("Sage").props.onPress());
+  assert.equal(current!.customColor, "#82b478");
+  await act(() => choice("Midnight").props.onPress());
+  assert.equal(current!.customColor, "#7d94d4");
+  await act(() => choice("My theme").props.onPress());
+  assert.equal(current!.customColor, "#123456");
+  assert.equal(input().props.value, "#123456");
+  await act(() => input().props.onChangeText("#456789"));
+  await act(() => button("Apply custom color").props.onPress());
+  await act(() => choice("Sage").props.onPress());
+  assert.equal(current!.customColor, "#456789");
+  assert.ok(discardColor);
+  await act(() => discardColor!());
+  assert.equal(current!.customColor, "#82b478");
+  await act(() => choice("My theme").props.onPress());
+  assert.equal(input().props.value, "#123456");
+  await act(() => button("Restore default colors").props.onPress());
+  await act(() => choice("Sage").props.onPress());
+  await act(() => choice("Midnight").props.onPress());
+  await act(() => choice("My theme").props.onPress());
+  assert.equal(choice("Custom color").props.disabled, true);
+  await act(() => button("Restore default colors").props.onPress());
   await act(() => input().props.onChangeText("invalid"));
   assert.equal(button("Apply custom color").props.disabled, true);
   assert.equal(

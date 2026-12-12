@@ -98,6 +98,24 @@ test("mode changes persist independently of tint and layout, and reset colors re
   }
 });
 
+test("Sage and Midnight preserve the last applied custom color without an explicit save", async () => {
+  const custom = reduceUiPreferences(defaultUiPreferences, { type: "setCustomColor", color: "#123456" });
+  const sage = { appearance: "warm", colorMode: "light", colorSource: "custom", customColor: "#82b478" } as const;
+  const midnight = { appearance: "lavender", colorMode: "dark", colorSource: "custom", customColor: "#7d94d4" } as const;
+  for (const colorSource of ["custom", "space", "appearance"] as const) {
+    const initial = { ...custom, colorSource };
+    expect(initial.savedTheme).toBeUndefined();
+    const first = reduceUiPreferences(initial, { type: "applyTheme", preset: sage });
+    expect(first).toMatchObject(sage);
+    const second = reduceUiPreferences(first, { type: "applyTheme", preset: midnight });
+    expect(second).toMatchObject(midnight);
+    const loaded = await loadUiPreferences(async () => JSON.stringify(second));
+    expect(loaded.savedTheme).toEqual({ appearance: "lavender", colorMode: "system", colorSource, customColor: "#123456" });
+    const restored = reduceUiPreferences(loaded, { type: "applyTheme", preset: loaded.savedTheme! });
+    expect(restored).toMatchObject(initial);
+  }
+});
+
 test("a saved theme restores only colors, survives restart and resets separately from Space palettes", async () => {
   const custom = reduceUiPreferences(defaultUiPreferences, { type: "setCustomColor", color: "#17c" });
   const saved = reduceUiPreferences({ ...custom, appearance: "warm", colorMode: "dark" }, { type: "saveTheme" });

@@ -2,7 +2,7 @@ import { cva } from "class-variance-authority";
 import { cn } from "@/shared/ui/lib/cn";
 import { ThemeScope } from "@/shared/ui/component/ThemeScope";
 import React, { useMemo, useState } from "react";
-import { Pressable, Text, TextInput, useColorScheme, View } from "react-native";
+import { Alert, Pressable, Text, TextInput, useColorScheme, View } from "react-native";
 import { resolveTheme, WORKSPACE_PALETTE } from "@/shared/ui/constants/theme";
 import { useTheme } from "@/shared/ui/lib/themeContext";
 import { ChromeIcon } from "@/shared/ui/component/ChromeIcon";
@@ -111,11 +111,23 @@ export function AppearanceSettings({
   const matches = (preset: ThemePreset) =>
     current.appearance === preset.appearance && current.colorMode === preset.colorMode &&
     current.colorSource === preset.colorSource && current.customColor === preset.customColor;
-  const apply = (preset: ThemePreset) => {
-    onChange({ type: "applyTheme", preset });
-    setEditorVersion((version) => version + 1);
-  };
   const saved = ui.savedTheme;
+  const apply = (preset: ThemePreset) => {
+    const confirm = () => {
+      onChange({ type: "applyTheme", preset });
+      setEditorVersion((version) => version + 1);
+    };
+    const color = ui.customColor;
+    if (saved && color && color !== saved.customColor && color !== preset.customColor &&
+        color !== sage.customColor && color !== midnight.customColor) {
+      Alert.alert(tr("color.replaceColor"), tr("color.replaceColorHelp", { color }), [
+        { text: tr("common.cancel"), style: "cancel" },
+        { text: tr("color.discardColor"), style: "destructive", onPress: confirm },
+      ]);
+      return;
+    }
+    confirm();
+  };
   const canSave = hydrated && !matches(sage) && !matches(midnight) && (!saved || !matches(saved));
   return (
     <>
@@ -132,7 +144,7 @@ export function AppearanceSettings({
             accessibilityState={{ disabled: !canSave }}
             disabled={!canSave}
             onPress={() => onChange({ type: "saveTheme" })}
-            className={cn(settingsClasses.action, "self-start", choiceClasses({ disabled: !canSave }))}
+            className={cn(settingsClasses.action, choiceClasses({ disabled: !canSave }))}
           >
             <Text className={c.text}>{tr(saved ? "color.replaceTheme" : "color.saveTheme")}</Text>
           </Pressable>

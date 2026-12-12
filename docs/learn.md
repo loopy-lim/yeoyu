@@ -48,7 +48,9 @@ Switch to another Space and check the sidebar. The favorite is still there. The 
 
 In **Settings → Appearance**, choose a color mode and base appearance. To use the same tint everywhere, apply a custom color and choose **Save current theme**. To follow each Space's palette, select **Current Space** as the color source before saving.
 
-Try **Sage** or **Midnight**, then choose **My theme** to return to the combination you saved. You can keep one combination on this device. **Restore default colors** removes it and your custom color without deleting individual Space palettes.
+**Sage** and **Midnight** replace the color mode, base appearance, color source and custom color. If you haven’t saved a theme, the app saves your current combination automatically, using the last color you applied rather than any HEX draft. Choose **My theme** to restore it.
+
+This device keeps one combination. To keep a new color instead of the saved one, choose **Replace my theme** before switching. **Restore default colors** removes it and your custom color without deleting individual Space palettes.
 
 ## Default shortcuts
 
