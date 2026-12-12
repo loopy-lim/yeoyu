@@ -44,6 +44,8 @@ A Space is a collection of related tabs. Press and hold a regular tab in the sid
 
 Switch to another Space and check the sidebar. The favorite is still there. The tab pinned in the original Space isn't.
 
+To spot your travel Space by its background, open the Space list, choose **Edit this space’s colors → Space background → Lagoon**, then tap **Apply**. The gradient appears on new tabs, the empty canvas and the sidebar. You can give another Space a different background. Select **Default** to return just this Space’s background to its usual colors.
+
 ## Default shortcuts
 
 | Action | Keys |

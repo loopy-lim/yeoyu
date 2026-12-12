@@ -1,7 +1,7 @@
 import type { UiPreferences } from "@/domains/settings/lib/uiPreferences";
 import { normalizeCustomColor } from "@/domains/settings/lib/uiPreferences";
 
-import { readSpacePalettes, type SpacePalette } from "@/domains/workspaces/lib/spacePalette";
+import { readSpacePalettes, type SpaceStyle } from "@/domains/workspaces/lib/spacePalette";
 
 export const MAX_ARCHIVE_BYTES = 8 * 1024 * 1024;
 const MAX_ITEMS = 10_000;
@@ -124,8 +124,8 @@ export function bookmarksToHtml(archiveJson: string): string {
   return lines.join("\n");
 }
 
-export type PortablePresentation = Pick<UiPreferences, "appearance" | "colorMode" | "colorSource" | "customColor" | "sidebarCollapsed" | "sidebarWidth" | "framePx"> & { schema: 1; spaceTints?: (SpacePalette | null)[] };
-export function importedSpacePalettes(tints: (SpacePalette | null)[], appended: readonly { id: string }[]) {
+export type PortablePresentation = Pick<UiPreferences, "appearance" | "colorMode" | "colorSource" | "customColor" | "sidebarCollapsed" | "sidebarWidth" | "framePx"> & { schema: 1; spaceTints?: (SpaceStyle | null)[] };
+export function importedSpacePalettes(tints: (SpaceStyle | null)[], appended: readonly { id: string }[]) {
   if (appended.length !== tints.length) throw invalid();
   return Object.fromEntries(tints.flatMap((p, i) => p ? [[appended[i].id, p] as const] : []));
 }
