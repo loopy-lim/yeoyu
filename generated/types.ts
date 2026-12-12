@@ -235,6 +235,7 @@ export type TabFavoriteInput = {
 export type TabPinnedInput = {
   tabId: string;
   pinned: boolean;
+  folderId?: string | null;
 };
 
 export type TabWorkspaceInput = {

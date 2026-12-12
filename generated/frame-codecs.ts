@@ -10041,7 +10041,6 @@ export const tabSetFavoriteCodec: FrameCodec<TabFavoriteInput, Snapshot> = {
 export const tabSetPinnedCodec: FrameCodec<TabPinnedInput, Snapshot> = {
   commandId: 13,
   execution: "sync",
-  syncFields: ["tabId","pinned"],
 
   encode(args: TabPinnedInput): ArrayBuffer {
     // [cmd_id: u16 LE][postcard(TabPinnedInput)]
@@ -10051,23 +10050,16 @@ export const tabSetPinnedCodec: FrameCodec<TabPinnedInput, Snapshot> = {
     parts.push(cmdId);
     parts.push(_pcEncodeString(args.tabId));
     parts.push(new Uint8Array([args.pinned ? 1 : 0]));
+    {
+      const _opt = args.folderId;
+      if (_opt === null || _opt === undefined) {
+        parts.push(new Uint8Array([0]));
+      } else {
+        parts.push(new Uint8Array([1]));
+        parts.push(_pcEncodeString(_opt));
+      }
+    }
     return _pcConcatUint8Arrays(parts).buffer as ArrayBuffer;
-  },
-
-  encodeInto(args: TabPinnedInput, reuse?: Uint8Array): Uint8Array {
-    let out = reuse ?? new Uint8Array(64);
-    let w = 0;
-    const ensure = (need: number) => {
-      if (w + need <= out.length) return;
-      const grown = new Uint8Array(Math.max(out.length * 2, w + need));
-      grown.set(out.subarray(0, w));
-      out = grown;
-    };
-    ensure(2);
-    out[w++] = 13; out[w++] = 0;
-    { const _s = args.tabId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
-    { ensure(1); out[w++] = args.pinned ? 1 : 0; }
-    return out.subarray(0, w);
   },
 
   decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {
