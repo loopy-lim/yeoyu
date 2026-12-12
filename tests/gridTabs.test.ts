@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { Tab } from "@generated/types";
+import type { Tab } from "@/shared/core/types";
 import { detachGridPane, gridLayoutFor } from "../src/domains/workspaces/lib/gridTabs";
 
 test("detach keeps the other panes in order, including the transition to two panes", () => {

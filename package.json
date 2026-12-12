@@ -1,74 +1,32 @@
 {
   "name": "yeoyu",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "private": true,
   "packageManager": "bun@1.4.3",
   "scripts": {
-    "android": "react-native run-android",
-    "ios": "react-native run-ios",
-    "start": "react-native start",
+    "dev": "nsh dev App.tsx",
+    "run": "nsh run App.tsx",
+    "build:nsh": "nsh build App.tsx --release --out android/app/src/main/assets/nsh",
+    "build:android": "./scripts/build-android.sh Debug",
+    "check": "./scripts/check.sh",
+    "typecheck": "nsh check",
     "test": "bun test tests",
-    "typecheck": "tsc --noEmit",
-    "codegen": "bun .deps/unikit-bridge/packages/rustra/src/cli/index.ts codegen --config unikit.json"
+    "test:nsh": "nsh test nsh-tests/app.test.tsx"
   },
   "dependencies": {
     "@noble/ciphers": "2.4.0",
     "@noble/curves": "2.4.0",
     "@noble/hashes": "2.4.0",
-    "@unikit-bridge/generated-react-native": "workspace:*",
-    "@unikit-bridge/rustra": "file:.deps/unikit-bridge/packages/rustra",
-    "@unikit-bridge/ui": "0.6.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
-    "lucide-react": "1.75.0",
-    "lucide-react-native": "1.75.0",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "react-hook-form": "7.92.0",
-    "react-native": "0.87.1",
-    "react-native-safe-area-context": "^5.10.1",
-    "react-native-svg": "15.16.1",
-    "react-native-url-polyfill": "4.0.0",
-    "tailwind-merge": "3.7.0",
-    "tailwindcss": "4.3.3",
-    "uniwind": "1.14.0"
+    "tailwind-merge": "3.7.0"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.0",
-    "@babel/preset-env": "^7.29.0",
-    "@babel/runtime": "^7.29.0",
-    "@react-native-community/cli": "20.2.0",
-    "@react-native-community/cli-platform-android": "20.2.0",
-    "@react-native-community/cli-platform-ios": "20.2.0",
-    "@react-native/babel-preset": "0.87.1",
-    "@react-native/metro-config": "0.87.1",
-    "@react-native/typescript-config": "0.87.1",
     "@types/bun": "^1.4.2",
-    "@types/react": "^19.3.0",
-    "@types/react-test-renderer": "^19.3.0",
     "prettier": "3.9.10",
-    "react-test-renderer": "19.3.0",
     "typescript": "7.0.2"
   },
   "engines": {
     "node": ">= 26.0.0"
-  },
-  "overrides": {
-    "@unikit-bridge/rustra": "file:.deps/unikit-bridge/packages/rustra",
-    "metro": "0.87.0",
-    "metro-cache": "0.87.0",
-    "metro-resolver": "0.87.0",
-    "metro-transform-worker": "0.87.0"
-  },
-  "codegenConfig": {
-    "name": "BrowserSurfaceSpec",
-    "type": "components",
-    "jsSrcsDir": "modules/browser-surface/src",
-    "android": {
-      "javaPackageName": "dev.browser"
-    }
-  },
-  "workspaces": [
-    "modules/unikit-jsi"
-  ]
+  }
 }
