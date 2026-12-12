@@ -38,6 +38,8 @@ Press and hold a sidebar folder and choose **New subfolder**. From the same menu
 
 ## What goes to my Firefox account?
 
+If matching folder names or bookmark URLs make it unclear which items belong together, or a move would mix items from different Spaces, sync pauses for those items and their descendants. Other items continue to sync. The pause survives an app restart. You can’t choose the matching items manually in the app yet.
+
 | Item | During sync | With separate approval |
 | --- | --- | --- |
 | Bookmarks | Send and receive changes, including folder hierarchy. | No extra step. |
