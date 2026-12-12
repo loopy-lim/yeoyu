@@ -11,6 +11,7 @@ export interface SidebarSplit {
 export interface SidebarFolder {
   folder: BookmarkFolder;
   bookmarks: Bookmark[];
+  pageCount: number;
   visibleBookmarks: Bookmark[];
   containsFocused: boolean;
   children: SidebarFolder[];
@@ -52,6 +53,7 @@ function buildFolderTree(
     return {
       folder,
       bookmarks,
+      pageCount: children.reduce((total, child) => total + child.pageCount, bookmarks.length),
       visibleBookmarks: bookmarks.filter(visibleBookmark),
       containsFocused,
       children,
@@ -71,33 +73,6 @@ export function findSidebarFolder(
     if (nested) return nested;
   }
   return undefined;
-}
-
-/** Hide empty same-title roots when a populated copy is already shown. */
-function dedupeRootFoldersByTitle(
-  folders: readonly SidebarFolder[]
-): SidebarFolder[] {
-  const bestByTitle = new Map<string, SidebarFolder>();
-  for (const item of folders) {
-    const key = item.folder.title.trim().toLowerCase();
-    const prior = bestByTitle.get(key);
-    if (!prior) {
-      bestByTitle.set(key, item);
-      continue;
-    }
-    const priorScore =
-      prior.bookmarks.length + prior.children.length;
-    const nextScore = item.bookmarks.length + item.children.length;
-    if (nextScore > priorScore) bestByTitle.set(key, item);
-  }
-  const winners = new Set(
-    [...bestByTitle.values()].map((item) => item.folder.id)
-  );
-  return folders.filter((item) => {
-    const key = item.folder.title.trim().toLowerCase();
-    if (!bestByTitle.has(key)) return true;
-    return winners.has(item.folder.id);
-  });
 }
 
 export function sidebarPresentation(input: {
@@ -160,15 +135,13 @@ export function sidebarPresentation(input: {
     );
   };
   const groupedTabs = new Set<string>();
-  const folders = dedupeRootFoldersByTitle(
-    buildFolderTree(
-      spaceFolders,
-      spaceBookmarks,
-      owners,
-      focusedId,
-      visibleBookmark,
-      groupedTabs
-    )
+  const folders = buildFolderTree(
+    spaceFolders,
+    spaceBookmarks,
+    owners,
+    focusedId,
+    visibleBookmark,
+    groupedTabs
   );
   const remaining = content.filter((tab) => !paired.has(tab.id));
   const local = remaining.filter(

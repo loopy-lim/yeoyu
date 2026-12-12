@@ -38,6 +38,7 @@ import type {
   LocalBookmarkSnapshot,
 } from "../src/domains/sync/lib/model";
 import { buildAuthorizationFlow } from "../src/domains/sync/lib/fxa";
+import type { BookmarkRecord } from "../src/domains/sync/lib/bookmarkTree";
 import { TOKENSERVER_URL, decryptRecordCleartext } from "../src/domains/sync/lib/sync15";
 import {
   SyncStore,
@@ -455,14 +456,17 @@ class MockLocalAdapter implements LocalAdapter {
       } else if (op.kind === "upsertFolder") {
         const id = op.localId ?? `remote-folder:${op.guid ?? "?"}`;
         const folder = this.snapshot.bookmarkFolders.find((f) => f.id === id);
-        if (folder) folder.title = op.title;
-        else this.snapshot.bookmarkFolders.push({ id, title: op.title });
+        if (!op.title.trim()) throw Error("Empty folder name");
+        const fields = { title: op.title, parentFolderId: op.parentFolderId };
+        if (folder) Object.assign(folder, fields);
+        else this.snapshot.bookmarkFolders.push({ id, ...fields });
       } else if (op.kind === "deleteBookmark") {
         this.snapshot.bookmarks = this.snapshot.bookmarks.filter((b) => b.id !== op.localId);
       } else if (op.kind === "deleteFolder") {
-        this.snapshot.bookmarkFolders = this.snapshot.bookmarkFolders.filter(
-          (f) => f.id !== op.localId
-        );
+        const parent = this.snapshot.bookmarkFolders.find(f => f.id === op.localId)?.parentFolderId ?? "";
+        this.snapshot.bookmarkFolders = this.snapshot.bookmarkFolders.filter(f => f.id !== op.localId);
+        for (const f of this.snapshot.bookmarkFolders) if (f.parentFolderId === op.localId) f.parentFolderId = parent;
+        for (const b of this.snapshot.bookmarks) if (b.folderId === op.localId) b.folderId = parent;
       } else if (op.kind === "setBookmarkFolder") {
         const existing = this.snapshot.bookmarks.find((b) => b.id === op.localId);
         if (existing) existing.folderId = op.folderId;
@@ -1274,6 +1278,211 @@ describe("storage channel isolation (V-5)", () => {
 
 // ---------------------------------------------------------------------------
 // Upload orchestration matrix (V-4 / T-6) — SyncStore receive → merge → POST
+
+function wireBookmarks(records: BookmarkRecord[], modified = 1) {
+  return records.map(r => bso(r.id, envelope(BOOKMARK_KEYS.bundle, JSON.stringify(r)), modified));
+}
+
+function postedBookmarks(http: FakeHttp): BookmarkRecord[] {
+  return postCalls(http).flatMap(call => {
+    const records: { id: string; payload: string }[] = JSON.parse(call.body!);
+    return records.map(r => JSON.parse(decryptRecordCleartext(BOOKMARK_KEYS.bundle, { ...r, modified: 1 })));
+  });
+}
+
+function folderRecord(id: string, parentid: string, ...children: string[]): BookmarkRecord {
+  return { id, type: "folder", title: id, parentid, children };
+}
+
+function syncedAdapter(store: SyncStore, snapshot: LocalBookmarkSnapshot) {
+  const adapter = new MockLocalAdapter(snapshot);
+  store.setLocalAdapter({ getLocalSnapshot: () => snapshot, async applyIncoming(ops) {
+    const before = structuredClone(snapshot);
+    await adapter.applyIncoming(ops);
+    store.noteBookmarkChanges(before, snapshot, true);
+    for (const op of ops) {
+      if ((op.kind === "upsertBookmark" || op.kind === "upsertFolder") && op.guid && !op.localId) {
+        store.assignRemoteGuid(`${op.kind === "upsertFolder" ? "remote-folder" : "remote"}:${op.guid}`, op.guid);
+      }
+    }
+  } });
+}
+
+for (const reverse of [true, false]) test(`one flight publishes both sides of dependent moves (reverse: ${reverse})`, async () => {
+  const initial = [folderRecord("mobile", "places", ...(reverse ? ["a"] : ["x", "a", "b"])),
+    folderRecord("a", "mobile", ...(reverse ? ["b", "doc"] : ["doc"])), folderRecord("b", reverse ? "a" : "mobile"),
+    { id: "doc", type: "bookmark", title: "Doc", bmkUri: "https://doc.example", parentid: "a" },
+    ...(reverse ? [] : [folderRecord("x", "mobile")])];
+  const { store, http, storage } = connectedStore({ bookmarksRecords: wireBookmarks(initial) });
+  const snapshot = localSnapshot([]);
+  syncedAdapter(store, snapshot);
+  await store.load();
+  await store.runSync();
+  const id = (name: string) => `remote-folder:${name}`;
+  const before = structuredClone(snapshot);
+  for (const [name, parent] of Object.entries(reverse ? { a: "b", b: "" } : { a: "x", b: "a" })) {
+    snapshot.bookmarkFolders.find(f => f.id === id(name))!.parentFolderId = parent ? id(parent) : "";
+  }
+  store.noteBookmarkChanges(before, snapshot);
+  const result = await store.runSync();
+  expect(result.kind).toBe("ok");
+  const server = new Map([...initial, ...postedBookmarks(http)].map(r => [r.id, r]));
+  expect(server.get("mobile")?.children).toEqual([reverse ? "b" : "x"]);
+  expect(server.get("a")).toMatchObject({ parentid: reverse ? "b" : "x", children: reverse ? ["doc"] : ["doc", "b"] });
+  expect(server.get("b")).toMatchObject({ parentid: reverse ? "mobile" : "a", children: reverse ? ["a"] : [] });
+  expect(store.getState().pendingUploads).toBe(0);
+  expect(deserializeOutbound(storage.outbound)?.retryUpload).toBeUndefined();
+  expect(readPersistedTree(storage.tree)?.roots.find(r => r.guid === "mobile")?.children?.[0]?.guid).toBe(reverse ? "b" : "x");
+  expect(postCalls(http).length).toBeLessThanOrEqual(3);
+  expect(postCalls(http).slice(1).every(c => c.headers?.["X-If-Unmodified-Since"] === "8.25")).toBe(true);
+  const peer = connectedStore({ bookmarksRecords: wireBookmarks([...server.values()]) });
+  const remote = localSnapshot([]);
+  syncedAdapter(peer.store, remote);
+  await peer.store.load();
+  expect(await peer.store.runSync()).toMatchObject({ kind: "ok", uploaded: 0 });
+  expect(remote.bookmarkFolders).toEqual(expect.arrayContaining(snapshot.bookmarkFolders));
+  expect(remote.bookmarks).toEqual(snapshot.bookmarks);
+});
+
+test("a partial ACK stops dependent moves until a later sync and preserves the original GUIDs", async () => {
+  const records = [folderRecord("mobile", "places", "a"), folderRecord("a", "mobile", "b"), folderRecord("b", "a")];
+  const { store, http, storage } = connectedStore({ bookmarksRecords: wireBookmarks(records) });
+  const snapshot = localSnapshot([]);
+  syncedAdapter(store, snapshot);
+  await store.load();
+  await store.runSync();
+  for (const f of snapshot.bookmarkFolders) {
+    f.parentFolderId = f.title === "a" ? "remote-folder:b" : "";
+    store.noteLocalChange(f.id);
+  }
+  http.handler = chainHandlers(http.handler, async req => req.method === "POST" && req.url.includes("/storage/bookmarks") ? {
+    status: 200, headers: { "X-Last-Modified": "8" }, body: JSON.stringify({ success: ["mobile"], failed: { b: "rejected" }, modified: 8 }),
+  } : undefined);
+  expect(await store.runSync()).toMatchObject({ kind: "ok", uploaded: 1 });
+  expect(postCalls(http)).toHaveLength(1);
+  expect(postedBookmarks(http).some(r => r.id === "a")).toBe(false);
+  const saved = deserializeOutbound(storage.outbound)!;
+  expect(saved.remoteRaw.b?.cleartext.parentid).toBe("a");
+  expect(saved.retryUpload).toBe(true);
+  const next = new SyncStore(storage, scriptHttp({ collectionsModified: 8 }));
+  syncedAdapter(next, snapshot);
+  await next.load();
+  expect((await next.runSync()).kind).toBe("ok");
+  const settled = deserializeOutbound(storage.outbound)!;
+  expect(settled.remoteRaw.a?.cleartext.parentid).toBe("b");
+  expect(settled.remoteRaw.b?.cleartext.children).toEqual(["a"]);
+  expect(settled.guidByLocalId).toEqual(saved.guidByLocalId);
+});
+
+for (const status of [200, 412]) for (const edit of [false, true]) test(`delayed child tombstone after native promotion and restart (POST ${status}, new user edit: ${edit})`, async () => {
+  const script: SyncServerScript = { collectionsModified: 1, bookmarksRecords: wireBookmarks([
+    folderRecord("mobile", "places", "gp"), folderRecord("gp", "mobile", "gc"), folderRecord("gc", "gp"),
+  ]) };
+  const { storage, http } = connectedStore(script);
+  const snapshot = localSnapshot([]);
+  const start = async () => {
+    const store = new SyncStore(storage, http, { nowMs: () => 500_000 });
+    syncedAdapter(store, snapshot);
+    await store.load();
+    return store;
+  };
+  const store = await start();
+  await store.runSync();
+  script.collectionsModified = 100;
+  script.bookmarksRecords = wireBookmarks([{ id: "gp", deleted: true }], 100);
+  script.postStatus = status;
+  script.postModified = 100.5;
+  await store.runSync();
+  expect(snapshot.bookmarkFolders).toEqual([{ id: "remote-folder:gc", parentFolderId: "", title: "gc" }]);
+  expect(deserializeOutbound(storage.outbound)?.dirty["remote-folder:gc"]?.changedAtMs).toBeLessThanOrEqual(100_000);
+  await store.runSync();
+  expect(postedBookmarks(http).find(r => r.id === "gc")?.parentid).toBe("mobile");
+  expect(postedBookmarks(http).find(r => r.id === "mobile")?.children).toEqual(["gc"]);
+  expect(!!deserializeOutbound(storage.outbound)?.dirty["remote-folder:gc"]).toBe(status === 412);
+  script.collectionsModified = 101;
+  script.bookmarksRecords = wireBookmarks([{ id: "gc", deleted: true }], 100);
+  script.postStatus = 200;
+  const restarted = await start();
+  if (edit) {
+    snapshot.bookmarkFolders[0]!.title = "Edited";
+    restarted.noteLocalChange("remote-folder:gc", 510_000);
+  }
+  http.calls = [];
+  expect((await restarted.runSync()).kind).toBe("ok");
+  expect(snapshot.bookmarkFolders.map(f => f.title)).toEqual(edit ? ["Edited"] : []);
+  expect(postedBookmarks(http).filter(r => r.id === "gc").map(r => r.title)).toEqual(edit ? ["Edited"] : []);
+});
+
+for (const remove of [false, true]) test(`live ACK cannot clear a user change made during POST (delete: ${remove})`, async () => {
+  const script = { collectionsModified: 1, bookmarksRecords: wireBookmarks([folderRecord("mobile", "places", "f"), folderRecord("f", "mobile")]) };
+  const { store, http } = connectedStore(script);
+  const snapshot = localSnapshot([]);
+  syncedAdapter(store, snapshot);
+  await store.load();
+  await store.runSync();
+  const row = snapshot.bookmarkFolders[0]!;
+  row.title = "First";
+  store.noteLocalChange(row.id, 3000);
+  http.handler = chainHandlers(http.handler, async request => {
+    if (request.method === "POST" && request.url.includes("/storage/bookmarks") && script.collectionsModified === 1) {
+      const before = structuredClone(snapshot);
+      if (remove) snapshot.bookmarkFolders = [];
+      else row.title = "Second";
+      store.noteBookmarkChanges(before, snapshot);
+    }
+    return undefined;
+  });
+  await store.runSync();
+  expect(store.getState().pendingUploads).toBe(1);
+  script.collectionsModified = 2;
+  await store.runSync();
+  expect(postedBookmarks(http).at(-1)).toMatchObject(remove ? { id: "f", deleted: true } : { id: "f", title: "Second" });
+  expect(store.getState().pendingUploads).toBe(0);
+});
+
+test("blank remote titles have stable native display values without writing the fallbacks back", async () => {
+  const records = [folderRecord("mobile", "places", "f"), { ...folderRecord("f", "mobile", "page"), title: "  ", custom: 3 },
+    { id: "page", parentid: "f", type: "bookmark", title: "", bmkUri: "https://blank.example" }];
+  const { store, http } = connectedStore({ bookmarksRecords: wireBookmarks(records) });
+  const snapshot = localSnapshot([]);
+  syncedAdapter(store, snapshot);
+  await store.load();
+  expect(await store.runSync()).toMatchObject({ kind: "ok", uploaded: 0 });
+  expect(snapshot.bookmarkFolders[0]?.title).toBe("Folder");
+  expect(snapshot.bookmarks[0]?.title).toBe("https://blank.example");
+  snapshot.bookmarks[0]!.folderId = "";
+  store.noteLocalChange(snapshot.bookmarks[0]!.id);
+  await store.runSync();
+  expect(postedBookmarks(http).find(r => r.id === "f")).toMatchObject({ children: [], title: "  ", custom: 3 });
+  expect(postedBookmarks(http).find(r => r.id === "page")).toMatchObject({ title: "", parentid: "mobile" });
+  snapshot.bookmarkFolders[0]!.title = "My title";
+  store.noteLocalChange(snapshot.bookmarkFolders[0]!.id);
+  await store.runSync();
+  expect(postedBookmarks(http).at(-1)).toMatchObject({ id: "f", title: "My title" });
+});
+
+test("interruption after first tree save does not strand unbound local records on an unchanged restart", async () => {
+  const snapshot = localSnapshot([{ id: "local", title: "Local", url: "https://local.example", folderId: "parent" }], [{ id: "parent", title: "Parent" }]);
+  const { store, storage, http } = connectedStore({ bookmarksRecords: wireBookmarks([
+    folderRecord("mobile", "places", "remote"), folderRecord("remote", "mobile"),
+  ]) });
+  syncedAdapter(store, snapshot);
+  const save = storage.saveTree;
+  storage.saveTree = async json => { await save(json); throw Error("interrupted"); };
+  await store.load();
+  await store.runSync();
+  expect(postCalls(http)).toHaveLength(0);
+  expect(deserializeOutbound(storage.outbound)?.localIdByGuid.remote).toBe("remote-folder:remote");
+  storage.saveTree = save;
+  const restarted = new SyncStore(storage, http);
+  syncedAdapter(restarted, snapshot);
+  await restarted.load();
+  expect(await restarted.runSync()).toMatchObject({ kind: "ok", uploaded: 3 });
+  const saved = deserializeOutbound(storage.outbound)!;
+  expect(saved.remoteRaw.mobile?.cleartext.children).toEqual(["remote", saved.guidByLocalId.parent]);
+  expect(saved.remoteRaw[saved.guidByLocalId.local!]!.cleartext.parentid).toBe(saved.guidByLocalId.parent);
+  expect(bookmarkGetCalls(http)).toBe(1);
+});
 
 describe("upload orchestration (V-4)", () => {
   test("D10 initial full upload marks local snapshot dirty and POSTs bookmarks", async () => {
@@ -2410,9 +2619,8 @@ test("an explicit Space send patches only the bound workspace name under the col
     getSnapshot: () => snapshot, activateWorkspace: async () => snapshot,
     createWorkspace: unexpected, renameWorkspace: unexpected, removeWorkspace: unexpected,
     moveWorkspace: unexpected, createTab: unexpected, closeTab: unexpected, renameTab: unexpected,
-    setFavorite: unexpected, setPinned: unexpected, bookmarkFolderCreate: unexpected,
-    bookmarkFolderRename: unexpected, bookmarkFolderSetParent: unexpected, bookmarkFolderRemove: unexpected,
-    bookmarkCreate: unexpected, bookmarkUpdate: unexpected, bookmarkRemove: unexpected, skipLocalId: unexpected,
+    setFavorite: unexpected, setPinned: unexpected, syncPutFolder: unexpected,
+    syncPutBookmark: unexpected, syncRemoveFolder: unexpected, syncRemoveBookmark: unexpected,
   });
   await store.load();
   expect((await store.runSync()).kind).toBe("ok");
@@ -2453,9 +2661,8 @@ test("creating an empty Zen Space journals the UUID before POST and reuses it af
   const host = { getSnapshot: () => snapshot, activateWorkspace: unexpected,
     createWorkspace: unexpected, renameWorkspace: unexpected, removeWorkspace: unexpected,
     moveWorkspace: unexpected, createTab: unexpected, closeTab: unexpected, renameTab: unexpected,
-    setFavorite: unexpected, setPinned: unexpected, bookmarkFolderCreate: unexpected,
-    bookmarkFolderRename: unexpected, bookmarkFolderSetParent: unexpected, bookmarkFolderRemove: unexpected,
-    bookmarkCreate: unexpected, bookmarkUpdate: unexpected, bookmarkRemove: unexpected, skipLocalId: unexpected };
+    setFavorite: unexpected, setPinned: unexpected, syncPutFolder: unexpected,
+    syncPutBookmark: unexpected, syncRemoveFolder: unexpected, syncRemoveBookmark: unexpected };
   const base = http.handler;
   const ids: string[] = [];
   http.handler = async req => {

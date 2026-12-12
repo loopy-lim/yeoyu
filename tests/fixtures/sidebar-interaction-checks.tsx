@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { latestAnimation, resetAnimations } from "../chromeTestHarness";
 import { FrameCoalescer } from "../../src/shared/ui/lib/FrameCoalescer";
+import { expandFolderPath } from "../../src/domains/workspaces/lib/folderDestinations";
 import { appClasses as c } from "../../src/shared/ui/constants/appStyles";
 import { cn } from "../../src/shared/ui/lib/cn";
 import { controlVariants } from "../../src/shared/ui/lib/variants";
@@ -328,6 +329,7 @@ function dropBoundary(active: boolean, tabs?: unknown[]) {
     cancel: () => {},
   });
   const handlers = loadAppDropHandlers({
+    expandFolderPath,
     dragFrames,
     useLayoutEffect: (effect: () => void) => effect(),
     ...refs,

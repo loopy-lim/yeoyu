@@ -96,7 +96,7 @@ test.each([...modalStates, "permissionRequest"])(
 
 test("Back closes the tab switcher before the underlying find bar", () => {
   const closeTop = new Function(
-    ...modalStates, "permissionRequest", "closeQuickOpen", "closeSpaces",
+    ...modalStates, "permissionRequest", "closeQuickOpen", "closeSpaces", "closeNewFolder",
     "findTab", "closeFind", "setTabSwitcher",
     `const modals = ${declarations.get("modals")}; return (${declarations.get("closeTopModal")})();`
   );
@@ -104,7 +104,7 @@ test("Back closes the tab switcher before the underlying find bar", () => {
   let find: string | null = "tab-a";
   const back = () => closeTop(
     ...modalStates.map((key) => key === "tabSwitcher" && switcher),
-    null, undefined, undefined, find, () => { find = null; },
+    null, undefined, undefined, undefined, find, () => { find = null; },
     (open: boolean) => { switcher = open; }
   );
   expect(back()).toBe(true);
@@ -112,6 +112,15 @@ test("Back closes the tab switcher before the underlying find bar", () => {
   expect(back()).toBe(true);
   expect(find).toBeNull();
   expect(back()).toBe(false);
+});
+
+test("closing folder creation dismisses the IME before releasing its parent selection", () => {
+  const events: unknown[] = [];
+  const close = new Function(
+    "Keyboard", "setNewFolderParent", `return (${declarations.get("closeNewFolder")});`
+  )({ dismiss: () => events.push("dismiss") }, (value: unknown) => events.push(value));
+  close();
+  expect(events).toEqual(["dismiss", null]);
 });
 
 test("find stays nonmodal and closing a sheet restores background accessibility", () => {

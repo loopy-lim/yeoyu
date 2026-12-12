@@ -10,7 +10,9 @@ describe("portable bookmarks", () => {
       <DT><A HREF='https://example.com/'>중복</A><DT><A HREF=https://example.com/>중복</A>
       <script><A HREF="https://hidden.example/">hidden</A></script></DL>`));
     expect(archive.spaces[0].name).toBe("Imported Space");
-    expect(archive.spaces[0].folders.map((f: {title: string}) => f.title)).toEqual(["공부 & 읽기", "공부 & 읽기 / 웹"]);
+    expect(archive.spaces[0].folders).toEqual([
+      { title: "공부 & 읽기" }, { title: "웹", parentIndex: 0 },
+    ]);
     expect(archive.spaces[0].bookmarks).toEqual([
       { title: "자료 🚀", url: "https://example.com/?a=1&b=2", folderIndex: 1 },
       { title: "중복", url: "https://example.com/", folderIndex: null },
@@ -28,7 +30,11 @@ describe("portable bookmarks", () => {
     expect(html).not.toContain("<img src=x>");
     const result = JSON.parse(bookmarkHtmlToArchive(html));
     expect(result.spaces[0].bookmarks.map((b: {title:string}) => b.title)).toContain('<img src=x> & "제목"');
-    expect(result.spaces[0].folders.map((f: {title:string}) => f.title)).toContain("한글 / 비어 있음");
+    expect(result.spaces[0].folders).toContainEqual({ title: "비어 있음", parentIndex: 0 });
+    const nested = JSON.parse(bookmarkHtmlToArchive(bookmarksToHtml(JSON.stringify(result))));
+    const folders = nested.spaces[0].folders;
+    const leaf = folders.find((f: {title: string}) => f.title === "비어 있음");
+    expect(folders[leaf.parentIndex].title).toBe("한글");
   });
 });
 

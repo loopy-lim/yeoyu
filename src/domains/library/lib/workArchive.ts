@@ -8,7 +8,7 @@ const MAX_ITEMS = 10_000;
 interface PortableBookmark { title: string; url: string; folderIndex: number | null }
 interface PortableSpace {
   name: string; color: string; tabs: unknown[];
-  bookmarks: PortableBookmark[]; folders: { title: string }[];
+  bookmarks: PortableBookmark[]; folders: { title: string; parentIndex?: number }[];
 }
 const invalid = () => new Error("This file is not a supported bookmark or Yeoyu work archive.");
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
@@ -49,7 +49,7 @@ export function bookmarkHtmlToArchive(html: string): string {
   if (!/<dl[\s>]/i.test(html)) throw invalid();
   if (html.replace(/<!--[\s\S]*?-->/g, "").includes("<!--")) throw invalid();
   const space: PortableSpace = { name: "Imported Space", color: "", tabs: [], bookmarks: [], folders: [] };
-  const stack: { title: string; index: number | null }[] = [];
+  const stack: (number | undefined)[] = [];
   let pendingFolder: string | null = null;
   let capture: { kind: "a" | "h3"; url?: string; text: string } | null = null;
   let ignored: string | null = null;
@@ -74,16 +74,13 @@ export function bookmarkHtmlToArchive(html: string): string {
       else {
         sawList = true;
         if (stack.length >= 64) throw invalid();
-        const parent = stack.at(-1);
-        let folder = parent ?? { title: "", index: null };
-        if (pendingFolder !== null) {
-          const title = [parent?.title, pendingFolder].filter(Boolean).join(" / ");
-          if (utf8Size(title) > 4096) throw invalid();
-          folder = { title, index: space.folders.length };
-          space.folders.push({ title });
+        const parentIndex = stack.at(-1);
+        if (pendingFolder === null) stack.push(parentIndex);
+        else {
+          stack.push(space.folders.length);
+          space.folders.push({ title: pendingFolder, parentIndex });
           pendingFolder = null;
         }
-        stack.push(folder);
       }
     } else if (name === "a" || name === "h3") {
       if (closing) {
@@ -91,7 +88,7 @@ export function bookmarkHtmlToArchive(html: string): string {
         const label = decodeHtml(capture.text).trim();
         if (utf8Size(label) > 4096) throw invalid();
         if (name === "h3") pendingFolder = label || "Untitled folder";
-        else space.bookmarks.push({ title: label || capture.url!, url: capture.url!, folderIndex: stack.at(-1)?.index ?? null });
+        else space.bookmarks.push({ title: label || capture.url!, url: capture.url!, folderIndex: stack.at(-1) ?? null });
         capture = null;
       } else {
         if (capture || !stack.length) throw invalid();
@@ -112,13 +109,23 @@ export function bookmarksToHtml(archiveJson: string): string {
   const bookmark = (b: PortableBookmark) => lines.push(`<DT><A HREF="${escapeHtml(b.url)}">${escapeHtml(b.title)}</A>`);
   for (const space of archive.spaces) {
     lines.push(`<DT><H3>${escapeHtml(space.name)}</H3>`, '<DL><p>');
-    space.bookmarks.filter((b) => b.folderIndex === null).forEach(bookmark);
-    space.folders.forEach((folder, index) => {
-      lines.push(`<DT><H3>${escapeHtml(folder.title)}</H3>`, '<DL><p>');
-      space.bookmarks.filter((b) => b.folderIndex === index).forEach(bookmark);
-      lines.push('</DL><p>');
+    const children = new Map<number | null, number[]>();
+    space.folders.forEach(({ parentIndex }, index) => {
+      const parent = parentIndex ?? null;
+      const siblings = children.get(parent);
+      if (siblings) siblings.push(index);
+      else children.set(parent, [index]);
     });
-    lines.push('</DL><p>');
+    const writeContents = (index: number | null, depth: number) => {
+      if (depth > 64) throw invalid();
+      space.bookmarks.filter((b) => b.folderIndex === index).forEach(bookmark);
+      for (const child of children.get(index) ?? []) {
+        lines.push(`<DT><H3>${escapeHtml(space.folders[child]!.title)}</H3>`, '<DL><p>');
+        writeContents(child, depth + 1);
+      }
+      lines.push('</DL><p>');
+    };
+    writeContents(null, 2);
   }
   lines.push('</DL><p>');
   return lines.join("\n");

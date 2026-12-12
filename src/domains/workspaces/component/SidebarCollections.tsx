@@ -178,6 +178,7 @@ export function SplitSidebarItem({
 
 export function SidebarFolderItem({
   title,
+  depth = 0,
   count,
   open,
   collapsed = false,
@@ -187,6 +188,7 @@ export function SidebarFolderItem({
   onContextMenu,
 }: {
   title: string;
+  depth?: number;
   count: number;
   open: boolean;
   collapsed?: boolean;
@@ -200,7 +202,7 @@ export function SidebarFolderItem({
       accessibilityRole="button"
       accessibilityLabel={`${
         collapsed ? "Open" : open ? "Collapse" : "Expand"
-      } folder ${title}, ${count} pages${
+      } folder ${title}${depth ? `, level ${depth + 1}` : ""}, ${count} pages${
         containsFocused ? ", contains selected page" : ""
       }`}
       accessibilityState={{ expanded: open, selected: containsFocused }}
@@ -212,15 +214,19 @@ export function SidebarFolderItem({
       onContextMenu={onContextMenu}
       contextOpen={contextOpen}
     >
-      <View className={collectionClasses.folderGlyph}>
-        <ChromeIcon
-          name={open ? "folderOpen" : "folder"}
-          className={cn(
-            collapsed ? "size-[18px]" : "size-[15px]",
-            containsFocused ? "text-accent-strong" : "text-icon"
-          )}
-        />
-      </View>
+      {depth >= 3 ? (
+        <Text className="text-small font-medium text-ink-muted">↳{depth + 1}</Text>
+      ) : (
+        <View className={collectionClasses.folderGlyph}>
+          <ChromeIcon
+            name={open ? "folderOpen" : "folder"}
+            className={cn(
+              collapsed ? "size-[18px]" : "size-[15px]",
+              containsFocused ? "text-accent-strong" : "text-icon"
+            )}
+          />
+        </View>
+      )}
       {!collapsed && (
         <Text
           numberOfLines={1}
