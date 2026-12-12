@@ -14,6 +14,7 @@ type GeneratedCommands = Pick<
   | "tabCreate"
   | "tabActivate"
   | "tabClose"
+  | "tabsHidden"
   | "tabReset"
   | "tabRename"
   | "tabNavigated"
@@ -156,8 +157,31 @@ export class BrowserController {
   private lastMetadataCount: number | null = null;
   private lastKeymap = "";
   private lastDurableContent: string | null = null;
-  private popupTabs = new Set<string>();
   private importRecoveryRequired: Error | null = null;
+  private popupTabs = new Set<string>();
+  private archivedIds: ReadonlySet<string> = new Set();
+  private windowedIds: readonly string[] = [];
+  private archiveListeners = new Set<() => void>();
+  getArchivedIds = () => this.archivedIds;
+  subscribeArchive = (fn: () => void) => {
+    this.archiveListeners.add(fn);
+    return () => { this.archiveListeners.delete(fn); };
+  };
+  setTabExclusions(archived: Snapshot["tabs"], windowed: readonly string[]) {
+    this.windowedIds = windowed;
+    if (archived.length === this.archivedIds.size && archived.every(tab => this.archivedIds.has(tab.id))) return;
+    this.archivedIds = new Set(archived.map(tab => tab.id));
+    this.archiveListeners.forEach(fn => fn());
+  }
+  private excludedTabIds() {
+    return [...this.archivedIds, ...this.windowedIds];
+  }
+  private closeCommand(tabId: string, returnToTabId?: string) {
+    return this.commands.tabClose({ tabId, returnToTabId, excludedTabIds: this.excludedTabIds() });
+  }
+  private workspaceCommand(workspaceId: string) {
+    return this.commands.workspaceActivate({ workspaceId, excludedTabIds: this.excludedTabIds() });
+  }
   isPopupTab = (id: string) => this.popupTabs.has(id);
   subscribe = (fn: (receivedBookmark?: boolean) => void) => {
     this.listeners.add(fn);
@@ -689,15 +713,12 @@ export class BrowserController {
             if (createdId) {
               this.popupTabs.delete(createdId);
               try {
-                let restored = await this.commands.tabClose({
-                  tabId: createdId,
-                });
+                let restored = await this.closeCommand(createdId, before.activeTabId ?? undefined);
                 if (restored.activeWorkspaceId !== before.activeWorkspaceId)
-                  restored = await this.commands.workspaceActivate({
-                    workspaceId: before.activeWorkspaceId,
-                  });
+                  restored = await this.workspaceCommand(before.activeWorkspaceId);
                 if (
                   before.activeTabId &&
+                  !this.archivedIds.has(before.activeTabId) &&
                   restored.tabs.some(
                     (tab) => tab.id === before.activeTabId && !tab.suspended
                   )
@@ -750,7 +771,30 @@ export class BrowserController {
     );
   }
   close(tabId: string, returnToTabId?: string) {
-    return this.mutate(() => this.commands.tabClose({ tabId, returnToTabId }));
+    return this.mutate(() => this.closeCommand(tabId, returnToTabId));
+  }
+  tabsHidden(tabIds: string[]) {
+    return this.mutate(() => this.commands.tabsHidden({ tabIds }));
+  }
+  replaceWindowTab(tabId: string, activeId: Snapshot["activeTabId"]) {
+    return this.initialize().then(() => this.queue.run(async () => {
+      this.assertMutable();
+      const snapshot = this.snapshot!;
+      const source = snapshot.tabs.find(tab => tab.id === tabId && !tab.suspended);
+      if (!source || snapshot.activeTabId !== activeId) return null;
+      const excluded = new Set(this.excludedTabIds());
+      if (activeId && activeId !== tabId && !excluded.has(activeId))
+        return this.publish(snapshot, singleVisibleTab);
+      const next = snapshot.tabs.find(tab => tab.id !== tabId && !excluded.has(tab.id) &&
+        !tab.panel && !tab.suspended && !!tab.private === !!source.private &&
+        (tab.favorite || tab.workspaceId === snapshot.activeWorkspaceId));
+      const replacement = next
+        ? await this.commands.tabActivate({ tabId: next.id })
+        : await this.commands.tabCreate({
+            workspaceId: snapshot.activeWorkspaceId, url: NEW_TAB_URL, private: !!source.private,
+          });
+      return this.publish(replacement, singleVisibleTab);
+    }));
   }
   applyExtensionTabRequest(
     tabId: string,
@@ -770,7 +814,7 @@ export class BrowserController {
           );
         const next =
           action === "close"
-            ? await this.commands.tabClose({ tabId })
+            ? await this.closeCommand(tabId)
             : await this.commands.tabActivate({ tabId });
         return this.publish(
           next,
@@ -820,7 +864,7 @@ export class BrowserController {
   }
   activateWorkspace(workspaceId: string) {
     return this.mutate(
-      () => this.commands.workspaceActivate({ workspaceId }),
+      () => this.workspaceCommand(workspaceId),
       singleVisibleTab
     );
   }
@@ -834,7 +878,7 @@ export class BrowserController {
   }
   removeWorkspace(workspaceId: string) {
     return this.mutate(
-      () => this.commands.workspaceRemove({ workspaceId }),
+      () => this.commands.workspaceRemove({ workspaceId, excludedTabIds: this.excludedTabIds() }),
       singleVisibleTab
     );
   }
@@ -920,7 +964,8 @@ export class BrowserController {
         : snapshot.tabs.find(
             (tab) =>
               !tab.bookmarkId &&
-              !tab.favorite &&
+              !tab.favorite && !tab.private && !tab.panel &&
+              !this.archivedIds.has(tab.id) && !this.windowedIds.includes(tab.id) &&
               tab.workspaceId === snapshot.activeWorkspaceId &&
               bookmarkUrlKey(tab.homeUrl || tab.url) ===
                 bookmarkUrlKey(bookmark.url)

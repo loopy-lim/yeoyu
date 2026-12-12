@@ -221,6 +221,7 @@ export type TabIdInput = {
 export type TabCloseInput = {
   tabId: string;
   returnToTabId?: string | null;
+  excludedTabIds?: string[] | null;
 };
 
 export type TabCreateInput = {
@@ -270,6 +271,10 @@ export type TabWorkspaceInput = {
   workspaceId: string;
 };
 
+export type TabsHiddenInput = {
+  tabIds: string[];
+};
+
 export type WorkArchiveExportInput = {
   presentation?: string | null;
 };
@@ -308,6 +313,7 @@ export type WorkArchivePreview = {
 
 export type WorkspaceIdInput = {
   workspaceId: string;
+  excludedTabIds?: string[] | null;
 };
 
 export type WorkspaceCreateInput = {

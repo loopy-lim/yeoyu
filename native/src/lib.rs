@@ -49,6 +49,13 @@ pub struct TabIdInput {
 pub struct TabCloseInput {
     pub tab_id: String,
     pub return_to_tab_id: Option<String>,
+    pub excluded_tab_ids: Option<Vec<String>>,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct TabsHiddenInput {
+    pub tab_ids: Vec<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
@@ -99,6 +106,7 @@ pub struct TabWorkspaceInput {
 #[serde(rename_all = "camelCase")]
 pub struct WorkspaceIdInput {
     pub workspace_id: String,
+    pub excluded_tab_ids: Option<Vec<String>>,
 }
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
@@ -325,7 +333,15 @@ pub fn tab_activate(input: TabIdInput) -> Result<Snapshot> {
 }
 #[command]
 pub fn tab_close(input: TabCloseInput) -> Result<Snapshot> {
-    lock_state()?.close_tab_returning_to(&input.tab_id, input.return_to_tab_id.as_deref())
+    lock_state()?.close_tab_excluding(
+        &input.tab_id,
+        input.return_to_tab_id.as_deref(),
+        input.excluded_tab_ids.as_deref().unwrap_or_default(),
+    )
+}
+#[command]
+pub fn tabs_hidden(input: TabsHiddenInput) -> Result<Snapshot> {
+    lock_state()?.tabs_hidden(&input.tab_ids)
 }
 #[command]
 pub fn tab_reset(input: TabIdInput) -> Result<Snapshot> {
@@ -360,7 +376,10 @@ pub fn tab_set_workspace(input: TabWorkspaceInput) -> Result<Snapshot> {
 }
 #[command]
 pub fn workspace_activate(input: WorkspaceIdInput) -> Result<Snapshot> {
-    lock_state()?.activate_workspace(&input.workspace_id)
+    lock_state()?.activate_workspace_excluding(
+        &input.workspace_id,
+        input.excluded_tab_ids.as_deref().unwrap_or_default(),
+    )
 }
 #[command]
 pub fn workspace_rename(input: WorkspaceRenameInput) -> Result<Snapshot> {
@@ -368,7 +387,10 @@ pub fn workspace_rename(input: WorkspaceRenameInput) -> Result<Snapshot> {
 }
 #[command]
 pub fn workspace_remove(input: WorkspaceIdInput) -> Result<Snapshot> {
-    lock_state()?.remove_workspace(&input.workspace_id)
+    lock_state()?.remove_workspace_excluding(
+        &input.workspace_id,
+        input.excluded_tab_ids.as_deref().unwrap_or_default(),
+    )
 }
 #[command]
 pub fn workspace_move(input: WorkspaceMoveInput) -> Result<Snapshot> {
@@ -545,7 +567,8 @@ pub fn browser_package() -> Package {
                 sync_put_folder,
                 sync_remove_bookmark,
                 sync_remove_folder,
-                sync_move_bookmark
+                sync_move_bookmark,
+                tabs_hidden
             )
             .build();
             package.register_ffi_with_default(FfiFormat::Json);

@@ -31,7 +31,7 @@ for (const count of [10, 50, 100, 500]) {
           state = {...state, revision: state.revision + 1, tabs: state.tabs.map((tab) => tab.id === tabId ? {...tab, url, title, updatedAt: state.revision + 1} : tab)};
           return structuredClone(state);
         },
-        workspaceCreate: unsupported, tabCreate: unsupported, tabActivate: unsupported, tabClose: unsupported,
+        workspaceCreate: unsupported, tabCreate: unsupported, tabActivate: unsupported, tabClose: unsupported, tabsHidden: unsupported,
         tabReset: unsupported, tabRename: unsupported, tabSetFavorite: unsupported, tabSetPinned: unsupported, tabMove: unsupported,
         tabSetWorkspace: unsupported, workspaceActivate: unsupported, workspaceRename: unsupported,
         workspaceRemove: unsupported, workspaceMove: unsupported, keymapSet: unsupported,

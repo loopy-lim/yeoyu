@@ -1,6 +1,7 @@
 import { readSpacePalettes, type SpaceStyle } from "@/domains/workspaces/lib/spacePalette";
 import { sanitizeSpaceRoutes, type SpaceRoute } from "@/domains/workspaces/lib/spaceRoutes";
 import { clampSidebarWidth } from "@/domains/workspaces/lib/sidebarSizing";
+import { archivePeriods, type ArchiveDays, type TabView } from "@/domains/tabs/lib/tabArchive";
 import { defaultToolbar, readToolbar, type ToolbarLayout } from "./toolbar";
 
 export type Appearance = "lavender" | "warm";
@@ -257,6 +258,8 @@ export interface UiPreferences {
   searchEngine: SearchEngine;
   siteSearches: SiteSearchEntry[];
   remoteSuggestions: boolean;
+  tabArchiveDays: ArchiveDays;
+  tabView: TabView;
   boosts: SiteBoost[];
   newTabShortcuts: NewTabShortcut[];
   framePx: FramePadding;
@@ -299,6 +302,8 @@ export type UiPreferenceAction =
   | { type: "setSearchEngine"; searchEngine: SearchEngine }
   | { type: "setSiteSearches"; siteSearches: SiteSearchEntry[] }
   | { type: "setRemoteSuggestions"; enabled: boolean }
+  | { type: "setTabArchiveDays"; days: ArchiveDays }
+  | { type: "setTabView"; view: TabView }
   | { type: "setBoosts"; boosts: SiteBoost[] }
   | { type: "setNewTabShortcuts"; shortcuts: NewTabShortcut[] }
   | { type: "setFramePx"; side: FrameSide; value: number }
@@ -322,6 +327,8 @@ export const defaultUiPreferences: UiPreferences = {
   searchEngine: "google",
   siteSearches: [],
   remoteSuggestions: false,
+  tabArchiveDays: 0,
+  tabView: "grid",
   boosts: [],
   newTabShortcuts: [],
   framePx: { ...defaultFramePadding },
@@ -485,6 +492,8 @@ export function reduceUiPreferences(
   if (action.type === "setBoosts") {
     return { ...preferences, boosts: action.boosts };
   }
+  if (action.type === "setTabArchiveDays") return { ...preferences, tabArchiveDays: action.days };
+  if (action.type === "setTabView") return { ...preferences, tabView: action.view };
   if (action.type === "setRemoteSuggestions")
     return { ...preferences, remoteSuggestions: action.enabled };
   if (action.type === "setNewTabShortcuts") {
@@ -658,6 +667,8 @@ export async function loadUiPreferences(
         siteSearches,
         boosts: sanitizeBoosts(prefs.boosts),
         remoteSuggestions: prefs.remoteSuggestions === true,
+        tabArchiveDays: archivePeriods.includes(prefs.tabArchiveDays) ? prefs.tabArchiveDays : 0,
+        tabView: prefs.tabView === "list" ? "list" : "grid",
         newTabShortcuts: sanitizeNewTabShortcuts(prefs.newTabShortcuts),
         framePx: sanitizeFramePadding(prefs.framePx),
         sidebarWidth: sanitizeSidebarWidth(prefs.sidebarWidth),

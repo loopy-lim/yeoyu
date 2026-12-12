@@ -8,6 +8,7 @@ export function focusBrowserWindow(
   onPublished: () => void
 ) {
   const liveTarget = (snapshot: Snapshot) =>
+    !controller.getArchivedIds().has(tabId) &&
     snapshot.tabs.some((tab) => tab.id === tabId && !tab.suspended);
   return controller.activate(tabId, [tabId], liveTarget, (snapshot) => {
     if (snapshot.activeTabId === tabId && liveTarget(snapshot)) onPublished();

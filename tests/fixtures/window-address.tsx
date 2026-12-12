@@ -173,8 +173,11 @@ mock.module(
   "../../modules/browser-surface/src/BrowserSurfaceNativeComponent",
   () => ({ default: "Surface", Commands: {} })
 );
+const archivedIds = new Set<string>();
 mock.module("../../src/app/lib/controllerRuntime", () => ({
   controller: {
+    getArchivedIds: () => archivedIds,
+    subscribeArchive: () => () => {},
     getSnapshot: () => snapshot,
     get snapshot() {
       return snapshot;
