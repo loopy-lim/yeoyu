@@ -136,7 +136,15 @@ test("App sizes the split sidebar from safe width and converts frame pixels to d
     safeInsets: { left: 20, right: 20 },
     PixelRatio: { get: () => 2 },
     space: { sm: 4 },
+    gridActive: false,
   };
+  expect(
+    evaluate(declarations.get("sidebarLimits"), {
+      ...inputs,
+      gridActive: true,
+      renderSplit: { orientation: "vertical" },
+    })
+  ).toEqual({ min: 200, max: 296, width: 296 });
   expect(
     evaluate(declarations.get("sidebarLimits"), {
       ...inputs,

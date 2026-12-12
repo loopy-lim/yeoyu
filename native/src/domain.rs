@@ -1243,8 +1243,8 @@ impl BrowserState {
                 .find(|s| !s.trim().is_empty())
                 .unwrap_or(&tab.url);
             panes.push(SavedPane {
-                title: title.clone(),
-                url: tab.url.clone(),
+                title: title.trim().into(),
+                url: tab.url.trim().into(),
             });
         }
         let mut panes = panes.into_iter();

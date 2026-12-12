@@ -890,7 +890,10 @@ function BrowserApp() {
   const liveSecond = liveRenderSplit
     ? state?.tabs.find((t) => t.id === liveRenderSplit.second)
     : undefined;
-  const liveGridTabs = (validSplit?.gridTail ?? []).flatMap(id => state?.tabs.find(tab => tab.id === id) ?? []);
+  const liveGridTabs = (liveRenderSplit?.gridTail ?? []).flatMap(id => state?.tabs.find(tab =>
+    tab.id === id && !tab.panel && !tab.suspended && !!tab.private === !!liveFirst?.private &&
+    (tab.favorite || tab.workspaceId === state.activeWorkspaceId)
+  ) ?? []);
   const livePaneIds = [liveFirst?.id, liveSecond?.id, ...liveGridTabs.map(tab => tab.id)];
   const liveTarget =
     focused && livePaneIds.includes(focused) ? focused : liveFirst?.id;
@@ -2396,7 +2399,7 @@ function BrowserApp() {
       safeInsets.right -
       (ui.framePx.left + ui.framePx.right) / PixelRatio.get() -
       space.sm,
-    renderSplit?.orientation === "horizontal"
+    gridActive || renderSplit?.orientation === "horizontal"
   );
   const favoriteColumns = Math.min(
     3,
@@ -5577,7 +5580,7 @@ function BrowserApp() {
                           }
                         : null;
                     return (
-                      <React.Fragment key={`${gridActive ? "grid" : "pane"}:${item.id}`}>
+                      <React.Fragment key={item.id}>
                         {index === 1 && !gridActive && renderSplit && (
                           <AnimatedView
                             className={cn(contentFullscreen && c.hidden)}
@@ -6427,13 +6430,17 @@ function BrowserApp() {
                             accessibilityRole="button"
                             accessibilityLabel={tr("splitGroup.restore", {
                               name: group.name,
+                              count: 2 + (group.extraPanes?.length ?? 0),
                             })}
                             className="flex-1 flex-row items-center gap-lg py-sm active:opacity-pressed"
                             onPress={() => openSplitGroup(group)}
                           >
                             <ChromeIcon name="split" size={16} className="text-ink-muted" />
-                            <Text numberOfLines={1} className={c.optionTitle}>
+                            <Text numberOfLines={1} className={cn(c.optionTitle, "flex-1")}>
                               {group.name}
+                            </Text>
+                            <Text className="text-small text-ink-muted">
+                              {tr("splitGroup.panes", { count: 2 + (group.extraPanes?.length ?? 0) })}
                             </Text>
                           </Pressable>
                           <IconButton
