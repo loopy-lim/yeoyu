@@ -224,12 +224,27 @@ test("nested folders hang under their parentFolderId", () => {
   });
   expect(view.folders.map((f) => f.folder.id)).toEqual(["docs", "empty"]);
   expect(view.folders[0]!.children.map((f) => f.folder.id)).toEqual(["nested"]);
+  expect(view.folders[0]!.pageCount).toBe(3);
+  expect(view.folders[0]!.children[0]!.pageCount).toBe(1);
   expect(view.folders[0]!.children[0]!.bookmarks.map((b) => b.id)).toEqual([
     "child",
   ]);
 });
 
-test("hides empty same-title root folders when a populated copy exists", () => {
+test("same-title root folders keep distinct populated subtrees", () => {
+  const view = sidebarPresentation({
+    ...base,
+    folders: [
+      ...folders,
+      { id: "other", title: "Documents", workspaceId: "work" },
+      { id: "child", title: "Notes", workspaceId: "work", parentFolderId: "other" },
+    ],
+  });
+  expect(view.folders.map((f) => f.folder.id)).toEqual(["docs", "empty", "other"]);
+  expect(view.folders.at(-1)?.children[0]?.folder.id).toBe("child");
+});
+
+test("an empty folder moved to the root stays reachable beside a populated namesake", () => {
   const view = sidebarPresentation({
     ...base,
     folders: [
@@ -237,5 +252,5 @@ test("hides empty same-title root folders when a populated copy exists", () => {
       { id: "docs-empty", title: "Documents", workspaceId: "work" },
     ],
   });
-  expect(view.folders.map((f) => f.folder.id)).toEqual(["docs", "empty"]);
+  expect(view.folders.map((f) => f.folder.id)).toEqual(["docs", "empty", "docs-empty"]);
 });

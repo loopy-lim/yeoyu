@@ -54,6 +54,8 @@ struct PortableBookmark {
 #[derive(Debug, Serialize, Deserialize)]
 struct Folder {
     title: String,
+    #[serde(rename = "parentIndex", skip_serializing_if = "Option::is_none")]
+    parent_index: Option<usize>,
 }
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
@@ -129,8 +131,19 @@ impl Archive {
         for space in &self.spaces {
             string(&space.name, 256, true)?;
             check(valid_space_color(&space.color))?;
-            for folder in &space.folders {
+            let mut verified = HashSet::new();
+            for (index, folder) in space.folders.iter().enumerate() {
                 string(&folder.title, MAX_TITLE, true)?;
+                let mut ancestors = HashSet::new();
+                let mut cursor = Some(index);
+                while let Some(i) = cursor {
+                    if verified.contains(&i) {
+                        break;
+                    }
+                    check(ancestors.insert(i))?;
+                    cursor = space.folders.get(i).ok_or_else(invalid)?.parent_index;
+                }
+                verified.extend(ancestors);
             }
             for bookmark in &space.bookmarks {
                 string(&bookmark.title, MAX_TITLE, true)?;
@@ -189,6 +202,7 @@ impl BrowserState {
                         .iter()
                         .map(|f| Folder {
                             title: f.title.clone(),
+                            parent_index: folders.iter().position(|p| p.id == f.parent_folder_id),
                         })
                         .collect(),
                     bookmarks: bookmarks
@@ -327,15 +341,18 @@ impl BrowserState {
                 color: s.color,
                 last_active_tab_id: None,
             });
-            let mut folder_ids = Vec::new();
-            for f in s.folders {
-                let id = allocate(&mut candidate.next_bookmark_folder_id, "folder")?;
-                folder_ids.push(id.clone());
+            let folder_ids = (0..s.folders.len())
+                .map(|_| allocate(&mut candidate.next_bookmark_folder_id, "folder"))
+                .collect::<Result<Vec<_>>>()?;
+            for (f, id) in s.folders.into_iter().zip(&folder_ids) {
                 candidate.snapshot.bookmark_folders.push(BookmarkFolder {
-                    id,
+                    id: id.clone(),
                     workspace_id: workspace_id.clone(),
                     title: f.title,
-                    parent_folder_id: String::new(),
+                    parent_folder_id: f
+                        .parent_index
+                        .map(|i| folder_ids[i].clone())
+                        .unwrap_or_default(),
                 });
             }
             let mut bookmark_ids = Vec::new();

@@ -11,6 +11,7 @@ export type { MenuAnchor } from "@/shared/ui/lib/menuLayout";
 export interface MenuItem {
   id: string;
   label: string;
+  wrapLabel?: boolean;
   icon?: IconName;
   onPress: () => void;
   destructive?: boolean;
@@ -75,9 +76,10 @@ export function ActionMenu({
                 )}
               />
               <Text
-                numberOfLines={1}
+                numberOfLines={item.wrapLabel ? undefined : 1}
                 className={cn(
                   "text-body font-medium flex-1",
+                  item.wrapLabel && "py-sm",
                   item.destructive ? "text-error-ink" : "text-ink"
                 )}
               >
