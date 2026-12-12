@@ -42,7 +42,9 @@ A Space is a collection of related tabs. Press and hold a regular tab in the sid
 
 ![The expanded sidebar with tabs](images/expanded.png)
 
-On a phone, tap **Open tabs** in the sidebar or collapsed rail, then tap a card to switch tabs. Each card previews the title, site and Space. Tap × on a card to close just that tab. Private tabs have their own overview. The overview doesn't capture or store page screenshots.
+Tap **Open tabs** in the sidebar or collapsed rail. Choose **List** or **Grid**, then tap a title to switch tabs or × to close just that tab. The overview shows the title, site and Space without taking screenshots. Private tabs have their own overview.
+
+In **Settings → Advanced → Memory**, choose 1, 7 or 30 days to archive unused pages. This is off by default. Open **Open tabs → Archived** and select a page to return to the same tab in its Space. Turning archiving off returns all tabs to the list. Archiving only changes which list shows a page. It doesn't close the tab or discard its session. Sites marked to stay in memory are excluded.
 
 Switch to another Space and check the sidebar. The favorite is still there. The tab pinned in the original Space isn't.
 

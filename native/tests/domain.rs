@@ -287,6 +287,29 @@ fn closing_active_tab_falls_forward_then_backward() {
 }
 
 #[test]
+fn inactivity_starts_when_leaving_a_long_running_active_page() {
+    let mut state = BrowserState::default();
+    let workspace = state.snapshot().active_workspace_id;
+    state
+        .create_tab(&workspace, "https://example.com/one")
+        .unwrap();
+    let mut old = state
+        .create_tab(&workspace, "https://example.com/two")
+        .unwrap();
+    old.tabs[0].updated_at = 1;
+    old.tabs[1].updated_at = 2;
+    state
+        .restore(&serde_json::to_string(&old).unwrap())
+        .unwrap();
+    let next = state
+        .create_tab(&workspace, "https://example.com/new")
+        .unwrap();
+    assert_eq!(next.tabs[0].updated_at, 1);
+    assert!(next.tabs[1].updated_at > 2);
+    assert_eq!(next.tabs[1].id, old.tabs[1].id);
+}
+
+#[test]
 fn switching_spaces_reopens_the_last_used_tab() {
     let mut state = BrowserState::default();
     let workspace = state.snapshot().active_workspace_id.clone();

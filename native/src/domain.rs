@@ -1426,6 +1426,17 @@ impl BrowserState {
     }
 
     fn commit(&mut self, mut candidate: Snapshot) -> Result<Snapshot> {
+        if candidate.active_tab_id != self.snapshot.active_tab_id
+            && let Some(previous) = candidate.tabs.iter_mut().find(|tab| {
+                Some(&tab.id) == self.snapshot.active_tab_id.as_ref()
+                    && !tab.private
+                    && !tab.suspended
+                    && !tab.pinned
+                    && !tab.favorite
+            })
+        {
+            previous.updated_at = now_ms();
+        }
         validate_snapshot(&candidate)?;
         candidate.revision = self
             .snapshot

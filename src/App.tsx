@@ -76,6 +76,7 @@ import { NavigationEventOrder } from "@/domains/navigation/lib/navigationEvents"
 import { NEW_TAB_URL } from "@/domains/tabs/constants/tabDefaults";
 import { useClosedTabs } from "@/domains/tabs/hooks/useClosedTabs";
 import { TabOverview } from "@/domains/tabs/component/TabOverview";
+import { useTabArchive } from "@/domains/tabs/hooks/useTabArchive";
 import { favicons } from "@/domains/navigation/lib/favicons";
 import { platform } from "@/shared/platform/lib/platform";
 import { SyncSettingsSection } from "@/domains/sync/component/SyncSettingsSection";
@@ -786,34 +787,6 @@ function BrowserApp() {
       : tab.customTitle || tab.title || tab.url;
   // The sidebar shows only the domain; the centered editor retains the full URL.
   const displayUrl = sidebarAddressLabel;
-  const suggestionSources = useMemo<SuggestionSources>(
-    () => ({
-      favorites: favoriteTabs.map((t) => ({
-        id: t.id,
-        url: t.url,
-        title: tabLabel(t),
-      })),
-      bookmarks: spaceBookmarks,
-      // Panels never qualify as quick-open tab candidates: switching to one
-      // would hit the domain's "cannot become the active tab" rejection.
-      tabs: activatableTabs(state?.tabs, state?.activeWorkspaceId)
-        .filter((t) => !t.private)
-        .map((t) => ({
-          id: t.id,
-          url: t.url,
-          title: tabLabel(t),
-        })),
-      history: history.entries.slice(0, 40),
-    }),
-    [
-      favoriteTabs,
-      spaceBookmarks,
-      state?.tabs,
-      state?.activeWorkspaceId,
-      historyVersion,
-      tr,
-    ]
-  );
   const splitSpace = useRef(state?.activeWorkspaceId);
   useLayoutEffect(() => {
     if (splitSpace.current === state?.activeWorkspaceId) return;
@@ -1128,10 +1101,25 @@ function BrowserApp() {
     }
   }, [littleArcTabId, target, state?.tabs, pipVisible, updateUi]);
   const splitPaneIds = [first?.id, second?.id];
+  const { open: openTabs, archived } = useTabArchive({
+    state, days: ui.tabArchiveDays, config: windowTabsLoaded ? browser.config : null, split: validSplit,
+    target, preview: linkPreview?.source, windowed: windowedTabs, playing, selected: selectedTabIds,
+  });
+  const suggestionSources = useMemo<SuggestionSources>(
+    () => ({
+      favorites: favoriteTabs.map(t => ({ id: t.id, url: t.url, title: tabLabel(t) })),
+      bookmarks: spaceBookmarks,
+      tabs: activatableTabs(openTabs, state?.activeWorkspaceId)
+        .filter(t => !t.private)
+        .map(t => ({ id: t.id, url: t.url, title: tabLabel(t) })),
+      history: history.entries.slice(0, 40),
+    }),
+    [favoriteTabs, spaceBookmarks, openTabs, state?.activeWorkspaceId, historyVersion, tr]
+  );
   const sidebar = useMemo(
     () =>
       sidebarPresentation({
-        tabs: state?.tabs ?? [],
+        tabs: openTabs,
         bookmarks: state?.bookmarks ?? [],
         folders: state?.bookmarkFolders ?? [],
         workspaceId: state?.activeWorkspaceId ?? "",
@@ -1139,7 +1127,7 @@ function BrowserApp() {
         split: validSplit,
       }),
     [
-      state?.tabs,
+      openTabs,
       state?.bookmarks,
       state?.bookmarkFolders,
       state?.activeWorkspaceId,
@@ -1469,7 +1457,7 @@ function BrowserApp() {
             w.id,
             // Panels are background surfaces, not open pages: the badge
             // counts only what a Space switch would reveal.
-            state.tabs.filter((t) => t.workspaceId === w.id && !t.panel)
+            openTabs.filter((t) => t.workspaceId === w.id && !t.panel)
               .length,
           ])
         ),
@@ -1626,7 +1614,7 @@ function BrowserApp() {
 
   const splitCandidate =
     active &&
-    activatableTabs(state?.tabs, state?.activeWorkspaceId).some(
+    activatableTabs(openTabs, state?.activeWorkspaceId).some(
       (t) => t.id !== active.id && !!t.private === !!active.private
     );
   const toggleSplit = () => {
@@ -1907,7 +1895,7 @@ function BrowserApp() {
     ]
   );
   const stepTab = (delta: number) => {
-    const tabs = activatableTabs(state?.tabs, state?.activeWorkspaceId);
+    const tabs = activatableTabs(openTabs, state?.activeWorkspaceId);
     if (!tabs.length) return;
     const index = tabs.findIndex((t) => t.id === target);
     const next = tabs[(Math.max(index, 0) + delta + tabs.length) % tabs.length];
@@ -1968,7 +1956,7 @@ function BrowserApp() {
   registry.register("browser.readerMode", toggleReaderMode);
   registry.register("tabs.clearUnpinned", () => {
     if (!state) return;
-    const targets = clearUnpinnedTargets(state.tabs, state.activeWorkspaceId);
+    const targets = clearUnpinnedTargets(openTabs, state.activeWorkspaceId);
     targets.forEach((tabId) => closeTab(tabId));
     if (targets.length)
       flashNotice(tr("chrome.clearedUnpinned", { count: targets.length }));
@@ -2018,7 +2006,7 @@ function BrowserApp() {
   });
   const openGrid = () => {
     if (!state || !targetTab || isLittleArc || contentFullscreen) return;
-    const layout = gridLayoutFor(state.tabs, state.activeWorkspaceId, targetTab.id, windowedTabs);
+    const layout = gridLayoutFor(openTabs, state.activeWorkspaceId, targetTab.id, windowedTabs);
     if (!layout) return;
     run(controller.activate(layout.first, [layout.first, layout.second, ...(layout.gridTail ?? [])]).then(() => {
       setSplitLayout(layout);
@@ -2038,7 +2026,7 @@ function BrowserApp() {
         }));
         return;
       }
-      const tabs = activatableTabs(state?.tabs, state?.activeWorkspaceId).filter(tab =>
+      const tabs = activatableTabs(openTabs, state?.activeWorkspaceId).filter(tab =>
         !!tab.private === !!targetTab.private && !windowedTabsRef.current.includes(tab.id));
       const index = tabs.findIndex(tab => tab.id === targetTab.id);
       const partner = tabs[index + 1] ?? tabs[index - 1];
@@ -2086,7 +2074,7 @@ function BrowserApp() {
   });
   for (let i = 1; i <= 9; i++)
     registry.register(`tab.activate.${i}`, () => {
-      const tab = activatableTabs(state?.tabs, state?.activeWorkspaceId)[
+      const tab = activatableTabs(openTabs, state?.activeWorkspaceId)[
         i - 1
       ];
       if (tab) switchTab(tab.id);
@@ -2458,8 +2446,8 @@ function BrowserApp() {
   ]);
   const compactWindow = windowWidth < 840;
   useEffect(() => {
-    if (!compactWindow || isLittleArc || contentFullscreen) setTabSwitcher(false);
-  }, [compactWindow, isLittleArc, contentFullscreen]);
+    if (isLittleArc || contentFullscreen) setTabSwitcher(false);
+  }, [isLittleArc, contentFullscreen]);
   // Issue #19: only the compact tier re-layouts — wider windows resolve to
   // "top" no matter what the stored phone preference says, so the tablet
   // path keeps today's structure.
@@ -2494,7 +2482,7 @@ function BrowserApp() {
       )
     : [];
   const swipeableTabs = collectSwipeableTabs(
-    state?.tabs ?? [],
+    openTabs,
     state?.activeWorkspaceId
   );
   const toolbarTabSwipe = useToolbarTabSwipe({
@@ -4297,17 +4285,15 @@ function BrowserApp() {
                     },
                   ]}
                 >
-                  {compactWindow && (
-                    <SidebarPressable
-                      accessibilityRole="button"
-                      accessibilityLabel={tr("chrome.openTabs")}
-                      className={cn(c.newTab, "mb-md active:bg-field-on-chrome")}
-                      onPress={() => setTabSwitcher(true)}
-                    >
-                      <ChromeIcon name="tabs" />
-                      <Text className={c.newTabText}>{tr("chrome.openTabs")}</Text>
-                    </SidebarPressable>
-                  )}
+                  <SidebarPressable
+                    accessibilityRole="button"
+                    accessibilityLabel={tr("chrome.openTabs")}
+                    className={cn(c.newTab, "mb-md active:bg-field-on-chrome")}
+                    onPress={() => setTabSwitcher(true)}
+                  >
+                    <ChromeIcon name="tabs" />
+                    <Text className={c.newTabText}>{tr("chrome.openTabs")}</Text>
+                  </SidebarPressable>
                   <View className={c.sidebarTop}>
                     <View style={ui.toolbarHidden ? { display: "none" } : undefined}>
                     <View className={c.navigationRow}>
@@ -4986,11 +4972,9 @@ function BrowserApp() {
                       disabled={!uiHydrated}
                     />
                   </View>
-                  {compactWindow && (
-                    <View className="items-center">
-                      <IconButton label={tr("chrome.openTabs")} icon="tabs" onPress={() => setTabSwitcher(true)} />
-                    </View>
-                  )}
+                  <View className="items-center">
+                    <IconButton label={tr("chrome.openTabs")} icon="tabs" onPress={() => setTabSwitcher(true)} />
+                  </View>
                   <View className={c.tabScrollWrap}>
                     <RailList
                       key={state?.activeWorkspaceId}
@@ -6037,7 +6021,7 @@ function BrowserApp() {
                     !menuTab.suspended &&
                     (menuTab.id !== target ||
                       activatableTabs(
-                        state?.tabs,
+                        openTabs,
                         menuTab.favorite
                           ? state.activeWorkspaceId
                           : menuTab.workspaceId
@@ -6055,7 +6039,7 @@ function BrowserApp() {
                             ? state.activeWorkspaceId
                             : menuTab.workspaceId;
                           const replacement = activatableTabs(
-                            state?.tabs,
+                            openTabs,
                             workspaceId
                           ).find((t) => t.id !== menuTab.id);
                           if (!replacement) return;
@@ -6080,7 +6064,7 @@ function BrowserApp() {
                   }}
                   onCloseOthers={() => {
                     if (!menuTab) return;
-                    state.tabs
+                    openTabs
                       .filter(
                         (t) =>
                           t.workspaceId ===
@@ -6246,7 +6230,7 @@ function BrowserApp() {
                 <ActionMenu
                   title={tr("chrome.chooseSplitTab")}
                   onClose={() => setSplitPickerTabId(null)}
-                  items={activatableTabs(state?.tabs, state?.activeWorkspaceId)
+                  items={activatableTabs(openTabs, state?.activeWorkspaceId)
                     .filter(
                       (tab) =>
                         tab.id !== splitPickerTabId &&
@@ -6523,12 +6507,13 @@ function BrowserApp() {
             </OverlaySheet>
             <OverlaySheet
               open={tabSwitcher}
-              position="bottom"
+              position={compactWindow ? "bottom" : "center"}
               onClose={() => setTabSwitcher(false)}
               bottomInset={keyboardInset}
               reducedMotion={reducedMotion}
             >
-              <DialogCard variant="sheet" className="max-h-[82%]">
+              <DialogCard variant={compactWindow ? "sheet" : "dialog"}
+                className={windowHeight < 360 ? "max-h-[98%] py-xs gap-xs" : "max-h-[82%]"}>
                 <DialogHeader
                   title={<Text className={cn(c.dialogTitle, "flex-1")}>
                     {tr(activePrivate ? "chrome.privateTabs" : "chrome.openTabs")}
@@ -6537,7 +6522,11 @@ function BrowserApp() {
                   onClose={() => setTabSwitcher(false)}
                 />
                 <TabOverview
-                  tabs={state?.tabs ?? []}
+                  key={`${tabSwitcher}:${activePrivate}`}
+                  tabs={openTabs}
+                  archived={ui.tabArchiveDays ? archived : undefined}
+                  view={ui.tabView}
+                  onView={view => updateUi({ type: "setTabView", view })}
                   workspaces={state?.workspaces ?? []}
                   privateMode={activePrivate}
                   activeId={target}
@@ -7783,6 +7772,10 @@ function BrowserApp() {
                         <>
                           <BrowserToolsPanel
                             section="memory"
+                            archive={uiHydrated ? {
+                              days: ui.tabArchiveDays,
+                              onChange: days => updateUi({ type: "setTabArchiveDays", days }),
+                            } : undefined}
                             config={browser.config}
                             onSave={browser.saveConfig}
                             tabId={target ?? undefined}

@@ -33,6 +33,7 @@ import {
 } from "@/domains/library/lib/downloadHistory";
 import { HapticSwitch } from "@/shared/ui/component/HapticSwitch";
 import { SettingsGroup, settingsClasses } from "@/domains/settings/component/kit";
+import { archivePeriods, type ArchiveDays } from "@/domains/tabs/lib/tabArchive";
 
 interface Download {
   id: string;
@@ -96,6 +97,7 @@ export type BrowserToolsSection =
 export function BrowserToolsPanel({
   section,
   config,
+  archive,
   onSave,
   tabId,
   url,
@@ -106,6 +108,7 @@ export function BrowserToolsPanel({
 }: {
   section?: BrowserToolsSection;
   config: BrowserToolsConfig | null;
+  archive?: { days: ArchiveDays; onChange(days: ArchiveDays): void };
   onSave(update: BrowserToolsUpdate): Promise<void>;
   privateTab?: boolean;
   tabId?: string;
@@ -728,6 +731,21 @@ export function BrowserToolsPanel({
               />
             </View>
             <Text className={c.detail}>{tr("tools.autoMemoryHelp")}</Text>
+            {archive && <>
+              <Text className={c.text}>{tr("tools.archiveTabs")}</Text>
+              <View className={c.choices} accessibilityRole="radiogroup" accessibilityLabel={tr("tools.archiveTabs")}>
+                {archivePeriods.map(days => {
+                  const selected = days === archive.days;
+                  const label = days === 0 ? tr("common.off") : days === 1 ? tr("tools.archiveDay") : tr("tools.archiveDays", { count: days });
+                  return <Pressable key={days} accessibilityRole="radio" accessibilityState={{ checked: selected }}
+                    accessibilityLabel={label} className={cn(actionClasses({ selected }), "min-h-[44px]")}
+                    onPress={() => archive.onChange(days)}>
+                    <Text className={c.text}>{label}</Text>
+                  </Pressable>;
+                })}
+              </View>
+              <Text className={c.detail}>{tr("tools.archiveHelp")}</Text>
+            </>}
             {!!origin && !privateTab && (
               <View className={cn(c.row, c.horizontal)}>
                 <Text className={cn(c.text, c.grow)}>

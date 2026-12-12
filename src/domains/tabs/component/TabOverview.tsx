@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import type { TabView } from "../lib/tabArchive";
 import { FlatList, Image, Pressable, Text, View } from "react-native";
 import type { Tab, Workspace } from "@generated/types";
 import { favicons } from "@/domains/navigation/lib/favicons";
@@ -9,9 +10,12 @@ import { dialogControls } from "@/shared/ui/constants/dialogControls";
 import { cn } from "@/shared/ui/lib/cn";
 
 export function TabOverview({
-  tabs, workspaces, activeId, privateMode, label, onSelect, onCloseTab,
+  tabs, archived, view, onView, workspaces, activeId, privateMode, label, onSelect, onCloseTab,
 }: {
   tabs: readonly Tab[];
+  archived?: readonly Tab[];
+  view: TabView;
+  onView(view: TabView): void;
   workspaces: readonly Workspace[];
   activeId: string | null | undefined;
   privateMode: boolean;
@@ -20,51 +24,74 @@ export function TabOverview({
   onCloseTab(id: string): void;
 }) {
   const { tr } = useI18n();
-  const open = tabs.filter((tab) => !tab.panel && !tab.suspended && !!tab.private === privateMode);
+  const [showArchive, setShowArchive] = useState(false);
+  const archive = privateMode ? undefined : archived;
+  const restoring = showArchive && !!archive;
+  const open = (restoring ? archive : tabs).filter((tab) => !tab.panel && !tab.suspended && !!tab.private === privateMode);
+  const grid = view === "grid";
   const names = new Map(workspaces.map((space) => [space.id, space.name]));
+  const archiveToggle = restoring ? tr("chrome.openTabs") : tr("tabs.archived", { count: archive?.length ?? 0 });
+  const controls = (
+    <View className="flex-row flex-wrap gap-xs pb-sm">
+      {(["list", "grid"] as const).map(mode => (
+        <Pressable key={mode} accessibilityRole="radio" accessibilityState={{ checked: mode === view }}
+          accessibilityLabel={tr(mode === "grid" ? "tabs.grid" : "tabs.list")} onPress={() => onView(mode)}
+          className={cn("min-h-[44px] justify-center rounded-control border px-lg", mode === view ? "bg-sunken-strong border-accent-strong" : "border-hairline")}>
+          <Text className={dialogControls.rowTitle}>{tr(mode === "grid" ? "tabs.grid" : "tabs.list")}</Text>
+        </Pressable>
+      ))}
+      {archive && <Pressable accessibilityRole="button" accessibilityLabel={archiveToggle} onPress={() => setShowArchive(!restoring)}
+        className="min-h-[44px] justify-center rounded-control px-lg active:bg-field-on-chrome">
+        <Text className={dialogControls.rowTitle}>{archiveToggle}</Text>
+      </Pressable>}
+    </View>
+  );
   return (
     <FlatList
+      key={`${view}:${restoring}`}
+      ListHeaderComponent={controls}
       className="shrink"
       data={open}
       keyExtractor={(item) => item.id}
-      numColumns={2}
+      ListEmptyComponent={restoring ? <Text className="text-body text-ink-muted py-lg">{tr("tabs.emptyArchive")}</Text> : undefined}
+      numColumns={grid ? 2 : 1}
       renderItem={({ item }) => {
         const active = activeId === item.id;
         const title = label(item);
         const host = sidebarAddressLabel(item.url);
-        const icon = item.private ? null : favicons.peekForUrl(item.url);
+        const icon = !grid || item.private ? null : favicons.peekForUrl(item.url);
         const space = item.private ? tr("chrome.private") : item.favorite ? undefined : names.get(item.workspaceId);
         const name = [title, host !== title && host, space].filter(Boolean).join(" · ");
         return (
-          <View className="w-1/2 p-xs">
+          <View className={cn("p-xs", grid ? "w-1/2" : "w-full")}>
             <View className={cn(
               "flex-1 rounded-tile border border-hairline bg-sunken",
               active && "border-accent-strong bg-sunken-strong"
             )}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={tr("chrome.tabNamed", { name })}
+                accessibilityLabel={tr(restoring ? "tabs.restore" : "chrome.tabNamed", { name })}
                 accessibilityState={{ selected: active }}
-                className="flex-1 min-h-[120px] px-lg py-md gap-xs active:opacity-pressed"
+                className={cn("flex-1 px-lg py-md gap-xs active:opacity-pressed", grid ? "min-h-[120px]" : "min-h-[60px] justify-center pr-[44px]")}
                 onPress={() => onSelect(item.id)}
               >
-                <View className="h-[44px] justify-center pr-[44px]">
+                {grid && <View className="h-[44px] justify-center pr-[44px]">
                   {icon ? <Image source={{ uri: icon }} className="size-[28px] rounded-control" /> : (
                     <ChromeIcon name={item.private ? "private" : item.favorite ? "star" : "space"} size={24} />
                   )}
-                </View>
-                <Text className={dialogControls.rowTitle} numberOfLines={2}>{title}</Text>
+                </View>}
+                <Text className={dialogControls.rowTitle} numberOfLines={2}>{restoring ? tr("tabs.restore", { name: title }) : title}</Text>
                 {!!host && host !== title && <Text className="text-body text-ink-muted" numberOfLines={1}>{host}</Text>}
                 {!!space && <Text className="text-small text-ink-muted" numberOfLines={1}>{space}</Text>}
               </Pressable>
-              <Pressable
+              {!restoring && <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={tr("chrome.closeNamedTab", { name })}
                 onPress={() => onCloseTab(item.id)}
                 className="absolute top-0 right-0 size-[44px] items-center justify-center rounded-control active:bg-field-on-chrome"
               >
                 <ChromeIcon name="close" size={16} />
-              </Pressable>
+              </Pressable>}
             </View>
           </View>
         );
