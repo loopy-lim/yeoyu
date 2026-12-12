@@ -7,6 +7,7 @@ import { resolveTestClassNames } from "./uniwindTestHarness";
 import { phoneSize, size, space, themes, TOUCH_TARGET } from "../src/shared/ui/constants/theme";
 import { defaultFramePadding } from "../src/domains/settings/lib/uiPreferences";
 import { defaultToolbar } from "../src/domains/settings/lib/toolbar";
+import type { ToolbarControl, ToolbarLayout } from "../src/domains/settings/lib/toolbar";
 import {
   COMPACT_TOOLBAR_VIEWPORT_WIDTH,
   compactLittleArcAddressWidth,
@@ -140,15 +141,18 @@ const compactLayout = {
   bottom: false,
   canToggleReader: false,
 };
+const installed = (...ids: string[]) =>
+  ids.map((id) => ({ id, actionEnabled: true }));
 
 test("hidden controls release extension slots on both compact bars", () => {
   const toolbar = defaultToolbar.map(({ id }) => ({
     id, visible: id === "address" || id === "extensions",
   }));
-  const actions = ["one", "two", "three", "four", "five", "six"];
+  const actions = installed("one", "two", "three", "four", "five", "six");
   for (const bottom of [false, true]) {
     const layout = { ...compactLayout, toolbar, bottom };
-    expect(compactToolbarItems(["one"], layout).actions).toEqual(["one"]);
+    expect(compactToolbarItems(installed("one"), layout).actions)
+      .toEqual(installed("one"));
     const items = compactToolbarItems(actions, { ...layout, canToggleReader: true });
     expect(items.showReader).toBe(false);
     const slots = items.actions.length + Number(items.showReader);
@@ -168,13 +172,52 @@ test("hidden controls release extension slots on both compact bars", () => {
 
 test("reader mode only uses a slot left after visible extensions", () => {
   const layout = { ...compactLayout, bottom: true, width: 400, canToggleReader: true };
-  expect(compactToolbarItems(["installed"], layout))
-    .toEqual({ actions: ["installed"], showReader: false });
-  expect(compactToolbarItems(["installed"], { ...layout, width: 440 }))
-    .toEqual({ actions: ["installed"], showReader: true });
+  expect(compactToolbarItems(installed("installed"), layout))
+    .toEqual({ actions: installed("installed"), showReader: false });
+  expect(compactToolbarItems(installed("installed"), { ...layout, width: 440 }))
+    .toEqual({ actions: installed("installed"), showReader: true });
   const toolbar = defaultToolbar.map(({ id }) => ({ id, visible: id !== "extensions" }));
-  expect(compactToolbarItems(["installed"], { ...layout, toolbar }))
+  expect(compactToolbarItems(installed("installed"), { ...layout, toolbar }))
     .toEqual({ actions: [], showReader: true });
+});
+
+test("a disabled action only uses a slot left after enabled actions and the reader toggle", () => {
+  const off = { id: "off", actionEnabled: false };
+  const [one, two, three, four] = installed("one", "two", "three", "four");
+  const toolbar = (...navigation: ToolbarControl[]) =>
+    defaultToolbar.map(({ id }) => ({
+      id, visible: ["address", "extensions", ...navigation].includes(id),
+    }));
+  const fourSlots = toolbar();
+  const oneSlot = toolbar("back", "forward", "reload");
+  for (const bottom of [false, true]) {
+    const items = (
+      controls: ToolbarLayout,
+      slots: number,
+      actions: { id: string; actionEnabled: boolean }[],
+    ) => {
+      const layout = { ...compactLayout, toolbar: controls, bottom, canToggleReader: true };
+      expect(compactToolbarMaxExtensions(layout.width, layout.frame, controls, bottom))
+        .toBe(slots);
+      const result = compactToolbarItems(actions, layout);
+      expect(compactToolbarAddressWidth(
+        layout.width, result.actions.length + Number(result.showReader),
+        layout.frame, controls, bottom,
+      )).toBeGreaterThanOrEqual(TOUCH_TARGET.floor);
+      return result;
+    };
+    expect(items(fourSlots, 4, [one, two, three, off, four]))
+      .toEqual({ actions: [one, two, three, four], showReader: false });
+    expect(items(fourSlots, 4, [one, two, three, off])).toEqual(bottom
+      ? { actions: [one, two, three], showReader: true }
+      : { actions: [one, two, three, off], showReader: false });
+    expect(items(oneSlot, 1, [off, one])).toEqual({ actions: [one], showReader: false });
+    expect(items(oneSlot, 1, [off])).toEqual(bottom
+      ? { actions: [], showReader: true }
+      : { actions: [off], showReader: false });
+    expect(items(toolbar("back"), 3, [off, one]))
+      .toEqual({ actions: [off, one], showReader: bottom });
+  }
 });
 
 test("compact canvasToolbar accounts for default frame padding and overflows extensions at 360dp", () => {
@@ -200,15 +243,15 @@ test("compact canvasToolbar accounts for default frame padding and overflows ext
     compactToolbarAddressWidth(COMPACT_TOOLBAR_VIEWPORT_WIDTH, 1),
   ).toBeLessThan(TOUCH_TARGET.floor);
   expect(compactToolbarMaxExtensions(COMPACT_TOOLBAR_VIEWPORT_WIDTH)).toBe(0);
-  const { actions } = compactToolbarItems(["ext-1", "ext-2"], compactLayout);
+  const { actions } = compactToolbarItems(installed("ext-1", "ext-2"), compactLayout);
   expect(actions).toEqual([]);
   expect(compactToolbarAddressWidth(compactLayout.width, actions.length))
     .toBeGreaterThanOrEqual(TOUCH_TARGET.floor);
 
   // Wider phones (390dp) retain room for one extension while keeping >=44dp.
   expect(compactToolbarMaxExtensions(390)).toBe(1);
-  expect(compactToolbarItems(["ext-1", "ext-2"], { ...compactLayout, width: 390 }).actions)
-    .toEqual(["ext-1"]);
+  expect(compactToolbarItems(installed("ext-1", "ext-2"), { ...compactLayout, width: 390 }).actions)
+    .toEqual(installed("ext-1"));
   expect(compactToolbarAddressWidth(390, 1)).toBeGreaterThanOrEqual(
     TOUCH_TARGET.floor,
   );

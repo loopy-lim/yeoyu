@@ -43,7 +43,7 @@ export function compactToolbarMaxExtensions(
   return Math.max(0, Math.floor(free / (phoneSize.iconButton + space.sm)));
 }
 
-export function compactToolbarItems<T>(
+export function compactToolbarItems<T extends { actionEnabled: boolean }>(
   actions: readonly T[],
   { width, frame, toolbar, bottom, canToggleReader }: {
     width: number;
@@ -54,12 +54,15 @@ export function compactToolbarItems<T>(
   },
 ) {
   const slots = compactToolbarMaxExtensions(width, frame, toolbar, bottom);
-  const visibleActions = toolbar.some(({ id, visible }) => id === "extensions" && visible)
-    ? actions.slice(0, slots)
+  const candidates = toolbar.some(({ id, visible }) => id === "extensions" && visible)
+    ? actions
     : [];
-  const showReader = bottom && canToggleReader && slots > visibleActions.length &&
+  const enabled = candidates.filter((action) => action.actionEnabled);
+  const showReader = bottom && canToggleReader && slots > enabled.length &&
     toolbar.some(({ id, visible }) => id === "address" && visible);
-  return { actions: visibleActions, showReader };
+  const kept = [...enabled, ...candidates.filter((action) => !action.actionEnabled)]
+    .slice(0, slots - Number(showReader));
+  return { actions: candidates.filter((action) => kept.includes(action)), showReader };
 }
 
 /**

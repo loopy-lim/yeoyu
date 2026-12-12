@@ -6,8 +6,11 @@ import { readFileSync } from "node:fs";
 import { URL } from "node:url";
 import { parse } from "@babel/parser";
 import { sidebarAddressLabel } from "../../src/domains/workspaces/lib/sidebarModel";
-import { compactToolbarItems } from "../../src/shared/ui/lib/touchTargets";
+import { compactToolbarAddressWidth, compactToolbarItems } from "../../src/shared/ui/lib/touchTargets";
+import { TOUCH_TARGET } from "../../src/shared/ui/constants/theme";
+import { translate, type TranslationKey } from "../../src/shared/i18n/lib/i18n";
 import { defaultToolbar } from "../../src/domains/settings/lib/toolbar";
+import type { ToolbarControl, ToolbarLayout } from "../../src/domains/settings/lib/toolbar";
 import type { BrowserSecurity } from "../../src/app/hooks/useBrowserWorkflows";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -125,27 +128,77 @@ const labels = (tree: ReactTestRenderer) =>
     .findAllByType("Text" as React.ElementType)
     .map((node) => node.children.join(""));
 
-test("App keeps an installed extension beside the address when navigation is hidden", async () => {
-  const { ExtensionActionsBar } = await import("../../src/domains/extensions/component/ExtensionActionsBar");
-  const compiled = require("@babel/core").transformSync(`const render = ${toolbarExpression};`, {
-    filename: "App.tsx", babelrc: false, configFile: false,
-    presets: [require.resolve("@react-native/babel-preset")],
-  }).code;
-  const toolbar = defaultToolbar.map(({ id }) => ({
-    id, visible: id === "address" || id === "extensions",
-  }));
+const { ExtensionActionsBar } = await import("../../src/domains/extensions/component/ExtensionActionsBar");
+const toolbarShowing = (...ids: ToolbarControl[]) =>
+  defaultToolbar.map(({ id }) => ({ id, visible: ids.includes(id) }));
+const fourSlots = toolbarShowing("address", "extensions");
+const oneSlot = toolbarShowing("back", "forward", "reload", "address", "extensions");
+const compiled = require("@babel/core").transformSync(`const render = ${toolbarExpression};`, {
+  filename: "App.tsx", babelrc: false, configFile: false,
+  presets: [require.resolve("@react-native/babel-preset")],
+}).code;
+const IconButton = ({ label }: { label: string }) =>
+  React.createElement("Pressable", { accessibilityLabel: label });
+const buttonLabels = (tree: ReactTestRenderer) =>
+  tree.root.findAllByType("Pressable" as React.ElementType)
+    .map((button) => button.props.accessibilityLabel as string);
+async function renderToolbar(
+  toolbar: ToolbarLayout,
+  overrides: Record<string, unknown>,
+  bottom: boolean,
+) {
   const bindings = {
-    React, require, View: "View", ExtensionActionsBar, AddressTrigger, compactToolbarItems,
+    React, require, View: "View", IconButton, ExtensionActionsBar, AddressTrigger, compactToolbarItems,
+    tr: (key: TranslationKey) => translate("en", key),
     ui: { toolbar }, compactWindow: true, windowWidth: 360, canvasToolbarFrameDp: 20,
-    safeInsets: { left: 0, right: 0 }, canToggleReader: false, target: null, addressValue: "",
+    safeInsets: { left: 0, right: 0 }, target: null, addressValue: "",
+    goBack: () => {}, canGoBack: false, canGoForward: false, targetLoading: false,
+    canToggleReader: false, readerActive: false, toggleReaderMode: () => {},
     extensionActions: [{ id: "example", name: "Example", actionEnabled: true, icon: "", badge: "" }],
     openExtensionAction: () => {},
+    ...overrides,
   };
   const controls = new Function(...Object.keys(bindings), "bottomChrome", compiled + "\nreturn render(false);");
+  const tree = await mount(<>{controls(...Object.values(bindings), bottom)}</>);
+  const fixed = toolbar.filter(({ id, visible }) => visible && id !== "extensions").length;
+  expect(compactToolbarAddressWidth(360, buttonLabels(tree).length - fixed, 20, toolbar, bottom))
+    .toBeGreaterThanOrEqual(TOUCH_TARGET.floor);
+  return tree;
+}
+
+test("App keeps an installed extension beside the address when navigation is hidden", async () => {
   for (const bottom of [false, true]) {
-    const tree = await mount(<>{controls(...Object.values(bindings), bottom)}</>);
-    const buttons = tree.root.findAllByType("Pressable" as React.ElementType);
-    expect(buttons.some((button) => button.props.accessibilityLabel?.includes("Example"))).toBe(true);
+    const tree = await renderToolbar(fourSlots, {}, bottom);
+    expect(buttonLabels(tree)).toContain("Open Example controls");
+  }
+});
+
+test("a disabled extension action yields its slot to enabled actions and the reader toggle", async () => {
+  const action = (name: string, actionEnabled: boolean) => ({
+    id: name, name, actionEnabled, icon: "", badge: "",
+  });
+  const off = action("Off", false);
+  const reader = { canToggleReader: true, readerActive: true };
+  const navigation = ["Back", "Forward", "Reload", "Edit address"];
+  for (const bottom of [false, true]) {
+    const four = await renderToolbar(fourSlots, {
+      ...reader,
+      extensionActions: [
+        action("One", true), action("Two", true), action("Three", true), off, action("Four", true),
+      ],
+    }, bottom);
+    expect(buttonLabels(four)).toEqual([
+      "Edit address", "Open One controls", "Open Two controls",
+      "Open Three controls", "Open Four controls",
+    ]);
+    const behind = await renderToolbar(oneSlot, {
+      ...reader, extensionActions: [off, action("On", true)],
+    }, bottom);
+    expect(buttonLabels(behind)).toEqual([...navigation, "Open On controls"]);
+    const alone = await renderToolbar(oneSlot, { ...reader, extensionActions: [off] }, bottom);
+    expect(buttonLabels(alone)).toEqual([
+      ...navigation, bottom ? "Exit reader mode" : "Open Off controls",
+    ]);
   }
 });
 
