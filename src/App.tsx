@@ -86,8 +86,7 @@ import {
 } from "@/domains/sync/query/syncPresentation";
 import { history } from "@/domains/navigation/lib/history";
 import {
-  SEARCH_ENGINES,
-  type SearchEngineId,
+  searchEngineOptions,
   type SuggestionSources,
 } from "@/domains/navigation/query/suggestions";
 import { CommandRegistry, type ProductCommand } from "@/domains/settings/lib/commandRegistry";
@@ -7143,8 +7142,8 @@ function BrowserApp() {
                                 {tr("browsing.searchEngineHelp")}
                               </Text>
                             </View>
-                            {(["google", "naver", "duckduckgo"] as const).map(
-                              (searchEngine, index) => {
+                            {searchEngineOptions(ui.siteSearches).map(
+                              ({ id: searchEngine, label }, index, engines) => {
                                 const selected = ui.searchEngine === searchEngine;
                                 return (
                                   <Pressable
@@ -7157,7 +7156,7 @@ function BrowserApp() {
                                     disabled={!uiHydrated}
                                     className={cn(
                                       "min-h-[46px] px-xxl py-md flex-row items-center gap-lg active:opacity-pressed",
-                                      index < 2 &&
+                                      index < engines.length - 1 &&
                                         "border-b-hairline-width border-b-hairline"
                                     )}
                                     onPress={() =>
@@ -7180,7 +7179,7 @@ function BrowserApp() {
                                       )}
                                     </View>
                                     <Text className={cn(c.optionTitle, "flex-1")}>
-                                      {SEARCH_ENGINES[searchEngine].label}
+                                      {label}
                                     </Text>
                                   </Pressable>
                                 );

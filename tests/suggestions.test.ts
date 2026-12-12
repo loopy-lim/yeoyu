@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
   matchSiteSearchKeyword,
   normalizeInput,
+  searchEngineOptions,
   suggest,
 } from "../src/domains/navigation/query/suggestions";
 import { matchingCommands } from "../src/domains/settings/lib/commandRegistry";
@@ -59,6 +60,20 @@ const entries: SiteSearchEntry[] = [
   { id: "s1", keyword: "gh", label: "GitHub", urlTemplate: "https://github.com/search?q=%s" },
   { id: "s2", keyword: "naver", label: "Naver", urlTemplate: "https://search.naver.com/search.naver?query=%s" },
 ];
+
+test("a custom default receives free text but never overrides addresses or explicit keywords", () => {
+  const engines = searchEngineOptions(entries);
+  expect(engines.map(({ id }) => id)).toEqual(["google", "naver", "duckduckgo", "site:s1", "site:s2"]);
+  const engine = engines[3]!.id;
+  expect(normalizeInput("여유 & tabs", engine, entries)).toBe(
+    `https://github.com/search?q=${encodeURIComponent("여유 & tabs")}`
+  );
+  expect(normalizeInput("naver two words", engine, entries)).toBe(
+    "https://search.naver.com/search.naver?query=two%20words"
+  );
+  expect(normalizeInput("example.com", engine, entries)).toBe("https://example.com/");
+  expect(normalizeInput("no fallback provider", engine, [])).toBe("");
+});
 
 test("a registered keyword routes terms to the site search template", () => {
   expect(resolveSiteSearch("gh rustra", entries)).toBe(

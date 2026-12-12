@@ -107,7 +107,7 @@ const en = {
   "language.current": "Current: {{language}}",
   "language.device": "Device language: {{language}}",
   "browsing.searchEngine": "SEARCH ENGINE",
-  "browsing.searchEngineHelp": "Used for address-bar queries.",
+  "browsing.searchEngineHelp": "Add a site search below to use it as your default. Removing the selected site resets the default to Google.",
   "browsing.siteSearch": "SITE SEARCH",
   "browsing.siteSearchHelp":
     "Type a keyword and a space in the address field to search a site, like \"gh rustra\".",
@@ -120,7 +120,7 @@ const en = {
   "browsing.siteSearchError_keyword":
     "Keyword must be 1–32 letters, numbers, hyphen or underscore.",
   "browsing.siteSearchError_duplicate": "This keyword is already in use.",
-  "browsing.siteSearchError_template": "The URL template needs %s and http(s).",
+  "browsing.siteSearchError_template": "Use an HTTP or HTTPS URL without credentials. Put %s once after the domain.",
   "browsing.siteSearchError_limit": "Up to 32 site searches.",
   "browsing.remoteSuggestions": "Show online search suggestions",
   "browsing.remoteSuggestionsHelp": "Send text as you type to Google, Naver or DuckDuckGo, depending on your search engine. Off in private tabs and for custom engines.",
@@ -1086,7 +1086,7 @@ const ko: { [K in keyof typeof en]: string } = {
   "language.current": "현재 표시: {{language}}",
   "language.device": "기기 언어: {{language}}",
   "browsing.searchEngine": "검색 엔진",
-  "browsing.searchEngineHelp": "주소창에서 검색할 때 사용합니다.",
+  "browsing.searchEngineHelp": "아래에서 사이트 검색을 추가하면 기본 검색 엔진으로 선택할 수 있습니다. 선택한 사이트를 삭제하면 Google로 돌아갑니다.",
   "browsing.siteSearch": "사이트 검색",
   "browsing.siteSearchHelp":
     "주소창에서 키워드와 공백으로 사이트 검색을 씁니다. 예: \"gh rustra\"",
@@ -1100,7 +1100,7 @@ const ko: { [K in keyof typeof en]: string } = {
     "키워드는 1~32자의 영문·숫자·하이픈·밑줄이어야 합니다.",
   "browsing.siteSearchError_duplicate": "이미 사용 중인 키워드입니다.",
   "browsing.siteSearchError_template":
-    "URL 템플릿에 %s와 http(s)가 필요합니다.",
+    "로그인 정보가 없는 HTTP 또는 HTTPS 주소에서 도메인 뒤에 %s를 한 번 넣으세요.",
   "browsing.siteSearchError_limit": "사이트 검색은 최대 32개입니다.",
   "browsing.remoteSuggestions": "온라인 검색어 제안 표시",
   "browsing.remoteSuggestionsHelp": "입력 중인 내용을 선택한 검색 엔진(Google, Naver, DuckDuckGo)에 보냅니다. 비공개 탭이나 직접 추가한 검색 엔진에서는 보내지 않습니다.",
