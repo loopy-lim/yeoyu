@@ -650,6 +650,41 @@ impl BrowserState {
     }
 
     pub fn set_tab_pinned(&mut self, tab_id: &str, pinned: bool) -> Result<Snapshot> {
+        let (candidate, _) = self.pin_candidate(tab_id, pinned)?;
+        self.commit(candidate)
+    }
+
+    pub fn pin_tab_to_folder(&mut self, tab_id: &str, folder_id: &str) -> Result<Snapshot> {
+        let (mut candidate, index) = self.pin_candidate(tab_id, true)?;
+        let tab = &mut candidate.tabs[index];
+        if tab.workspace_id != candidate.active_workspace_id
+            || !candidate
+                .bookmark_folders
+                .iter()
+                .any(|folder| folder.id == folder_id && folder.workspace_id == tab.workspace_id)
+        {
+            return Err(domain_error(
+                "bookmark folder does not exist in the active space",
+            ));
+        }
+        if let Some(saved) = candidate
+            .bookmarks
+            .iter_mut()
+            .find(|b| b.id == tab.bookmark_id)
+        {
+            saved.folder_id = folder_id.into();
+            return self.commit(candidate);
+        }
+        let url = tab.home_url.clone();
+        let title = [&tab.custom_title, &tab.home_title, &url]
+            .into_iter()
+            .find(|title| !title.trim().is_empty())
+            .cloned()
+            .unwrap_or_default();
+        self.commit_new_bookmark(candidate, &title, &url, folder_id, Some(index))
+    }
+
+    fn pin_candidate(&self, tab_id: &str, pinned: bool) -> Result<(Snapshot, usize)> {
         let index = self
             .snapshot
             .tabs
@@ -678,7 +713,7 @@ impl BrowserState {
         candidate.tabs[index].pinned = pinned;
         candidate.tabs[index].updated_at = now_ms();
         repair_last_active(&mut candidate);
-        self.commit(candidate)
+        Ok((candidate, index))
     }
 
     pub fn move_tab(&mut self, tab_id: &str, index: usize) -> Result<Snapshot> {
@@ -1104,12 +1139,25 @@ impl BrowserState {
         {
             return Err(domain_error("bookmark folder does not exist"));
         }
+        self.commit_new_bookmark(self.snapshot.clone(), title, url, folder_id, None)
+    }
+
+    fn commit_new_bookmark(
+        &mut self,
+        mut candidate: Snapshot,
+        title: &str,
+        url: &str,
+        folder_id: &str,
+        bind_tab: Option<usize>,
+    ) -> Result<Snapshot> {
         let id = format!("bookmark-{}", self.next_bookmark_id);
+        if let Some(index) = bind_tab {
+            candidate.tabs[index].bookmark_id = id.clone();
+        }
         let next_bookmark_id = self
             .next_bookmark_id
             .checked_add(1)
             .ok_or_else(|| domain_error("bookmark ID space exhausted"))?;
-        let mut candidate = self.snapshot.clone();
         candidate.bookmarks.push(Bookmark {
             id,
             workspace_id: candidate.active_workspace_id.clone(),

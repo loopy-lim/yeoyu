@@ -84,6 +84,7 @@ pub struct TabFavoriteInput {
 pub struct TabPinnedInput {
     pub tab_id: String,
     pub pinned: bool,
+    pub folder_id: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
@@ -360,6 +361,9 @@ pub fn tab_set_favorite(input: TabFavoriteInput) -> Result<Snapshot> {
 }
 #[command]
 pub fn tab_set_pinned(input: TabPinnedInput) -> Result<Snapshot> {
+    if let Some(folder) = input.folder_id.filter(|_| input.pinned) {
+        return lock_state()?.pin_tab_to_folder(&input.tab_id, &folder);
+    }
     lock_state()?.set_tab_pinned(&input.tab_id, input.pinned)
 }
 #[command]

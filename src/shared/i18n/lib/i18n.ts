@@ -981,6 +981,7 @@ const en = {
   "dialog.boostCssRequired": "Enter CSS or remove this boost.",
   "dialog.boostDuplicate":
     "Duplicate host: {{host}}. Keep one boost for this host.",
+  "dialog.pinToFolder": "Pin in folder: {{folder}}",
   "dialog.moveSpace": "Move to {{name}}",
   "dialog.closeOtherTabs": "Close other tabs",
   "dialog.removeFavorite": "Remove from Favorites",
@@ -1996,6 +1997,7 @@ const ko: { [K in keyof typeof en]: string } = {
   "dialog.boostCssRequired": "CSS를 입력하거나 이 사이트 스타일을 제거하세요.",
   "dialog.boostDuplicate":
     "중복된 호스트: {{host}}. 이 호스트의 스타일을 하나만 남기세요.",
+  "dialog.pinToFolder": "폴더에 고정: {{folder}}",
   "dialog.moveSpace": "{{name}}{{ro}} 이동",
   "dialog.closeOtherTabs": "다른 탭 닫기",
   "dialog.removeFavorite": "즐겨찾기에서 제거",

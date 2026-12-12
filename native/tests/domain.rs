@@ -1536,6 +1536,70 @@ fn foreign_bookmark_and_folder_mutations_fail_atomically() {
 }
 
 #[test]
+fn a_folder_drop_binds_the_live_tab_and_moves_its_saved_home_without_duplication() {
+    let mut state = BrowserState::default();
+    state.create_bookmark_folder("Work", "").unwrap();
+    state.create_bookmark_folder("Nested", "folder-1").unwrap();
+    let page = "https://example.com/first";
+    let second = "https://example.com/second";
+    state.create_tab("workspace-1", page).unwrap();
+    state.navigate_tab("tab-1", page, "First").unwrap();
+    let before = state.snapshot();
+    let pinned = state.pin_tab_to_folder("tab-1", "folder-1").unwrap();
+    assert_eq!(pinned.revision, before.revision + 1);
+    assert_eq!(pinned.bookmarks.len(), before.bookmarks.len() + 1);
+    assert_eq!(pinned.active_tab_id, before.active_tab_id);
+    assert_eq!(pinned.tabs.len(), 1);
+    assert!(pinned.tabs[0].pinned);
+    assert_eq!(pinned.tabs[0].bookmark_id, "bookmark-4");
+    assert_eq!(pinned.bookmarks.last().unwrap().folder_id, "folder-1");
+    state.navigate_tab("tab-1", second, "Second").unwrap();
+    let moved = state.pin_tab_to_folder("tab-1", "folder-2").unwrap();
+    let restored = state
+        .restore(&serde_json::to_string(&moved).unwrap())
+        .unwrap();
+    assert_eq!(restored.tabs[0].url, second);
+    assert_eq!(restored.bookmarks.len(), pinned.bookmarks.len());
+    let saved = restored.bookmarks.last().unwrap();
+    assert_eq!(saved.id, restored.tabs[0].bookmark_id);
+    assert_eq!(saved.url, page);
+    assert_eq!(saved.title, "First");
+    assert_eq!(saved.folder_id, "folder-2");
+}
+
+#[test]
+fn folder_drops_reject_private_panel_stale_and_foreign_targets_atomically() {
+    let mut state = BrowserState::default();
+    state.create_bookmark_folder("Work", "").unwrap();
+    state
+        .create_tab("workspace-1", "https://example.com")
+        .unwrap();
+    state
+        .create_private_tab("workspace-1", "https://private.example")
+        .unwrap();
+    state
+        .create_panel_tab("workspace-1", "https://panel.example", false)
+        .unwrap();
+    let before = serde_json::to_value(state.snapshot()).unwrap();
+    for (tab, folder) in [
+        ("tab-2", "folder-1"),
+        ("tab-3", "folder-1"),
+        ("tab-1", "gone"),
+        ("tab-1", ""),
+    ] {
+        assert!(state.pin_tab_to_folder(tab, folder).is_err());
+        assert_eq!(serde_json::to_value(state.snapshot()).unwrap(), before);
+    }
+    state.create_workspace("Other").unwrap();
+    state.create_bookmark_folder("Other", "").unwrap();
+    let before = serde_json::to_value(state.snapshot()).unwrap();
+    for folder in ["folder-1", "folder-2"] {
+        assert!(state.pin_tab_to_folder("tab-1", folder).is_err());
+        assert_eq!(serde_json::to_value(state.snapshot()).unwrap(), before);
+    }
+}
+
+#[test]
 fn moving_a_bound_pin_transfers_its_bookmark_and_clears_the_source_folder() {
     let mut state = BrowserState::default();
     state.create_bookmark_folder("First", "").unwrap();

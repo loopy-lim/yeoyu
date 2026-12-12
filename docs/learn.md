@@ -52,6 +52,8 @@ Tap **Open tabs** in the sidebar or collapsed rail. Choose **List** or **Grid**,
 
 In **Settings → Advanced → Memory**, choose 1, 7 or 30 days to archive unused pages. This is off by default. For split and grid panes, the countdown starts when the page leaves the layout. Closing tabs or switching Spaces won’t reopen archived pages. Open **Open tabs → Archived** and select a page to return to the same tab in its Space. Turning archiving off returns all tabs to the list. Archiving only changes which list shows a page. It doesn't close the tab or discard its session. Sites marked to stay in memory are excluded.
 
+In the expanded sidebar, hold a tab briefly and drag it onto a folder or a Space dot at the bottom. Dropping a regular tab in a folder pins it as a bookmark. Moving it to another Space moves the bookmark too, leaving the original folder behind. On a phone, hold and release the tab without dragging, then choose **Pin in folder** or **Move to**. Private tabs can’t be saved to folders.
+
 Switch to another Space and check the sidebar. The favorite is still there. The tab pinned in the original Space isn't.
 
 To spot your travel Space by its background, open the Space list, choose **Edit this space’s colors → Space background → Lagoon**, then tap **Apply**. The gradient appears on new tabs, the empty canvas and the sidebar. You can give another Space a different background. Select **Default** to return just this Space’s background to its usual colors.
