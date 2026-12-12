@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { folderDestinations } from "../src/domains/workspaces/lib/folderDestinations";
+import { expandFolderPath, folderDestinations } from "../src/domains/workspaces/lib/folderDestinations";
 
 const folders = [
   { id: "a", title: "Work" },
@@ -8,6 +8,14 @@ const folders = [
   { id: "b", title: "Personal" },
   { id: "z", title: "Notes", parentFolderId: "b" },
 ];
+
+test("revealing a destination opens collapsed ancestors even if the child is already expanded", () => {
+  const current = new Set(["y", "b"]);
+  expect(expandFolderPath(current, folders, "y")).toEqual(new Set(["a", "x", "y", "b"]));
+  expect(current).toEqual(new Set(["y", "b"]));
+  expect(expandFolderPath(current, folders, "missing")).toEqual(current);
+  expect(expandFolderPath(current, [{ id: "a", title: "Bad", parentFolderId: "a" }], "a")).toEqual(current);
+});
 
 test("a move excludes the current parent, itself and all descendants", () => {
   expect(folderDestinations(folders, "x")).toEqual([

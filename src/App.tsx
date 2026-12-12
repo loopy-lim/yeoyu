@@ -132,7 +132,7 @@ import {
   SIDEBAR_WIDTH_STEP,
 } from "@/domains/workspaces/lib/sidebarSizing";
 import { DragLifecycle } from "@/domains/workspaces/lib/dragLifecycle";
-import { folderDestinations } from "@/domains/workspaces/lib/folderDestinations";
+import { expandFolderPath, folderDestinations } from "@/domains/workspaces/lib/folderDestinations";
 import { registerSurfaceRef } from "@/shared/platform/lib/surfaceRefs";
 import { PaneLoadBar } from "@/domains/tabs/component/PaneLoadBar";
 import { ChromeIcon, type IconName } from "@/shared/ui/component/ChromeIcon";
@@ -3799,10 +3799,7 @@ function BrowserApp() {
     const { folder, bookmarks, visibleBookmarks, containsFocused, children } =
       item;
     return (
-      <View
-        key={folder.id}
-        style={depth > 0 ? { paddingLeft: 12 } : undefined}
-      >
+      <View key={folder.id}>
         <SidebarFolderItem
           title={folder.title}
           count={bookmarks.length}
@@ -3821,7 +3818,7 @@ function BrowserApp() {
           }
         />
         <FolderDisclosure open={open} reducedMotion={reducedMotion}>
-          <View className={c.folderChildren}>
+          <View className={cn("gap-[2px]", depth < 3 && "ml-sm border-l-hairline-width border-l-hairline-on-chrome pl-xs mb-xs")}>
             {children.map((child) => renderSidebarFolderTree(child, depth + 1))}
             {visibleBookmarks.map((bookmark) =>
               bookmarkTreeRow(bookmark, true)
@@ -4057,7 +4054,9 @@ function BrowserApp() {
           label: tr("chrome.moveToFolder", { folder: folder.path }),
           icon: "folder",
           onPress: () =>
-            run(controller.bookmarkSetFolder(bookmark.id, folder.id)),
+            run(controller.bookmarkSetFolder(bookmark.id, folder.id).then(snapshot => {
+              setExpandedFolders(current => expandFolderPath(current, snapshot.bookmarkFolders ?? [], folder.id));
+            })),
         }));
       if (bookmark.folderId)
         destinations.push({
@@ -4169,8 +4168,8 @@ function BrowserApp() {
         id: `parent-${id}`,
         label: id ? tr("chrome.moveToFolder", { folder: path }) : tr("chrome.moveFolderRoot"),
         icon: "folder" as const,
-        onPress: () => run(controller.bookmarkFolderSetParent(folder.id, id).then(() => {
-          if (id) setExpandedFolders((current) => new Set(current).add(id));
+        onPress: () => run(controller.bookmarkFolderSetParent(folder.id, id).then(snapshot => {
+          if (id) setExpandedFolders(current => expandFolderPath(current, snapshot.bookmarkFolders ?? [], id));
         })),
       })),
       {
@@ -6290,8 +6289,8 @@ function BrowserApp() {
                         run(
                           controller
                             .bookmarkFolderCreate(folderName.trim(), newFolderParent)
-                            .then(() => {
-                              if (newFolderParent) setExpandedFolders((current) => new Set(current).add(newFolderParent));
+                            .then(snapshot => {
+                              if (newFolderParent) setExpandedFolders(current => expandFolderPath(current, snapshot.bookmarkFolders ?? [], newFolderParent));
                               closeNewFolder();
                               setFolderName("");
                             })
