@@ -10,7 +10,9 @@
         if (port === peer) { port = null; policy = null; }
       });
       peer.onMessage.addListener(message => {
-        if (port === peer && message.type === "policy") policy = message;
+        if (port === peer && message.type === "policy") {
+          policy = { ...message, routes: JSON.parse(message.routesJson ?? "[]") };
+        }
       });
     } catch {}
   }
@@ -35,7 +37,7 @@
       pattern.startsWith("*.") ? host.endsWith(pattern.slice(1)) : host === pattern);
     if (!event.altKey && rule) {
       const target = anchor.target || document.querySelector("base[target]")?.target || "_self";
-      if (!rule[1] || !["_self", "_top", "_parent", "_blank"].includes(target.toLowerCase())) return;
+      if (!rule[1] || target.toLowerCase() !== "_self") return;
     }
     const route = !event.altKey && rule?.[1];
     if (!route && !event.altKey && (!policy.automatic || host === policy.site ||

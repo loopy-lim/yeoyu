@@ -21,7 +21,7 @@ function page(isPrivate = false, baseTarget = "") {
   const location = new URL("https://a.example.co.uk/home");
   runInNewContext(script, { window, location, URL, HTMLAnchorElement: Anchor, document: { querySelector: () => ({ target: baseTarget }) },
     browser: { extension: { inIncognitoContext: isPrivate }, runtime: { connectNative: () => peer } } });
-  const policy = (automatic: boolean, enabled = true, routes: [string, boolean][] = []) => receive({ type: "policy", enabled, automatic, routes, site: "example.co.uk", subdomains: true });
+  const policy = (automatic: boolean, enabled = true, routes: [string, boolean][] = []) => receive({ type: "policy", enabled, automatic, routesJson: JSON.stringify(routes), site: "example.co.uk", subdomains: true });
   function click(href: string, options: Record<string, unknown> = {}, download = false) {
     let canceled = false, stopped = false;
     listeners.click?.({ isTrusted: true, cancelable: true, button: 0, ...options,
@@ -58,9 +58,11 @@ test("a routed anchor cancels its original navigation before automatic preview",
   p.policy(false, true, [["local.example.com", false], ["*.example.com", true]]);
   for (const href of ["https://example.com/", "https://local.example.com/", "https://notexample.com/", "https://name@a.example.com/"])
     expect(p.click(href)).toBe(false);
-  const frame = page(false, "named-frame");
-  frame.policy(false, true, [["*.example.com", true]]);
-  expect(frame.click("https://a.example.com/link")).toBe(false);
+  for (const target of ["named-frame", "_blank", "_parent", "_top"]) {
+    const frame = page(false, target);
+    frame.policy(false, true, [["*.example.com", true]]);
+    expect(frame.click("https://a.example.com/link")).toBe(false);
+  }
   p.policy(true, true, [["*.example.com", true]]);
   expect(p.click("https://a.example.com/link")).toBe(true);
   expect(p.sent).toEqual([{ url: "https://a.example.com/link", source: "https://a.example.co.uk/home", trigger: "route" }]);

@@ -1,6 +1,5 @@
 package dev.browser
 
-import org.json.JSONArray
 import org.json.JSONObject
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
@@ -47,10 +46,13 @@ internal object BrowserLinkPreview {
 
     private fun enabled(id: String) = id !in panelIds && !BrowserWindowCoordinator.ownsTab(id)
 
+    internal fun policyMessage(site: PreviewSite, automatic: Boolean, enabled: Boolean, routesJson: String?) =
+        JSONObject().put("type", "policy").put("automatic", automatic).put("enabled", enabled)
+            .put("routesJson", routesJson ?: "[]").put("site", site.name).put("subdomains", site.subdomains)
+
     private fun sendPolicy(b: Binding) {
         val site = b.site ?: return
-        runCatching { b.peer?.postMessage(JSONObject().put("type", "policy").put("automatic", b.id in automaticIds)
-            .put("routes", JSONArray(routePolicies[b.id] ?: "[]")).put("enabled", enabled(b.id)).put("site", site.name).put("subdomains", site.subdomains)) }
+        runCatching { b.peer?.postMessage(policyMessage(site, b.id in automaticIds, enabled(b.id), routePolicies[b.id])) }
     }
 
     fun bind(id: String, session: GeckoSession, generation: () -> Long, visible: () -> Boolean, location: () -> String) {
