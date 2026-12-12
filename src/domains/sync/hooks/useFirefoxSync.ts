@@ -133,6 +133,7 @@ export function useFirefoxSync({
       bookmarkFolders: (snapshot.bookmarkFolders ?? []).map((folder) => ({
         id: folder.id,
         title: folder.title,
+        parentFolderId: folder.parentFolderId ?? "",
       })),
     });
 
@@ -159,60 +160,62 @@ export function useFirefoxSync({
     const adapter = {
       getLocalSnapshot(): LocalBookmarkSnapshot {
         const snap = controller.getSnapshot();
-        if (!snap) return { bookmarks: [], bookmarkFolders: [] };
+        if (!snap) throw new Error("Local bookmark snapshot is not ready");
         return toLocalBookmarkSnapshot(snap);
       },
       async applyIncoming(ops: LocalApplyOp[]): Promise<void> {
         const skip = syncEchoSkipRef.current;
+        const mutate = async (id: string, action: () => Promise<unknown>) => {
+          skip.add(id);
+          try { await action(); } finally { skip.delete(id); }
+        };
         for (const op of ops) {
           if (op.kind === "deleteBookmark") {
-            skip.add(op.localId);
-            await controller.bookmarkRemove(op.localId);
+            await mutate(op.localId, () => controller.bookmarkRemove(op.localId));
             continue;
           }
           if (op.kind === "deleteFolder") {
-            skip.add(op.localId);
-            await controller.bookmarkFolderRemove(op.localId);
+            await mutate(op.localId, () => controller.bookmarkFolderRemove(op.localId));
             continue;
           }
           if (op.kind === "upsertFolder") {
             if (op.localId) {
-              skip.add(op.localId);
+              const id = op.localId;
               const existing = adapter
                 .getLocalSnapshot()
                 .bookmarkFolders.find((folder) => folder.id === op.localId);
-              if (existing && existing.title !== op.title)
-                await controller.bookmarkFolderRename(op.localId, op.title);
+              if (!existing) throw new Error("Mapped Firefox folder is missing");
+              if ((existing.parentFolderId ?? "") !== op.parentFolderId)
+                await mutate(id, () => controller.bookmarkFolderSetParent(id, op.parentFolderId));
+              if (existing.title !== op.title)
+                await mutate(id, () => controller.bookmarkFolderRename(id, op.title));
             } else {
               const before = adapter.getLocalSnapshot();
-              const afterSnap = await controller.bookmarkFolderCreate(op.title);
+              const afterSnap = await controller.bookmarkFolderCreate(op.title, op.parentFolderId);
               const created = diffBookmarks(
                 before,
                 toLocalBookmarkSnapshot(afterSnap)
               ).foldersCreated;
-              const newId = created[0];
-              if (newId) {
-                skip.add(newId);
-                if (op.guid) syncStore.assignRemoteGuid(newId, op.guid);
-              }
+              if (created.length !== 1) throw new Error("Cannot identify received Firefox folder");
+              if (op.guid) syncStore.assignRemoteGuid(created[0]!, op.guid);
             }
             continue;
           }
           if (op.kind === "upsertBookmark") {
             if (op.localId) {
-              skip.add(op.localId);
+              const id = op.localId;
               const existing = adapter
                 .getLocalSnapshot()
                 .bookmarks.find((bookmark) => bookmark.id === op.localId);
-              if (!existing) continue;
+              if (!existing) throw new Error("Mapped Firefox bookmark is missing");
               if (
                 existing.title !== op.title ||
                 existing.url !== op.url
               )
-                await controller.bookmarkUpdate(op.localId, op.title, op.url);
+                await mutate(id, () => controller.bookmarkUpdate(id, op.title, op.url));
               const folderId = existing.folderId ?? "";
               if (folderId !== op.folderId)
-                await controller.bookmarkSetFolder(op.localId, op.folderId);
+                await mutate(id, () => controller.bookmarkSetFolder(id, op.folderId));
             } else {
               const before = adapter.getLocalSnapshot();
               const afterSnap = await controller.bookmarkCreate(
@@ -224,36 +227,32 @@ export function useFirefoxSync({
                 before,
                 toLocalBookmarkSnapshot(afterSnap)
               ).created;
-              const newId = created[0];
-              if (newId) {
-                skip.add(newId);
-                if (op.guid) syncStore.assignRemoteGuid(newId, op.guid);
-              }
+              if (created.length !== 1) throw new Error("Cannot identify received Firefox bookmark");
+              if (op.guid) syncStore.assignRemoteGuid(created[0]!, op.guid);
             }
             continue;
           }
           if (op.kind === "setBookmarkFolder") {
-            skip.add(op.localId);
             const existing = adapter
               .getLocalSnapshot()
               .bookmarks.find((bookmark) => bookmark.id === op.localId);
             if (!existing) continue;
             if ((existing.folderId ?? "") !== op.folderId)
-              await controller.bookmarkSetFolder(op.localId, op.folderId);
+              await mutate(op.localId, () => controller.bookmarkSetFolder(op.localId, op.folderId));
             continue;
           }
           if (op.kind === "reorderInFolder") {
             const folderId = op.folderId;
             for (let target = 0; target < op.orderedLocalIds.length; target += 1) {
               const id = op.orderedLocalIds[target]!;
-              skip.add(id);
               const snap = adapter.getLocalSnapshot();
               const siblings = snap.bookmarks.filter(
                 (bookmark) => (bookmark.folderId ?? "") === folderId
               );
               const current = siblings.findIndex((bookmark) => bookmark.id === id);
-              if (current < 0 || current === target) continue;
-              await controller.bookmarkMove(id, target);
+              const slot = siblings[target];
+              if (current < 0 || current === target || !slot) continue;
+              await mutate(id, () => controller.bookmarkMove(id, snap.bookmarks.indexOf(slot)));
             }
           }
         }

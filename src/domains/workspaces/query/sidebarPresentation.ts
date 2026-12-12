@@ -77,27 +77,10 @@ export function findSidebarFolder(
 function dedupeRootFoldersByTitle(
   folders: readonly SidebarFolder[]
 ): SidebarFolder[] {
-  const bestByTitle = new Map<string, SidebarFolder>();
-  for (const item of folders) {
-    const key = item.folder.title.trim().toLowerCase();
-    const prior = bestByTitle.get(key);
-    if (!prior) {
-      bestByTitle.set(key, item);
-      continue;
-    }
-    const priorScore =
-      prior.bookmarks.length + prior.children.length;
-    const nextScore = item.bookmarks.length + item.children.length;
-    if (nextScore > priorScore) bestByTitle.set(key, item);
-  }
-  const winners = new Set(
-    [...bestByTitle.values()].map((item) => item.folder.id)
-  );
-  return folders.filter((item) => {
-    const key = item.folder.title.trim().toLowerCase();
-    if (!bestByTitle.has(key)) return true;
-    return winners.has(item.folder.id);
-  });
+  const populated = (item: SidebarFolder) => item.bookmarks.length + item.children.length > 0;
+  const key = (item: SidebarFolder) => item.folder.title.trim().toLowerCase();
+  const populatedNames = new Set(folders.filter(populated).map(key));
+  return folders.filter((item) => populated(item) || !populatedNames.has(key(item)));
 }
 
 export function sidebarPresentation(input: {

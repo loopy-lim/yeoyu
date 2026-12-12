@@ -19,10 +19,13 @@ import {
   noteRemoteRecord,
   RandomSource,
   resolveValueConflict,
+  reconcileLocalToRemote,
   serializeOutbound,
   UploadRecord,
 } from "../../src/domains/sync/lib/outbound";
 import { LocalBookmarkSnapshot, SyncTree } from "../../src/domains/sync/lib/model";
+
+import { diffBookmarks } from "../../src/domains/sync/lib/changeDetector";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -90,6 +93,56 @@ function guidOfLocal(records: UploadRecord[], localId: string): UploadRecord {
 // Record assembly
 
 describe("buildUploadSet", () => {
+  test("a parent-only folder move rewrites both containers and survives reconnect", async () => {
+    const before = { bookmarks: [], bookmarkFolders: [{ id: "x", title: "Same" }, { id: "p", title: "Parent" }] };
+    const after = { ...before, bookmarkFolders: [{ id: "x", title: "Same", parentFolderId: "p" }, before.bookmarkFolders[1]!] };
+    const state = emptyOutboundState();
+    const pool = poolOf(fixedPoolSource(2).source);
+    const initial = await buildUploadSet(state, before, { pool });
+    ackSuccess(state, initial.map(r => r.guid), 1, initial);
+    const changed = diffBookmarks(before, after).foldersRenamed;
+    expect(changed).toEqual(["x"]);
+    changed.forEach(id => markDirty(state, id, 2));
+    const moved = await buildUploadSet(state, after, { pool });
+    const { x, p } = state.guidByLocalId;
+    expect(moved.find(r => r.guid === "mobile")?.cleartext.children).toEqual([p]);
+    expect(guidOfLocal(moved, "p").cleartext.children).toEqual([x]);
+    expect(guidOfLocal(moved, "x").cleartext.parentid).toBe(p);
+    ackSuccess(state, moved.map(r => r.guid), 2, moved);
+    const fresh = { ...emptyOutboundState(), remoteRaw: state.remoteRaw };
+    reconcileLocalToRemote(fresh, after);
+    expect(fresh.guidByLocalId).toEqual(state.guidByLocalId);
+    expect(await buildUploadSet(fresh, after, { pool })).toEqual([]);
+  });
+  test("partial folder deletion acknowledgement keeps the promoted child writable after reload", async () => {
+    const state = emptyOutboundState();
+    const pool = poolOf(fixedPoolSource(2).source);
+    const folders = [{ id: "p", title: "Parent" }, { id: "c", title: "Child", parentFolderId: "p" }];
+    const initial = await buildUploadSet(state, { bookmarks: [], bookmarkFolders: folders }, { pool });
+    ackSuccess(state, initial.map(r => r.guid), 10, initial);
+    const parent = state.guidByLocalId.p!;
+    markDeleted(state, "p", 20);
+    markDirty(state, "c", 20);
+    const promoted = snap([], [{ id: "c", title: "Child" }]);
+    const batch = await buildUploadSet(state, promoted, { pool });
+    ackSuccess(state, [parent], 30, batch);
+    const retry = await buildUploadSet(deserializeOutbound(serializeOutbound(state))!, promoted, { pool });
+    expect(guidOfLocal(retry, "c").cleartext.parentid).toBe("mobile");
+  });
+
+  test("orphaned or cyclic local folders and deletion of unrepresented remote children fail closed", async () => {
+    const pool = poolOf(fixedPoolSource(1).source);
+    const state = emptyOutboundState();
+    for (const parentFolderId of ["missing", "cycle"]) {
+      await expect(buildUploadSet(state, { bookmarks: [], bookmarkFolders: [{ id: "cycle", title: "Cycle", parentFolderId }] }, { pool })).rejects.toThrow("parent");
+    }
+    noteRemoteRecord(state, "f", { type: "folder", parentid: "mobile", children: ["separator"] }, 1);
+    assignGuidMapping(state, "local", "f");
+    markDeleted(state, "local", 2);
+    await expect(buildUploadSet(state, snap([]), { pool })).rejects.toThrow("unrepresented");
+    expect(state.pendingDeletes.local?.guid).toBe("f");
+  });
+
   test("root bookmark + mobile record carry the exact wire fields", async () => {
     const { source } = fixedPoolSource(2);
     const state = emptyOutboundState();

@@ -46,7 +46,6 @@ import {
   DecryptedRecord,
 } from "./bookmarkTree";
 import {
-  META_ROOT_GUIDS,
   SyncedDeviceTabs,
   SyncedHistoryVisit,
   SyncedSpacesTree,
@@ -83,6 +82,9 @@ import {
   markDeleted,
   markDirty,
   noteRemoteRecord,
+  mobileEntries,
+  rememberRemovedParent,
+  RESERVED_GUIDS,
   reconcileLocalToRemote,
   resolveValueConflict,
   serializeOutbound,
@@ -799,7 +801,7 @@ export class SyncStore {
         this.localAdapter !== null &&
         Object.keys(this.outbound.guidByLocalId).length === 0;
       const hasOutboundWork =
-        needsInitialUpload ||
+        needsInitialUpload || this.outbound.retryUpload === true ||
         Object.keys(this.outbound.dirty).length > 0 ||
         Object.keys(this.outbound.pendingDeletes).length > 0;
       // PLAN §0 / D10: never POST an initial (or unprimed) upload without a
@@ -943,11 +945,11 @@ export class SyncStore {
         if (generation !== this.generation) {
           return { kind: "ok", atMs: this.nowMs(), received: 0, uploaded: 0 };
         }
+        const applied = await this.mergeIncoming(wireRecords, generation);
+        if (generation !== this.generation) return { kind: "ok", atMs: this.nowMs(), received: 0, uploaded: 0 };
         this.state = { ...this.state, tree };
         this.changed();
         await this.persistTree(tree, generation);
-
-        const applied = await this.mergeIncoming(wireRecords, generation);
         // Without a local adapter, "received" is the fetch size (sidebar tree
         // refresh); with an adapter it is the number of local apply ops.
         received = this.localAdapter ? applied : wireRecords.length;
@@ -1383,100 +1385,77 @@ export class SyncStore {
   ): Promise<number> {
     const adapter = this.localAdapter;
     const ops: LocalApplyOp[] = [];
-    // Folder GUIDs under mobile — used to decide which bookmarks map locally.
-    const mobileFolders = new Set<string>();
-
+    const updated = new Set(records.map(record => record.guid));
+    const tombstones = records.filter(record => record.payload.deleted === true);
     for (const { guid, payload, modifiedSeconds } of records) {
+      if (!payload.deleted) noteRemoteRecord(this.outbound, guid, payload as Record<string, unknown>, Math.round(modifiedSeconds * 1000));
+    }
+    if (adapter && !Object.keys(this.outbound.guidByLocalId).length && !Object.keys(this.outbound.pendingDeletes).length) {
+      reconcileLocalToRemote(this.outbound, adapter.getLocalSnapshot());
+    }
+    const deleted = new Set(tombstones.map(record => record.guid));
+    const mobile = mobileEntries(this.outbound);
+    const rank = new Map(mobile.map(([guid], index) => [guid, index]));
+    tombstones.sort((a, b) => (rank.get(b.guid) ?? -1) - (rank.get(a.guid) ?? -1));
+    const mobileFolders = new Set(mobile.filter(([, entry]) => entry.cleartext.type === "folder").map(([guid]) => guid));
+    const ordered = mobile.filter(([guid, { cleartext }]) => {
+      if (deleted.has(cleartext.parentid as string)) deleted.add(guid);
+      return !deleted.has(guid);
+    });
+    const pending = new Map(Object.entries(this.outbound.pendingDeletes).map(([id, entry]) => [entry.guid, { id, ...entry }]));
+    const live = ordered.filter(([guid]) => updated.has(guid) || !this.outbound.localIdByGuid[guid])
+      .map(([guid, entry]) => ({ guid, payload: entry.cleartext as BookmarkRecord, modifiedSeconds: entry.modifiedMs / 1000 }));
+    for (const { guid, payload, modifiedSeconds } of [...live, ...tombstones]) {
+      if (generation !== this.generation) return ops.length;
+      if (RESERVED_GUIDS.has(guid)) continue;
       const modifiedMs = Math.round(modifiedSeconds * 1000);
       if (payload.deleted === true) {
         const localId = this.outbound.localIdByGuid[guid];
-        if (localId) {
+        if (localId && (rank.has(guid) || !this.outbound.remoteRaw[guid]?.cleartext.parentid)) {
           const localChanged =
             this.outbound.dirty[localId]?.changedAtMs ??
             this.outbound.pendingDeletes[localId]?.changedAtMs;
           if (resolveValueConflict(localChanged, modifiedMs) === "remote") {
             const isFolder = this.looksLikeFolder(guid, payload);
-            ops.push(
-              isFolder
-                ? { kind: "deleteFolder", localId }
-                : { kind: "deleteBookmark", localId }
-            );
+            const op: LocalApplyOp = isFolder ? { kind: "deleteFolder", localId } : { kind: "deleteBookmark", localId };
+            if (adapter) await adapter.applyIncoming([op]);
+            if (generation !== this.generation) return ops.length;
+            ops.push(op);
+            if (isFolder && mobileFolders.has(guid)) rememberRemovedParent(this.outbound, guid);
             forgetGuid(this.outbound, guid);
           }
         } else {
+          if (mobileFolders.has(guid)) rememberRemovedParent(this.outbound, guid);
           forgetGuid(this.outbound, guid);
         }
         continue;
       }
 
-      // Live record — always refresh remoteRaw (T-3 owns these writes).
-      noteRemoteRecord(
-        this.outbound,
-        guid,
-        payload as Record<string, unknown>,
-        modifiedMs
-      );
+      const deletion = pending.get(guid);
+      if (deletion && resolveValueConflict(deletion.changedAtMs, modifiedMs) === "local") continue;
 
       if (!adapter) continue;
-      if (META_ROOT_GUIDS.has(guid)) continue;
-      // mobile root: remoteRaw already noted; structure applied in pass 2.
-      if (guid === MOBILE_ROOT_ID) continue;
-
-      if (payload.type === "folder" && payload.parentid === MOBILE_ROOT_ID) {
-        mobileFolders.add(guid);
-        const localId = this.outbound.localIdByGuid[guid] ?? null;
-        const localChanged = localId
-          ? this.outbound.dirty[localId]?.changedAtMs
-          : null;
-        if (resolveValueConflict(localChanged, modifiedMs) === "local") continue;
-        ops.push({
-          kind: "upsertFolder",
-          localId,
-          title: typeof payload.title === "string" ? payload.title : "",
-          guid,
-        });
-        if (localId) delete this.outbound.dirty[localId];
-        continue;
-      }
-
-      if (
-        payload.type === "bookmark" &&
-        typeof payload.bmkUri === "string" &&
-        (payload.parentid === MOBILE_ROOT_ID ||
-          (typeof payload.parentid === "string" &&
-            (mobileFolders.has(payload.parentid) ||
-              this.outbound.localIdByGuid[payload.parentid] !== undefined ||
-              this.outbound.remoteRaw[payload.parentid]?.cleartext?.parentid ===
-                MOBILE_ROOT_ID)))
-      ) {
-        const localId = this.outbound.localIdByGuid[guid] ?? null;
-        const localChanged = localId
-          ? this.outbound.dirty[localId]?.changedAtMs
-          : null;
-        if (resolveValueConflict(localChanged, modifiedMs) === "local") continue;
-        const parentGuid =
-          typeof payload.parentid === "string" ? payload.parentid : MOBILE_ROOT_ID;
-        const folderId =
-          parentGuid === MOBILE_ROOT_ID
-            ? ""
-            : this.outbound.localIdByGuid[parentGuid] ?? "";
-        ops.push({
-          kind: "upsertBookmark",
-          localId,
-          title: typeof payload.title === "string" ? payload.title : "",
-          url: payload.bmkUri,
-          folderId,
-          guid,
-        });
-        if (localId) delete this.outbound.dirty[localId];
-      }
+      const parent = payload.parentid === MOBILE_ROOT_ID ? "" : this.outbound.localIdByGuid[String(payload.parentid)];
+      if (parent === undefined) continue;
+      const localId = this.outbound.localIdByGuid[guid] ?? null;
+      const localChanged = localId ? this.outbound.dirty[localId]?.changedAtMs : null;
+      if (resolveValueConflict(localChanged, modifiedMs) === "local") continue;
+      const title = typeof payload.title === "string" ? payload.title : "";
+      let op: LocalApplyOp;
+      if (payload.type === "folder") op = { kind: "upsertFolder", parentFolderId: parent, localId, title, guid };
+      else if (payload.type === "bookmark" && typeof payload.bmkUri === "string") {
+        op = { kind: "upsertBookmark", folderId: parent, localId, title, guid, url: payload.bmkUri };
+      } else continue;
+      await adapter.applyIncoming([op]);
+      if (generation !== this.generation) return ops.length;
+      ops.push(op);
+      if (deletion) delete this.outbound.pendingDeletes[deletion.id];
+      const bound = this.outbound.localIdByGuid[guid];
+      if (bound) delete this.outbound.dirty[bound];
     }
 
-    if (adapter && ops.length > 0 && generation === this.generation) {
-      await adapter.applyIncoming(ops);
-    }
-    // Pass 2 — PLAN §2 structure LWW (after creates bind guids).
-    const structureOps = this.buildStructureOps(records);
+    const scoped = new Set(ordered.map(([guid]) => guid));
+    const structureOps = this.buildStructureOps(records.filter(record => record.guid === MOBILE_ROOT_ID || scoped.has(record.guid)));
     if (adapter && structureOps.length > 0 && generation === this.generation) {
       await adapter.applyIncoming(structureOps);
       ops.push(...structureOps);
@@ -1513,7 +1492,7 @@ export class SyncStore {
         // (root bookmarks + folders) — they compose mobile.children.
         const snap = this.localAdapter.getLocalSnapshot();
         const rootLocalIds = new Set<string>([
-          ...snap.bookmarkFolders.map((folder) => folder.id),
+          ...snap.bookmarkFolders.filter(folder => !folder.parentFolderId).map((folder) => folder.id),
           ...snap.bookmarks
             .filter((bookmark) => !(bookmark.folderId ?? ""))
             .map((bookmark) => bookmark.id),
@@ -1530,8 +1509,7 @@ export class SyncStore {
           const localId = this.outbound.localIdByGuid[childGuid];
           if (!localId) continue;
           const cleartext = this.outbound.remoteRaw[childGuid]?.cleartext;
-          if (cleartext?.type === "folder") continue;
-          ops.push({ kind: "setBookmarkFolder", localId, folderId: "" });
+          if (cleartext?.type !== "bookmark" || cleartext.parentid !== guid || this.outbound.dirty[localId]) continue;
           rootBookmarkIds.push(localId);
         }
         if (rootBookmarkIds.length > 0) {
@@ -1544,7 +1522,7 @@ export class SyncStore {
         continue;
       }
 
-      if (payload.type !== "folder" || payload.parentid !== MOBILE_ROOT_ID) continue;
+      if (payload.type !== "folder") continue;
       const folderLocalId = this.outbound.localIdByGuid[guid];
       if (!folderLocalId) continue;
       const localChanged = this.outbound.dirty[folderLocalId]?.changedAtMs;
@@ -1554,11 +1532,8 @@ export class SyncStore {
       for (const childGuid of children) {
         const childLocalId = this.outbound.localIdByGuid[childGuid];
         if (!childLocalId) continue;
-        ops.push({
-          kind: "setBookmarkFolder",
-          localId: childLocalId,
-          folderId: folderLocalId,
-        });
+        const child = this.outbound.remoteRaw[childGuid]?.cleartext;
+        if (child?.type !== "bookmark" || child.parentid !== guid || this.outbound.dirty[childLocalId]) continue;
         orderedLocalIds.push(childLocalId);
       }
       if (orderedLocalIds.length > 0) {
@@ -1591,9 +1566,7 @@ export class SyncStore {
     const snapshot = adapter.getLocalSnapshot();
     if (Object.keys(this.outbound.guidByLocalId).length === 0) {
       markAllDirty(this.outbound, snapshot, this.nowMs());
-      // Reuse server GUIDs for URL/title matches so a prior session's uploads
-      // are not re-created under new ids after outbound was cleared.
-      reconcileLocalToRemote(this.outbound, snapshot);
+      if (!Object.keys(this.outbound.pendingDeletes).length) reconcileLocalToRemote(this.outbound, snapshot);
     }
     this.publishPending();
 
@@ -1602,6 +1575,8 @@ export class SyncStore {
       remoteTree: tree,
       nowMs: this.nowMs(),
     });
+    if (records.length) this.outbound.retryUpload = true;
+    else delete this.outbound.retryUpload;
     // Persist GUID assignments before POST so a 412/crash cannot lose them
     // and force re-issuance on retry (G3 Security P2).
     await this.persistOutbound(generation);
@@ -1631,6 +1606,7 @@ export class SyncStore {
     const successIds = queue.successIds;
     const modifiedMs = Math.round(queue.lastModifiedSeconds * 1000);
     ackSuccess(this.outbound, successIds, modifiedMs, records);
+    if (successIds.length === records.length) delete this.outbound.retryUpload;
     this.publishPending();
     // disconnect() awaits syncFlight before bumping generation/clearing, so
     // this persist lands while generation still matches.

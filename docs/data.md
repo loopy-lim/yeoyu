@@ -32,11 +32,15 @@ For bookmarks alone, choose **Export bookmarks as HTML**. Use a work archive to 
 
 Imported items get new IDs. The archive excludes private tabs, cookies, passwords, site permissions, history, and unfinished forms. You'll need to sign in to sites again.
 
+## How do I organize nested folders?
+
+Press and hold a sidebar folder and choose **New subfolder**. From the same menu, choose another folder’s path or **Move to top level** to move the whole branch. You can’t move a folder into itself or one of its descendants. Removing a folder moves its immediate bookmarks and subfolders up one level. Work archives and bookmark HTML preserve the hierarchy. HTML supports up to 64 levels, including the outer list and the Space.
+
 ## What goes to my Firefox account?
 
 | Item | During sync | With separate approval |
 | --- | --- | --- |
-| Bookmarks | Send and receive changes. | No extra step. |
+| Bookmarks | Send and receive changes, including folder hierarchy. | No extra step. |
 | Open tabs | Send regular tabs and receive tabs from other devices. | No extra step. |
 | History | Receive account history without uploading local history. | Send up to 100 recent regular visits. |
 | Zen Spaces | Receive Spaces. | Create empty Spaces or rename existing ones. Layouts and deletions stay local. |

@@ -229,6 +229,19 @@ test("nested folders hang under their parentFolderId", () => {
   ]);
 });
 
+test("same-title root folders keep distinct populated subtrees", () => {
+  const view = sidebarPresentation({
+    ...base,
+    folders: [
+      ...folders,
+      { id: "other", title: "Documents", workspaceId: "work" },
+      { id: "child", title: "Notes", workspaceId: "work", parentFolderId: "other" },
+    ],
+  });
+  expect(view.folders.map((f) => f.folder.id)).toEqual(["docs", "empty", "other"]);
+  expect(view.folders.at(-1)?.children[0]?.folder.id).toBe("child");
+});
+
 test("hides empty same-title root folders when a populated copy exists", () => {
   const view = sidebarPresentation({
     ...base,

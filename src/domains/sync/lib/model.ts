@@ -129,9 +129,6 @@ export interface SyncedSpaceFolderItem {
   id: string;
   name: string;
   icon?: string;
-  /** Zen parent folder id when nested; null/absent = space root. yeoyu's
-   *  BookmarkFolder model is flat today, so apply currently promotes nested
-   *  folders to siblings until parentFolderId lands in Snapshot. */
   parentFolderId?: string | null;
   children: SyncedSpaceItem[];
 }
@@ -191,11 +188,10 @@ export interface LocalBookmark {
   folderId?: string;
 }
 
-/** Local bookmark folder (native domain.rs BookmarkFolder) — flat, folders
- *  never nest in the local model (all sit at root level). */
 export interface LocalBookmarkFolder {
   id: string;
   title: string;
+  parentFolderId?: string;
 }
 
 export interface LocalBookmarkSnapshot {

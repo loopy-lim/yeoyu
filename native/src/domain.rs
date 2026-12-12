@@ -1316,7 +1316,7 @@ impl BrowserState {
         candidate.bookmark_folders.remove(index);
         for bookmark in &mut candidate.bookmarks {
             if bookmark.folder_id == folder_id {
-                bookmark.folder_id.clear();
+                bookmark.folder_id.clone_from(&promoted_parent);
             }
         }
         for folder in &mut candidate.bookmark_folders {

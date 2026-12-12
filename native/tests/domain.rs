@@ -1192,6 +1192,45 @@ fn malformed_space_colors_are_rejected_on_restore() {
 }
 
 #[test]
+fn moving_and_removing_a_nested_folder_preserves_its_contents_and_their_ids() {
+    let mut state = BrowserState::default();
+    for (name, parent) in [
+        ("Work", ""),
+        ("Personal", ""),
+        ("Notes", "folder-1"),
+        ("2026", "folder-3"),
+    ] {
+        state.create_bookmark_folder(name, parent).unwrap();
+    }
+    state
+        .create_bookmark("Example", "https://example.com", "folder-3")
+        .unwrap();
+    let moved = state
+        .set_bookmark_folder_parent("folder-3", "folder-2")
+        .unwrap();
+    assert!(
+        state
+            .set_bookmark_folder_parent("folder-2", "folder-4")
+            .is_err()
+    );
+    assert_eq!(state.snapshot().revision, moved.revision);
+    let removed = state.remove_bookmark_folder("folder-3").unwrap();
+    let restored = state
+        .restore(&serde_json::to_string(&removed).unwrap())
+        .unwrap();
+    let child = restored
+        .bookmark_folders
+        .iter()
+        .find(|f| f.id == "folder-4")
+        .unwrap();
+    assert_eq!(child.parent_folder_id, "folder-2");
+    let page = restored.bookmarks.last().unwrap();
+    assert_eq!(page.id, moved.bookmarks.last().unwrap().id);
+    assert_eq!(page.folder_id, "folder-2");
+    assert!(state.set_bookmark_folder_parent("folder-4", "").is_ok());
+}
+
+#[test]
 fn bookmark_folders_organize_and_clean_up() {
     let mut state = BrowserState::default();
     let snapshot = state.create_bookmark_folder("News", "").unwrap();
