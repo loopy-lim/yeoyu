@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
 const script = readFileSync(new URL("../android/app/src/main/assets/yeoyu-preview/content.js", import.meta.url), "utf8");
-function page(isPrivate = false) {
+function page(isPrivate = false, baseTarget = "") {
   const listeners: Record<string, (event: any) => void> = {};
   const sent: unknown[] = [];
   let receive = (_policy: any) => {}, disconnect = () => {};
@@ -19,9 +19,9 @@ function page(isPrivate = false) {
     hasAttribute(name: string) { return name === "href" || (name === "download" && this.download); }
   }
   const location = new URL("https://a.example.co.uk/home");
-  runInNewContext(script, { window, location, URL, HTMLAnchorElement: Anchor,
+  runInNewContext(script, { window, location, URL, HTMLAnchorElement: Anchor, document: { querySelector: () => ({ target: baseTarget }) },
     browser: { extension: { inIncognitoContext: isPrivate }, runtime: { connectNative: () => peer } } });
-  const policy = (automatic: boolean, enabled = true) => receive({ type: "policy", enabled, automatic, site: "example.co.uk", subdomains: true });
+  const policy = (automatic: boolean, enabled = true, routes: [string, boolean][] = []) => receive({ type: "policy", enabled, automatic, routes, site: "example.co.uk", subdomains: true });
   function click(href: string, options: Record<string, unknown> = {}, download = false) {
     let canceled = false, stopped = false;
     listeners.click?.({ isTrusted: true, cancelable: true, button: 0, ...options,
@@ -51,6 +51,19 @@ test("only qualified trusted activations replace the original link", () => {
     { url: sibling, source: "https://a.example.co.uk/home", trigger: "alt" },
     { url: outside, source: "https://a.example.co.uk/home", trigger: "cross-site" },
   ]);
+});
+
+test("a routed anchor cancels its original navigation before automatic preview", () => {
+  const p = page();
+  p.policy(false, true, [["local.example.com", false], ["*.example.com", true]]);
+  for (const href of ["https://example.com/", "https://local.example.com/", "https://notexample.com/", "https://name@a.example.com/"])
+    expect(p.click(href)).toBe(false);
+  const frame = page(false, "named-frame");
+  frame.policy(false, true, [["*.example.com", true]]);
+  expect(frame.click("https://a.example.com/link")).toBe(false);
+  p.policy(true, true, [["*.example.com", true]]);
+  expect(p.click("https://a.example.com/link")).toBe(true);
+  expect(p.sent).toEqual([{ url: "https://a.example.com/link", source: "https://a.example.co.uk/home", trigger: "route" }]);
 });
 
 test("private, disconnected and cached pages do not take the click", () => {

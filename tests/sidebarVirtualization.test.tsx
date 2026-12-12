@@ -111,7 +111,7 @@ function renderList(rail: boolean, grouped = false) {
       syncing: false,
       lastResult: null,
     },
-    createTabAndShow: () => {},
+    createTabInActiveMode: () => {},
     sidebar,
     sidebarMenu: null,
     expandedFolders: new Set(),

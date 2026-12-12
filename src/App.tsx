@@ -62,6 +62,7 @@ import {
   useExtensionActions,
   type ExtensionToolbarAction,
 } from "@/domains/extensions/hooks/browserExtensionActions";
+import { SpaceRouteSettings } from "@/domains/settings/component/SpaceRouteSettings";
 import { SettingsDialog } from "@/domains/settings/component/SettingsDialog";
 import { SettingsRow } from "@/domains/settings/component/SettingsRow";
 import { SafeInsetsContext } from "@/shared/ui/lib/safeInsetsContext";
@@ -548,6 +549,9 @@ function BrowserApp() {
       subscription.remove();
     };
   }, []);
+  useLayoutEffect(() => {
+    if (uiHydrated) controller.setSpaceRoutes(ui.spaceRoutes);
+  }, [uiHydrated, ui.spaceRoutes]);
   const currentUi = useRef(ui);
   useLayoutEffect(() => {
     currentUi.current = ui;
@@ -1196,6 +1200,12 @@ function BrowserApp() {
     void platform.goHome().catch((failure) => setError(String(failure)));
   };
   const loadInPane = (id: string, url: string) => {
+    const tab = state?.tabs.find(t => t.id === id);
+    const destination = tab && !tab.private && controller.routeDestination(url);
+    if (destination && destination !== (tab.favorite ? state?.activeWorkspaceId : tab.workspaceId)) {
+      createTabAndShow(url);
+      return;
+    }
     const ref = refs.current.get(id);
     if (ref) {
       Commands.loadUrl(ref, url);
@@ -1263,7 +1273,7 @@ function BrowserApp() {
   };
   const createTabAndShow = (url?: string, workspaceId?: string) => {
     run(
-      controller.createTab(url, workspaceId).then((snapshot) => {
+      (url && workspaceId === undefined ? controller.openLink(url) : controller.createTab(url, workspaceId)).then((snapshot) => {
         setSplitLayout(null);
         setFocused(snapshot.activeTabId ?? null);
         // A new tab steals focus, which dismisses an open overlay without
@@ -4049,7 +4059,7 @@ function BrowserApp() {
                 id: "duplicate",
                 label: tr("chrome.duplicateTab"),
                 icon: "copy" as const,
-                onPress: () => createTabAndShow(tab.url),
+                onPress: () => tab.private ? createPrivateTabAndShow(tab.url) : createTabAndShow(tab.url, tab.favorite ? state?.activeWorkspaceId : tab.workspaceId),
               },
             ]
           : []),
@@ -4716,11 +4726,11 @@ function BrowserApp() {
                                   ? syncState.lastResult.retryAfterSeconds
                                   : null
                               }
-                              onOpenUrl={createTabAndShow}
+                              onOpenUrl={createTabInActiveMode}
                             />
                             <SidebarSyncedTabsRegion
                               devices={syncState.tabs}
-                              onOpenUrl={createTabAndShow}
+                              onOpenUrl={createTabInActiveMode}
                             />
                             {sidebar.pinnedTabs.map((tab) =>
                               renderSidebarTab(tab)
@@ -6560,7 +6570,7 @@ function BrowserApp() {
                 syncedVisits={selectSyncedHistoryDialogRows(syncState.history)}
                 onOpen={(url) => {
                   settingsReturn.current = null;
-                  createTabAndShow(url);
+                  createTabInActiveMode(url);
                 }}
                 onClear={() => {
                   void history.clear().then((ok) => {
@@ -6632,8 +6642,7 @@ function BrowserApp() {
                     onSubmit={(url) => {
                       closeQuickOpen();
                       if (quickOpenEdit) {
-                        invoke((ref) => Commands.loadUrl(ref, url));
-                        invoke(Commands.focusContent);
+                        if (target) loadInPane(target, url);
                       } else {
                         createTabInActiveMode(url);
                       }
@@ -6690,7 +6699,7 @@ function BrowserApp() {
                     devices={quickOpenSyncedDevices}
                     onOpenUrl={(url) => {
                       closeQuickOpen();
-                      createTabAndShow(url);
+                      createTabInActiveMode(url);
                     }}
                   />
                 </DialogCard>
@@ -7120,7 +7129,7 @@ function BrowserApp() {
                       title: tr("category.browsing"),
                       description: tr("category.browsingDetail"),
                       keywords:
-                        "language 언어 한국어 English search engine google naver duckduckgo restore pages text scale default browser 검색 엔진 기본 브라우저 글자 크기 external links Little Arc 외부 링크 리틀 아크",
+                        "language 언어 한국어 English search engine google naver duckduckgo restore pages text scale default browser 검색 엔진 기본 브라우저 글자 크기 external links Little Arc Space routing host pattern Air Traffic Control 외부 링크 리틀 아크 도메인 패턴 라우팅 규칙",
                       content: (
                         <>
                           <SettingsGroup first>
@@ -7186,6 +7195,13 @@ function BrowserApp() {
                             />
                           </SettingsRow>
                           </SettingsGroup>
+                          <SpaceRouteSettings
+                            rules={ui.spaceRoutes}
+                            spaces={state?.workspaces ?? []}
+                            activeId={state?.activeWorkspaceId}
+                            disabled={!uiHydrated}
+                            onChange={rules => updateUi({ type: "setSpaceRoutes", rules })}
+                          />
                           <BrowserToolsPanel
                             section="browsing"
                             config={browser.config}

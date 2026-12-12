@@ -16,6 +16,7 @@ function activate() {
   for (const listener of listeners) listener("active");
 }
 const duringRead = process.argv[2] === "pending";
+const routes = process.argv[5] === "routes";
 const littleArc = process.argv[3] === "card";
 function returnToApp() {
   activate();
@@ -28,19 +29,22 @@ const saved: boolean[] = [], acknowledged: string[] = [];
 let reads = 0, queueReads = 0;
 let snapshot: Snapshot = {
   version: 1, revision: 1, keymapVersion: 3, keyBindings: [],
-  activeWorkspaceId: "space", workspaces: [{ id: "space", name: "Home" }],
+  activeWorkspaceId: "space", workspaces: [{ id: "space", name: "Home" }, { id: "work", name: "Work", contextKey: "work-context" }],
   activeTabId: "initial",
   tabs: [{ id: "initial", workspaceId: "space", url: "https://example.net", title: "Home" }],
 };
 let durable: Snapshot;
 const runtime = {
   initializeBrowserTools: async () => JSON.stringify({ schema: 1, restoreSessions: true, trackingProtection: "engine-default", textScale: 1, sites: [] }),
-  refreshMedia() {}, configureKeys() {}, reconcileTabs() {},
+  refreshMedia() {}, configureKeys() {}, reconcileTabs(tabs: {id: string; spaceKey: string}[]) {
+    if (routes) for (const tab of tabs.filter(t => t.id === "warm" || t.id === "cold"))
+      assert.equal(tab.spaceKey, tab.id === "cold" ? "work:work-context" : "space:");
+  },
   readSnapshot: async () => JSON.stringify(snapshot),
   saveSnapshot: async (json: string) => { durable = JSON.parse(json); },
   readUiPreferences: async () => {
     if (++reads === 1) return firstRead.promise;
-    return JSON.stringify({ ...defaultUiPreferences, externalLinksInLittleArc: littleArc });
+    return JSON.stringify({ ...defaultUiPreferences, externalLinksInLittleArc: littleArc, spaceRoutes: routes ? [{ pattern: "example.com", workspaceId: "work" }, { pattern: "example.org", workspaceId: "space" }] : [] });
   },
   saveUiPreferences: async (json: string) => { saved.push(JSON.parse(json).externalLinksInLittleArc); },
   pendingExternalLinks: async () => { queueReads++; return JSON.stringify(pending); },
@@ -54,9 +58,11 @@ const runtime = {
 mock.module("@generated/react-native", () => ({
   unikit: { ready: async () => {} },
   snapshotRestore: async ({ json }: { json: string }) => JSON.parse(json),
-  tabOpenExternal: async ({ requestId, url }: TabOpenExternalInput) => {
-    const tab = { id: requestId, url, workspaceId: "space", title: url };
-    snapshot = { ...snapshot, activeTabId: requestId, tabs: [...snapshot.tabs, tab] };
+  tabOpenExternal: async ({ requestId, url, workspaceId }: TabOpenExternalInput) => {
+    assert.equal(workspaceId, routes ? requestId === "cold" ? "work" : "space" : null);
+    const destination = workspaceId ?? snapshot.activeWorkspaceId;
+    const tab = { id: requestId, url, workspaceId: destination, title: url };
+    snapshot = { ...snapshot, activeWorkspaceId: destination, activeTabId: requestId, tabs: [...snapshot.tabs, tab] };
     return snapshot;
   },
 }));
@@ -122,10 +128,10 @@ if (!duringRead) {
 }
 assert.equal(reads, 2);
 assert.deepEqual(acknowledged, ["cold"]);
-checkTab("cold", "https://example.com", littleArc);
+checkTab("cold", "https://example.com", littleArc && !routes);
 await act(async () => firstAck.resolve());
 assert.deepEqual(acknowledged, ["cold", "warm"]);
-checkTab("warm", "https://example.org", littleArc);
+checkTab("warm", "https://example.org", littleArc && !routes);
 assert.equal(saved[0], littleArc);
 assert.ok(saved.every(value => value === littleArc));
 await act(async () => activate());

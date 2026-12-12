@@ -31,10 +31,17 @@
     if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.href.length > 16384 ||
         url.href.split("#")[0] === location.href.split("#")[0]) return;
     const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
-    if (!event.altKey && (!policy.automatic || host === policy.site ||
+    const rule = policy.routes?.find(([pattern]) =>
+      pattern.startsWith("*.") ? host.endsWith(pattern.slice(1)) : host === pattern);
+    if (!event.altKey && rule) {
+      const target = anchor.target || document.querySelector("base[target]")?.target || "_self";
+      if (!rule[1] || !["_self", "_top", "_parent", "_blank"].includes(target.toLowerCase())) return;
+    }
+    const route = !event.altKey && rule?.[1];
+    if (!route && !event.altKey && (!policy.automatic || host === policy.site ||
         (policy.subdomains && host.endsWith("." + policy.site)))) return;
     try {
-      port.postMessage({ url: url.href, source: location.href, trigger: event.altKey ? "alt" : "cross-site" });
+      port.postMessage({ url: url.href, source: location.href, trigger: event.altKey ? "alt" : route ? "route" : "cross-site" });
     } catch { return; }
     event.preventDefault();
     event.stopImmediatePropagation();

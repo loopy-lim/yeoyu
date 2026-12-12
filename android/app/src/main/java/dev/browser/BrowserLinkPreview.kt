@@ -1,5 +1,6 @@
 package dev.browser
 
+import org.json.JSONArray
 import org.json.JSONObject
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
@@ -32,8 +33,11 @@ internal object BrowserLinkPreview {
         return done
     }
 
-    fun reconcile(ids: Set<String>, panels: Set<String>) {
-        if (automaticIds == ids && panelIds == panels) return
+    private var routePolicies: Map<String,String> = emptyMap()
+
+    fun reconcile(ids: Set<String>, panels: Set<String>, routes: Map<String,String>) {
+        if (automaticIds == ids && panelIds == panels && routePolicies == routes) return
+        routePolicies = routes
         automaticIds = ids
         panelIds = panels
         refreshPolicies()
@@ -46,7 +50,7 @@ internal object BrowserLinkPreview {
     private fun sendPolicy(b: Binding) {
         val site = b.site ?: return
         runCatching { b.peer?.postMessage(JSONObject().put("type", "policy").put("automatic", b.id in automaticIds)
-            .put("enabled", enabled(b.id)).put("site", site.name).put("subdomains", site.subdomains)) }
+            .put("routes", JSONArray(routePolicies[b.id] ?: "[]")).put("enabled", enabled(b.id)).put("site", site.name).put("subdomains", site.subdomains)) }
     }
 
     fun bind(id: String, session: GeckoSession, generation: () -> Long, visible: () -> Boolean, location: () -> String) {
@@ -77,10 +81,10 @@ internal object BrowserLinkPreview {
                         val url = ExternalLinkPolicy.webUri(obj.optString("url")) ?: return
                         val document = ExternalLinkPolicy.webUri(obj.optString("source")) ?: return
                         val trigger = obj.optString("trigger")
-                        if (!site.contains(document) || trigger !in setOf("alt", "cross-site")) return
+                        if (!site.contains(document) || trigger !in setOf("alt", "cross-site", "route")) return
                         fun live() = bindings[b.session] === b && b.peer === p && b.generation() == generation &&
                             enabled(b.id) && b.visible() && ExternalLinkPolicy.webUri(b.location()) == document &&
-                            (trigger == "alt" || (b.id in automaticIds && !site.contains(url)))
+                            (trigger == "alt" || (trigger == "route" && b.id in routePolicies) || (trigger == "cross-site" && b.id in automaticIds && !site.contains(url)))
                         if (live()) ExternalNavigationCoordinator.offerPreview(b.id, url, trigger, ::live)
                     }
                     override fun onDisconnect(p: WebExtension.Port) { if (b.peer === p) b.peer = null }

@@ -104,7 +104,10 @@ export function tabNavigated(input: TabNavigatedInput, options?: InvokeOptions):
 }
 tabNavigated.commandId = 'tabNavigated';
 
-export const tabOpenExternal = createGeneratedFields2<TabOpenExternalInput, Snapshot>(8, 'tabOpenExternal', "requestId", "url", 'tabOpenExternal');
+export function tabOpenExternal(input: TabOpenExternalInput, options?: InvokeOptions): Promise<Snapshot> {
+  return invokeGenerated<Snapshot>(8, 'tabOpenExternal', input, options);
+}
+tabOpenExternal.commandId = 'tabOpenExternal';
 
 export const tabRename = createGeneratedFields2<TabRenameInput, Snapshot>(36, 'tabRename', "tabId", "title", 'tabRename');
 

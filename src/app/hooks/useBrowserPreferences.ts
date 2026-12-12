@@ -45,9 +45,9 @@ export function useBrowserPreferences(showExternalTab: (id: string | null, overl
 
   const externalLinks = {
     externalLinksReady: uiHydrated,
-    onExternalTab(snapshot: Snapshot) {
+    onExternalTab(snapshot: Snapshot, routed: boolean) {
       const id = snapshot.activeTabId ?? null;
-      const overlay = ui.externalLinksInLittleArc ? id : null;
+      const overlay = !routed && ui.externalLinksInLittleArc ? id : null;
       showExternalTab(id, overlay);
       updateUi({ type: "setLittleArcActiveTab", id: overlay });
     },

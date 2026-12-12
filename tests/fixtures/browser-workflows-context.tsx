@@ -23,6 +23,7 @@ const config = { schema: 1, restoreSessions: true, trackingProtection: "engine-d
 const pause = process.argv[2];
 let resume: () => void;
 const pending = new Promise<void>((resolve) => { resume = resolve; });
+const linkOpens: string[][] = [];
 const downloads: Array<{ tabId: string; url: string }> = [];
 const created: Array<{ url: string; workspaceId: string; options?: { private?: boolean } }> = [];
 mock.module("../../src/shared/platform/lib/platform", () => ({ platform: {
@@ -39,6 +40,7 @@ mock.module("../../src/shared/platform/lib/platform", () => ({ platform: {
 mock.module("../../src/app/lib/controllerRuntime", () => ({ controller: {
   snapshot: { activeWorkspaceId: "w1", tabs: [{ id: "t1", workspaceId: "w1", private: false, suspended: false, pinned: !!pause }] },
   subscribe: () => () => {},
+  openLink: async (url: string, space: string) => { linkOpens.push([url, space]); return "routed"; },
   createTab: async (url: string, workspaceId: string, options?: { private?: boolean }) => {
     created.push({ url, workspaceId, options });
     if (pause === "create") await pending;
@@ -104,5 +106,12 @@ for (const [tabId, trigger] of [["t1", "cross-site"], ["missing", "alt"], ["t1",
 }
 assert.equal(created.length, beforeGestures + 1);
 assert.equal(opened.at(-1), "t2:t1:preview");
+
+await act(async () => { emit("BrowserLinkPreview", { requestId: "route", tabId: "t1", trigger: "route" }); });
+assert.equal(opened.at(-1), "routed:t1:tab");
+await act(async () => { emit("BrowserContentContextMenu", { requestId: "open", tabId: "t1" }); });
+await act(async () => { await api!.selectContext("open", "link", "open"); });
+assert.deepEqual(linkOpens, Array(2).fill(["https://example.com/file.bin", "w1"]));
+assert.equal(opened.at(-1), "routed:t1:tab");
 
 process.stdout.write(JSON.stringify({ contextActionsVerified: true }) + "\n");

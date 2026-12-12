@@ -88,7 +88,7 @@ export interface BrowserRuntime {
   setAddressInputActive?(enabled: boolean): void;
   ensureAddressImeSession?(): void;
   setChromeModalActive?(enabled: boolean): void;
-  reconcileTabs(tabs: { id: string; private: boolean; spaceKey: string; panel?: boolean; automaticPreview?: boolean }[], workspaces: string[]): void;
+  reconcileTabs(tabs: { id: string; private: boolean; spaceKey: string; panel?: boolean; automaticPreview?: boolean; routePolicy?: string }[], workspaces: string[]): void;
   setTabMetadataCount?(count: number): void;
   loadTabUrl?(id: string, url: string): void;
   resolveNewSession?(

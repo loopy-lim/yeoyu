@@ -33,6 +33,7 @@ pub struct TabCreateInput {
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct TabOpenExternalInput {
+    pub workspace_id: Option<String>,
     pub request_id: String,
     pub url: String,
 }
@@ -316,7 +317,7 @@ pub fn tab_create(input: TabCreateInput) -> Result<Snapshot> {
 }
 #[command]
 pub fn tab_open_external(input: TabOpenExternalInput) -> Result<Snapshot> {
-    lock_state()?.open_external(&input.request_id, &input.url)
+    lock_state()?.open_external_in(&input.request_id, &input.url, input.workspace_id.as_deref())
 }
 #[command]
 pub fn tab_activate(input: TabIdInput) -> Result<Snapshot> {

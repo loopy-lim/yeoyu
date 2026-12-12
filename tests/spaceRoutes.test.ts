@@ -1,0 +1,35 @@
+import { expect, test } from "bun:test";
+import { defaultUiPreferences, loadUiPreferences, reduceUiPreferences, saveUiPreferences } from "../src/domains/settings/lib/uiPreferences";
+import { normalizeRoutePattern, orderedRoutes, routeForUrl, sanitizeSpaceRoutes } from "../src/domains/workspaces/lib/spaceRoutes";
+
+const rules = sanitizeSpaceRoutes([
+  { pattern: "*.example.com", workspaceId: "work" },
+  { pattern: "*.docs.example.com", workspaceId: "docs" },
+  { pattern: "STATUS.EXAMPLE.COM", workspaceId: "status" },
+  { pattern: "old.example.com", workspaceId: "removed" },
+]);
+const live = orderedRoutes(rules, ["work", "docs", "status"].map(id => ({ id })));
+
+test("the most specific live HTTP(S) hostname rule wins", () => {
+  for (const [url, target] of [
+    ["https://STATUS.Example.COM.:9443/p?q=1#state", "status"],
+    ["http://a.b.docs.example.com/", "docs"], ["https://docs.example.com/", "work"],
+    ["https://old.example.com/", "work"],
+  ]) expect(routeForUrl(url, live)).toBe(target);
+  for (const url of ["https://example.com", "https://notexample.com", "https://a.example.com.other/", "https://@a.example.com/",
+    "https://a.example.com@other.com/", "https://n:p@a.example.com/", "https://a.example.com:65536/", "//a.example.com/",
+    "javascript:https://a.example.com/", "https://a.example.com\\@other.com", "https://a.example.com\n"])
+    expect(routeForUrl(url, live)).toBeUndefined();
+});
+
+test("saved rules round-trip; malformed or duplicate records do not disable valid rules", async () => {
+  for (const pattern of ["https://example.com", "*example.com", "example..com", "*.a:443", "a*.example.com", "a.example.com/path", ""]) expect(normalizeRoutePattern(pattern)).toBeNull();
+  const ui = reduceUiPreferences(defaultUiPreferences, { type: "setSpaceRoutes", rules });
+  let json = "";
+  await saveUiPreferences(async value => { json = value; }, ui);
+  const stored = JSON.parse(json);
+  stored.spaceRoutes.unshift(null, { pattern: "**.", workspaceId: "work" });
+  stored.spaceRoutes.push({ pattern: "*.example.com", workspaceId: "status" });
+  expect((await loadUiPreferences(async () => JSON.stringify(stored))).spaceRoutes).toEqual(rules);
+  expect((await loadUiPreferences(async () => JSON.stringify({ ...stored, spaceRoutes: {} }))).spaceRoutes).toEqual([]);
+});

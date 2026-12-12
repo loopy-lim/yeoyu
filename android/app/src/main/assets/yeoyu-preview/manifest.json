@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Yeoyu link previews",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "browser_specific_settings": { "gecko": { "id": "link-preview@yeoyu" } },
   "permissions": ["geckoViewAddons", "nativeMessaging", "nativeMessagingFromContent"],
   "content_scripts": [{
