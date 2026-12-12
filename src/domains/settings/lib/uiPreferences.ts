@@ -1,5 +1,6 @@
 import { readSpacePalettes, type SpaceStyle } from "@/domains/workspaces/lib/spacePalette";
 import { clampSidebarWidth } from "@/domains/workspaces/lib/sidebarSizing";
+import { defaultToolbar, readToolbar, type ToolbarLayout } from "./toolbar";
 
 export type Appearance = "lavender" | "warm";
 export type ColorSource = "appearance" | "space" | "custom";
@@ -238,6 +239,7 @@ export interface UiPreferences {
   toolbarHidden?: boolean;
   // Expanded sidebar width in dp; user-draggable (Arc's resizable sidebar).
   sidebarWidth: number;
+  toolbar: ToolbarLayout;
   appearance: Appearance;
   language?: LanguagePreference;
   // Optional for legacy callers and archives; missing means follow the system.
@@ -277,6 +279,7 @@ export type UiPreferenceAction =
   | { type: "toggleToolbar" }
   | { type: "showToolbar" }
   | { type: "setSidebarWidth"; width: number }
+  | { type: "setToolbar"; toolbar: ToolbarLayout }
   | { type: "setAppearance"; appearance: Appearance }
   | { type: "setLanguage"; language: LanguagePreference }
   | { type: "setColorMode"; colorMode: ColorMode }
@@ -305,6 +308,7 @@ export const defaultUiPreferences: UiPreferences = {
   sidebarCollapsed: false,
   toolbarHidden: false,
   sidebarWidth: 240,
+  toolbar: defaultToolbar,
   appearance: "lavender",
   language: "system",
   colorMode: "system",
@@ -435,7 +439,7 @@ export function reduceUiPreferences(
     // window tier instead of a stale phone pick.
     const { phoneChromeLayout: _chrome, ...rest0 } = preferences;
     const { sidebarPanelId: _panel, ...rest } = rest0;
-    return { ...rest, sidebarWidth: defaultUiPreferences.sidebarWidth,
+    return { ...rest, toolbar: defaultToolbar, sidebarWidth: defaultUiPreferences.sidebarWidth,
       sidebarCollapsed: defaultUiPreferences.sidebarCollapsed, toolbarHidden: false, framePx: { ...defaultFramePadding } };
   }
   if (action.type === "toggleSidebar") {
@@ -449,6 +453,7 @@ export function reduceUiPreferences(
   if (action.type === "setSidebarCollapsed") {
     return { ...preferences, sidebarCollapsed: action.collapsed };
   }
+  if (action.type === "setToolbar") return { ...preferences, toolbar: readToolbar(action.toolbar) };
   if (action.type === "setSidebarWidth") {
     if (!Number.isFinite(action.width)) return preferences;
     return {
@@ -650,6 +655,7 @@ export async function loadUiPreferences(
         newTabShortcuts: sanitizeNewTabShortcuts(prefs.newTabShortcuts),
         framePx: sanitizeFramePadding(prefs.framePx),
         sidebarWidth: sanitizeSidebarWidth(prefs.sidebarWidth),
+        toolbar: readToolbar(prefs.toolbar),
         sidebarPanelId:
           typeof prefs.sidebarPanelId === "string" && prefs.sidebarPanelId
             ? prefs.sidebarPanelId

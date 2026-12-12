@@ -1,5 +1,12 @@
 import { expect, test } from "bun:test";
 import React from "react";
+import {
+  buttonTextVariants,
+  buttonVariants,
+  cardVariants,
+  Input,
+  separatorVariants,
+} from "@unikit-bridge/ui";
 import { act, create } from "react-test-renderer";
 import {
   resolveTestClassNames,
@@ -116,6 +123,36 @@ test("sibling roots and nested Spaces resolve their own theme without changing g
     color: "#1c1c21",
   });
   await act(() => tree.unmount());
+});
+
+test("the default UniKit Input follows the Space border without changing text-input size", async () => {
+  let tree!: ReturnType<typeof create>;
+  await act(() => {
+    tree = create(<Input />);
+  });
+  const classes = tree.root.findByType("input").props.className;
+  for (const theme of [themes.warm, darkThemes.lavender]) {
+    expect(resolveTestClassNames(classes, theme)).toMatchObject({
+      borderColor: theme.cardBorder,
+      color: theme.ink,
+    });
+    expect(resolveTestClassNames("text-input", theme).fontSize).toBe(14);
+  }
+  await act(() => tree.unmount());
+});
+
+test("UniKit defaults follow each Space without local color overrides", () => {
+  const secondary = { variant: "secondary" } as const;
+  for (const theme of [themes.warm, darkThemes.lavender]) {
+    const styles = (classes: string) => resolveTestClassNames(classes, theme);
+    expect(styles(separatorVariants()).backgroundColor).toBe(theme.cardBorder);
+    expect(styles(cardVariants())).toMatchObject({
+      backgroundColor: theme.surfaceElevated,
+      borderColor: theme.cardBorder,
+    });
+    expect(styles(buttonVariants(secondary)).backgroundColor).toBe(theme.sunken);
+    expect(styles(buttonTextVariants(secondary)).color).toBe(theme.ink);
+  }
 });
 
 test("compiled semantic utilities retain existing control geometry and text size", () => {

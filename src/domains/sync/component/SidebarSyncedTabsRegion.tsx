@@ -45,7 +45,7 @@ export function SidebarSyncedTabsRegion({
         </Text>
         <Badge
           variant="secondary"
-          className="h-[18px] px-[6px] py-0 rounded-full bg-field-on-chrome border-transparent"
+          className="h-[18px] px-[6px] py-0 rounded-full bg-field-on-chrome border-transparent native:self-center"
         >
           <Text className="text-ink-faint text-micro font-semibold tabular-nums">
             {tabCount}

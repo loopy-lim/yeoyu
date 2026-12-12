@@ -1,8 +1,9 @@
-import "../uniwindTestHarness";
+import { resolveTestClassNames } from "../uniwindTestHarness";
 import { mock } from "bun:test";
 import assert from "node:assert/strict";
 import React, { useState, useSyncExternalStore } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { cardVariants, cn } from "@unikit-bridge/ui";
 import {
   defaultUiPreferences,
   loadUiPreferences,
@@ -58,6 +59,9 @@ const { AppearanceSettings } = await import(
   "../../src/domains/settings/component/AppearanceSettings"
 );
 const { ThemeContext } = await import("../../src/shared/ui/lib/themeContext");
+const { settingsClasses } = await import(
+  "../../src/domains/settings/component/kit"
+);
 const actions: UiPreferenceAction[] = [];
 let current: UiPreferences;
 let renderer: ReactTestRenderer;
@@ -121,6 +125,19 @@ try {
     renderer = create(<Scene />);
   });
   assert.equal(choice("System").props.accessibilityState.checked, true);
+  const groupClasses = cn(cardVariants(), settingsClasses.group);
+  const groupCards = renderer!.root
+    .findAllByType("div" as React.ElementType)
+    .filter((node) => node.props.className === groupClasses);
+  assert.ok(groupCards.length > 0, "appearance settings render group cards");
+  const groupStyle = resolveTestClassNames(groupClasses);
+  assert.deepEqual(
+    Object.entries(groupStyle).filter(
+      ([key, value]) => /gap|padding/i.test(key) && value !== 0
+    ),
+    [],
+    "UniKit Card defaults add no gap or padding to a settings group"
+  );
   assert.equal(button("Save current theme").props.disabled, false);
   await act(() => input().props.onChangeText("#0f0"));
   assert.equal(actions.length, 0, "typing cannot persist a custom seed");
@@ -265,7 +282,20 @@ try {
     renderer!.root.findAllByProps({ accessibilityRole: "alert" }).length,
     1
   );
+  assert.equal(choice("Move Back up").props.disabled, true);
+  assert.equal(choice("Move Split down").props.disabled, true);
+  await act(() => choice("Move Forward up").props.onPress());
+  assert.equal(current!.toolbar[0]?.id, "forward");
+  await act(() => choice("Forward").props.onPress());
+  assert.equal(choice("Forward").props.accessibilityState.checked, false);
+  await act(() => button("Minimal").props.onPress());
+  assert.deepEqual(current!.toolbar.filter((item) => item.visible).map((item) => item.id), ["back", "address"]);
+  await act(() => button("Default").props.onPress());
+  assert.deepEqual(current!.toolbar, defaultUiPreferences.toolbar);
   await act(() => renderer.update(<Scene hydrated={false} />));
+  assert.equal(choice("Back").props.disabled, true);
+  assert.equal(choice("Move Back down").props.disabled, true);
+  assert.equal(button("Minimal").props.disabled, true);
   assert.equal(choice("Light").props.disabled, true);
   assert.equal(choice("Sage").props.disabled, true);
   assert.equal(button("Save current theme").props.disabled, true);

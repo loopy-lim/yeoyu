@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import { buttonVariants, cn } from "@unikit-bridge/ui";
 import {
   compileEntryCss,
   resolveTestClassNames,
 } from "./uniwindTestHarness";
+import { appClasses } from "../src/shared/ui/constants/appStyles";
 
 // Issue #30 guard. The release bundle ships the precompiled uniwind style
 // store; when an upgrade silently empties a class entry (the upstream
@@ -48,6 +50,13 @@ describe("compiled store keeps scroll-structure utilities as real styles", () =>
       borderColor: "#e2e2ea",
     });
   });
+});
+
+test("dialog buttons grow with their label and preserve larger touch targets", () => {
+  const style = (classes: string) =>
+    resolveTestClassNames(cn(buttonVariants(), appClasses.actionButton, classes));
+  expect(style("flex-1")).toMatchObject({ flex: 1, height: "auto", minHeight: 44 });
+  expect(style("min-h-[48px]")).toMatchObject({ height: "auto", minHeight: 48 });
 });
 
 test("uniwind#709: a class after :root inside a layer keeps its declarations", async () => {

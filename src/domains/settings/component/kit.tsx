@@ -11,7 +11,7 @@ import { cn } from "@/shared/ui/lib/cn";
 export const settingsClasses = {
   // Inset card that groups related rows. Rows inside carry their own
   // dividers, so the card only owns radius, fill, and clipping.
-  group: "rounded-tile bg-sunken border border-hairline overflow-hidden",
+  group: "rounded-tile bg-sunken border border-hairline overflow-hidden gap-0 py-0",
   // Quiet header above a group. Uppercase is a latin-only concern and a
   // no-op for Korean copy; letter spacing carries the hierarchy instead.
   groupHeader:

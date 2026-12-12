@@ -103,6 +103,7 @@ import {
   normalizeBoostHost,
   type PermissionKind,
 } from "@/domains/settings/lib/uiPreferences";
+import { peekToolbar } from "@/domains/settings/lib/toolbar";
 import { detachGridPane, gridLayoutFor } from "@/domains/workspaces/lib/gridTabs";
 import { littleArcOrphaned } from "@/domains/windows/lib/littleArcLifecycle";
 import { permissionKindsFromEvent } from "@/domains/permissions/lib/permissions";
@@ -176,7 +177,7 @@ import { RailList } from "@/domains/workspaces/component/RailList";
 import type { SpacePalette } from "@/domains/workspaces/lib/spacePalette";
 import { TOUCH_TARGET, editedSpaceStyle, initialSpacePalette, spacePaletteColor, motion as motionTokens, phoneSize, resolveTheme, size, space } from "@/shared/ui/constants/theme";
 import {
-  compactToolbarVisibleExtensions,
+  compactToolbarItems,
   denseVerticalHitSlop,
   hitSlopForTarget,
   iconButtonHitSlop,
@@ -275,7 +276,7 @@ const Button = ({
       disabled={disabled}
       accessibilityLabel={label}
       onPress={onPress}
-      className={className}
+      className={cn(c.actionButton, className)}
     >
       {label}
     </UnikitButton>
@@ -2501,6 +2502,8 @@ function BrowserApp() {
   );
   const bottomChrome = phoneChromeLayout === "bottom";
   const hybridChrome = phoneChromeLayout === "hybrid";
+  const dockedBarVisible =
+    (bottomChrome || hybridChrome) && !ui.toolbarHidden && !contentFullscreen && !isLittleArc;
   const spaceBottomSheet = phoneChromeLayout !== "top";
   const hybridBarTabs: HybridBarTab[] = hybridChrome
     ? Array.from(
@@ -3561,17 +3564,60 @@ function BrowserApp() {
     paddingTop: Math.max(0, framePxToDp(ui.framePx.top) - (safeInsets.top > 0 ? 6 : 0)),
     paddingBottom: framePxToDp(ui.framePx.bottom),
   };
+  const newTabVisibleHeight =
+    (inputViewport.visibleHeight || windowHeight - keyboardInset) -
+    (dockedBarVisible && keyboardInset > 0
+      ? safeInsets.bottom + frameStyle.paddingBottom + phoneSize.toolbar
+      : 0);
   const canvasToolbarFrameDp =
     !contentFullscreen && !isLittleArc
       ? frameStyle.paddingLeft + frameStyle.paddingRight
       : 0;
-  const canvasToolbarExtensionActions = compactWindow
-    ? compactToolbarVisibleExtensions(
-        extensionActions,
-        windowWidth,
-        canvasToolbarFrameDp
-      )
-    : extensionActions;
+  const toolbarControls = (inSidebar: boolean) => {
+    const compact = compactWindow && !inSidebar;
+    const { actions, showReader } = compact
+      ? compactToolbarItems(extensionActions, {
+          width: windowWidth - safeInsets.left - safeInsets.right,
+          frame: canvasToolbarFrameDp,
+          toolbar: ui.toolbar,
+          bottom: bottomChrome,
+          canToggleReader,
+        })
+      : { actions: extensionActions, showReader: true };
+    return ui.toolbar.map(({ id, visible }) => {
+      if (!visible) return null;
+      switch (id) {
+        case "back":
+          return <IconButton key={id} label={tr("chrome.back")} icon="back" onPress={goBack} disabled={!canGoBack} />;
+        case "forward":
+          return <IconButton key={id} label={tr("chrome.forward")} icon="forward" onPress={() => invoke(Commands.goForward)} disabled={!canGoForward} />;
+        case "reload":
+          return <IconButton key={id} label={tr(targetLoading ? "chrome.stop" : "chrome.reload")}
+            icon={targetLoading ? "close" : "reload"}
+            onPress={() => invoke(targetLoading ? Commands.stop : Commands.reload)} />;
+        case "address": {
+          const address = <AddressTrigger compact={!inSidebar} url={addressValue}
+            security={target ? browser.security[target] : undefined}
+            onPress={() => openLocationEditor("touch")} />;
+          return (
+            <React.Fragment key={id}>
+              {inSidebar ? <View className="flex-1 min-w-[100px]">{address}</View> : address}
+              {showReader && (
+                <IconButton label={tr(readerActive ? "chrome.readerModeExit" : "chrome.readerMode")}
+                  icon="reader" onPress={toggleReaderMode} disabled={!canToggleReader} active={readerActive} />
+              )}
+            </React.Fragment>
+          );
+        }
+        case "extensions":
+          return <ExtensionActionsBar key={id} actions={actions} onOpen={openExtensionAction} />;
+        case "split":
+          return <IconButton key={id} label={tr(validSplit ? "chrome.unsplitButton" : "chrome.split")}
+            icon="split" onPress={toggleSplit} disabled={!validSplit && !splitCandidate} />;
+      }
+    });
+  };
+  const toolbarPeekControls = toolbarPeek ? peekToolbar(ui.toolbar) : [];
   // While a sheet is open the whole body behind it stops receiving touches
   // at the native level — a JS responder on the overlay alone doesn't stop
   // the GeckoView from scrolling/taking selection underneath. The flip is
@@ -4378,33 +4424,6 @@ function BrowserApp() {
                     </SidebarPressable>
                   )}
                   <View className={c.sidebarTop}>
-                    <View style={ui.toolbarHidden ? { display: "none" } : undefined}>
-                    <View className={c.navigationRow}>
-                      <IconButton
-                        label={tr("chrome.collapseSidebar")}
-                        icon="sidebar"
-                        onPress={toggleSidebar}
-                        disabled={!uiHydrated}
-                      />
-                      <View className={c.navSpacer} />
-                      <IconButton
-                        label={tr("chrome.back")}
-                        icon="back"
-                        onPress={goBack}
-                        disabled={!canGoBack}
-                      />
-                      <IconButton
-                        label={tr("chrome.forward")}
-                        icon="forward"
-                        onPress={() => invoke(Commands.goForward)}
-                        disabled={!canGoForward}
-                      />
-                      <IconButton
-                        label={tr(targetLoading ? "chrome.stop" : "chrome.reload")}
-                        icon={targetLoading ? "close" : "reload"}
-                        onPress={() => invoke(targetLoading ? Commands.stop : Commands.reload)}
-                      />
-                    </View>
                     {activePrivate && (
                       <View
                         className={c.privateBadge}
@@ -4420,32 +4439,16 @@ function BrowserApp() {
                         </Text>
                       </View>
                     )}
-                    <View className="flex-row items-center gap-sm">
-                      <View className="flex-1">
-                        <AddressTrigger
-                          url={addressValue}
-                          security={target ? browser.security[target] : undefined}
-                          onPress={() => openLocationEditor("touch")}
-                        />
-                      </View>
+                    <View className={cn(c.navigationRow, "flex-wrap")}>
                       <IconButton
-                        label={tr(
-                          readerActive
-                            ? "chrome.readerModeExit"
-                            : "chrome.readerMode"
-                        )}
-                        icon="reader"
-                        onPress={toggleReaderMode}
-                        disabled={!canToggleReader}
-                        active={readerActive}
+                        label={tr("chrome.collapseSidebar")}
+                        icon="sidebar"
+                        onPress={toggleSidebar}
+                        disabled={!uiHydrated}
                       />
+                      <View className={c.navSpacer} />
+                      {!ui.toolbarHidden && toolbarControls(true)}
                     </View>
-                    <ExtensionActionsBar
-                      actions={extensionActions}
-                      onOpen={openExtensionAction}
-                    />
-                    </View>
-                    {ui.toolbarHidden && <IconButton label={tr("chrome.collapseSidebar")} icon="sidebar" onPress={toggleSidebar} />}
                     <View
                       ref={favoritesRowRef}
                       className={c.favoritesDropTarget}
@@ -5549,55 +5552,8 @@ function BrowserApp() {
                         transform: [{ translateX: toolbarTabSwipe.offsetX }],
                       }}
                     >
-                      <IconButton
-                        label={tr("chrome.back")}
-                        icon="back"
-                        onPress={goBack}
-                        disabled={!canGoBack}
-                      />
-                      <IconButton
-                        label={tr("chrome.forward")}
-                        icon="forward"
-                        onPress={() => invoke(Commands.goForward)}
-                        disabled={!canGoForward}
-                      />
-                      <IconButton
-                        label={tr(targetLoading ? "chrome.stop" : "chrome.reload")}
-                        icon={targetLoading ? "close" : "reload"}
-                        onPress={() => invoke(targetLoading ? Commands.stop : Commands.reload)}
-                      />
-                      <AddressTrigger
-                        compact
-                        url={addressValue}
-                        security={target ? browser.security[target] : undefined}
-                        onPress={() => openLocationEditor("touch")}
-                      />
-                      {!compactWindow && (
-                        <IconButton
-                          label={tr(
-                            readerActive
-                              ? "chrome.readerModeExit"
-                              : "chrome.readerMode"
-                          )}
-                          icon="reader"
-                          onPress={toggleReaderMode}
-                          disabled={!canToggleReader}
-                          active={readerActive}
-                        />
-                      )}
-                      <ExtensionActionsBar
-                        actions={canvasToolbarExtensionActions}
-                        onOpen={openExtensionAction}
-                      />
+                      {toolbarControls(false)}
                     </AnimatedView>
-                    <IconButton
-                      label={tr(
-                        validSplit ? "chrome.unsplitButton" : "chrome.split"
-                      )}
-                      icon="split"
-                      onPress={toggleSplit}
-                      disabled={!validSplit && !splitCandidate}
-                    />
                     <TabSwipePreviewBadge preview={toolbarTabSwipe.preview} />
                   </View>
                 </SidebarLayer>
@@ -5837,10 +5793,7 @@ function BrowserApp() {
                                       })
                                     }
                                     keyboardInset={keyboardInset}
-                                    visibleHeight={
-                                      inputViewport.visibleHeight ||
-                                      windowHeight - keyboardInset
-                                    }
+                                    visibleHeight={newTabVisibleHeight}
                                     reducedMotion={reducedMotion}
                                     engine={ui.searchEngine}
                                     remoteScope={!quickOpen && item.id === remoteScope ? remoteScope : undefined}
@@ -5884,12 +5837,16 @@ function BrowserApp() {
                       if (event.nativeEvent.pointerType === "mouse") setToolbarPeek(true);
                     }}
                     onPointerLeave={() => setToolbarPeek(false)}
-                    className={cn("absolute right-0 flex-row items-center rounded-control bg-sunken", bottomChrome ? "bottom-0" : "top-0", toolbarPeek && "left-0")}
+                    className={cn("absolute right-0 flex-row items-center rounded-control bg-sunken", bottomChrome ? "bottom-0" : "top-0", toolbarPeekControls.includes("address") && "left-0")}
                   >
-                    {toolbarPeek && <>
-                      <IconButton label={tr("chrome.back")} icon="back" disabled={!canGoBack} onPress={goBack} />
-                      <View className="flex-1"><AddressTrigger compact url={addressValue} security={target ? browser.security[target] : undefined} onPress={() => openLocationEditor("touch")} /></View>
-                    </>}
+                    {toolbarPeekControls.map((id) => {
+                      switch (id) {
+                        case "back":
+                          return <IconButton key={id} label={tr("chrome.back")} icon="back" disabled={!canGoBack} onPress={goBack} />;
+                        case "address":
+                          return <View key={id} className="flex-1"><AddressTrigger compact url={addressValue} security={target ? browser.security[target] : undefined} onPress={() => openLocationEditor("touch")} /></View>;
+                      }
+                    })}
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={tr("chrome.showToolbar")}
@@ -5935,45 +5892,29 @@ function BrowserApp() {
                 so it never sits behind the soft keyboard (issue #25). The
                 translate keeps the column layout — and the tablet's top
                 chrome, which never reaches this branch — untouched. */}
-            {(bottomChrome || hybridChrome) &&
-              !ui.toolbarHidden && !contentFullscreen &&
-              !isLittleArc && (
-                <View
-                  collapsable={false}
-                  style={imeLiftStyle(keyboardInset)}
-                >
-                  {bottomChrome ? (
-                    <PhoneBottomBar
-                      canGoBack={canGoBack}
-                      canGoForward={canGoForward}
-                      loading={targetLoading}
-                      onBack={goBack}
-                      onForward={() => invoke(Commands.goForward)}
-                      onReloadStop={() =>
-                        invoke(targetLoading ? Commands.stop : Commands.reload)
-                      }
-                      url={addressValue}
-                      security={target ? browser.security[target] : undefined}
-                      readerAvailable={canToggleReader}
-                      readerActive={readerActive}
-                      onToggleReader={toggleReaderMode}
-                      extensionActions={extensionActions}
-                      onOpenExtensionAction={openExtensionAction}
-                      onAddressPress={() => openLocationEditor("touch")}
-                      onOpenSpaces={() => setSpaceSwitcher(true)}
-                      tabSwipe={toolbarTabSwipe}
-                    />
-                  ) : (
-                    <PhoneHybridBar
-                      tabs={hybridBarTabs}
-                      onSelectTab={revealTab}
-                      onLongPressTab={openTabMenu}
-                      onNewTab={() => openQuickOpen("touch")}
-                      onOpenSettings={() => setSettings(true)}
-                      onOpenSpaces={() => setSpaceSwitcher(true)}
-                    />
-                  )}
-                </View>
+            {dockedBarVisible && (
+              <View
+                collapsable={false}
+                style={imeLiftStyle(keyboardInset)}
+              >
+                {bottomChrome ? (
+                  <PhoneBottomBar
+                    onOpenSpaces={() => setSpaceSwitcher(true)}
+                    tabSwipe={toolbarTabSwipe}
+                  >
+                    {toolbarControls(false)}
+                  </PhoneBottomBar>
+                ) : (
+                  <PhoneHybridBar
+                    tabs={hybridBarTabs}
+                    onSelectTab={revealTab}
+                    onLongPressTab={openTabMenu}
+                    onNewTab={() => openQuickOpen("touch")}
+                    onOpenSettings={() => setSettings(true)}
+                    onOpenSpaces={() => setSpaceSwitcher(true)}
+                  />
+                )}
+              </View>
               )}
             </View>
             <Overlay
