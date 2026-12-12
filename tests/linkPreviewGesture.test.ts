@@ -6,11 +6,11 @@ const script = readFileSync(new URL("../android/app/src/main/assets/yeoyu-previe
 function page(isPrivate = false, baseTarget = "") {
   const listeners: Record<string, (event: any) => void> = {};
   const sent: unknown[] = [];
-  let receive = (_policy: any) => {}, disconnect = () => {};
+  let receive = (_policy: any) => {}, disconnect = () => {}, closes = 0;
   const peer = {
     onMessage: { addListener(fn: typeof receive) { receive = fn; } },
     onDisconnect: { addListener(fn: typeof disconnect) { disconnect = fn; } },
-    disconnect() { disconnect(); }, postMessage(message: unknown) { sent.push(message); },
+    disconnect() { closes++; disconnect(); }, postMessage(message: unknown) { sent.push(message); },
   };
   const window: any = { addEventListener(name: string, fn: (event: any) => void) { listeners[name] = fn; } };
   window.top = window;
@@ -30,8 +30,25 @@ function page(isPrivate = false, baseTarget = "") {
     expect(stopped).toBe(canceled);
     return canceled;
   }
-  return { sent, click, policy, peer, listeners };
+  return { sent, click, policy, peer, listeners, retire: () => receive({ type: "retire" }), closes: () => closes };
 }
+
+test("navigation retirement and pagehide close the preview port once in either order", () => {
+  for (const first of ["retire", "pagehide"]) {
+    const p = page();
+    p.policy(true);
+    const hide = () => p.listeners.pagehide({ isTrusted: true });
+    if (first === "retire") p.retire(); else hide();
+    expect(p.closes()).toBe(1);
+    expect(p.click("https://other.example/")).toBe(false);
+    if (first === "retire") hide(); else p.retire();
+    expect(p.closes()).toBe(1);
+    p.listeners.pageshow({ isTrusted: true, persisted: true });
+    expect(p.click("https://other.example/")).toBe(false);
+    p.policy(true);
+    expect(p.click("https://other.example/")).toBe(true);
+  }
+});
 
 test("only qualified trusted activations replace the original link", () => {
   const p = page(), outside = "https://elsewhere.co.uk/path", sibling = "https://mail.example.co.uk/path";

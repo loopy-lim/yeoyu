@@ -340,7 +340,9 @@
   }
   function receive(message) {
     if (!message || !pageAlive) return;
-    if (message.type === 'connected') {
+    if (message.type === 'retire') {
+      retireDocument();
+    } else if (message.type === 'connected') {
       // Native has accepted this document; rejected reconnects keep their bounded backoff.
       if (message.documentToken === documentToken) attempts = 0;
     } else if (message.type === 'measure') publish(true, message.requestId, undefined, message.diagnostics === true);
@@ -388,12 +390,13 @@
       publish(true);
     } catch (_) { disconnected(port); }
   }
-  window.addEventListener('pagehide', event => {
-    if (!event.isTrusted || !pageAlive) return;
+  function retireDocument() {
+    if (!pageAlive) return;
     pageAlive = false; publish(true, undefined, 'page-hidden'); stopWork(); refreshDocuments(new Set());
     if (retry !== null) clearTimeout(retry); retry = null;
     const old = port; port = null; try { old?.disconnect(); } catch (_) {}
-  });
+  }
+  window.addEventListener('pagehide', event => { if (event.isTrusted) retireDocument(); });
   window.addEventListener('pageshow', event => {
     if (event.isTrusted && event.persisted && !pageAlive) {
       beginDocumentEpoch(); pageAlive = true; attempts = 0; connect();

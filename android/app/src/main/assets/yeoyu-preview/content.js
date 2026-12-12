@@ -1,6 +1,12 @@
 (() => {
   if (window !== window.top || browser.extension.inIncognitoContext) return;
   let port, policy;
+  function retire() {
+    const peer = port;
+    policy = null;
+    port = null;
+    try { peer?.disconnect(); } catch {}
+  }
   function connect() {
     if (port) return;
     try {
@@ -10,7 +16,9 @@
         if (port === peer) { port = null; policy = null; }
       });
       peer.onMessage.addListener(message => {
-        if (port === peer && message.type === "policy") {
+        if (port !== peer) return;
+        if (message.type === "retire") retire();
+        else if (message.type === "policy") {
           policy = { ...message, routes: JSON.parse(message.routesJson ?? "[]") };
         }
       });
@@ -18,9 +26,7 @@
   }
   window.addEventListener("pageshow", event => { if (event.isTrusted) connect(); });
   window.addEventListener("pagehide", event => {
-    if (!event.isTrusted) return;
-    const peer = port;
-    policy = null; port = null; peer?.disconnect();
+    if (event.isTrusted) retire();
   });
   window.addEventListener("click", event => {
     if (!port || !policy?.enabled || !event.isTrusted || !event.cancelable || event.defaultPrevented ||

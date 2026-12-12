@@ -90,12 +90,12 @@ function harness() {
   const raf = new Map<number, (time: number) => void>();
   const intervals = new Map<number, () => void>();
   const timeouts = new Map<number, { fn: () => void; at: number }>();
-  let connections = 0;
+  let connections = 0, closes = 0;
   const port = {
     postMessage: (message: any) => messages.push(JSON.parse(JSON.stringify(message))),
     onMessage: { addListener: (fn: typeof receiver) => { receiver = fn; } },
     onDisconnect: { addListener: (fn: typeof disconnect) => { disconnect = fn; } },
-    disconnect() {},
+    disconnect() { closes++; },
   };
   const context = {
     window: p.win, document: p.doc, performance: { now: () => clock },
@@ -116,6 +116,7 @@ function harness() {
     disconnect() { disconnect(); },
     time(ms: number) { clock = ms; for (const [id, timer] of [...timeouts]) if (timer.at <= clock) { timeouts.delete(id); timer.fn(); } },
     connections: () => connections,
+    closes: () => closes,
     pending: () => raf.size + intervals.size,
   };
 }
@@ -403,6 +404,25 @@ test('pagehide invalidates geometry and BFCache pageshow starts a new document e
   const restored = h.measure();
   expect(restored?.documentToken).not.toBe(first?.documentToken);
   expect(restored?.videoToken).not.toBe(first?.videoToken);
+});
+
+test('navigation retirement and pagehide share one video port close without reconnecting', () => {
+  for (const first of ['retire', 'pagehide']) {
+    const h = harness(); h.add(new Element('VIDEO')); h.start(); const firstPage = h.measure();
+    h.send({ type: 'watch', enabled: true, videoToken: firstPage.videoToken, watchId: 'lease-1' });
+    const hide = () => h.win.emit('pagehide', { persisted: true });
+    const retire = () => h.send({ type: 'retire' });
+    if (first === 'retire') retire(); else hide();
+    expect(h.closes()).toBe(1);
+    expect(h.pending()).toBe(0);
+    if (first === 'retire') hide(); else retire();
+    h.disconnect(); h.time(60_000);
+    expect(h.closes()).toBe(1);
+    expect(h.connections()).toBe(1);
+    h.win.emit('pageshow', { persisted: true });
+    expect(h.connections()).toBe(2);
+    expect(h.measure().documentToken).not.toBe(firstPage.documentToken);
+  }
 });
 
 test('port disconnect stops all geometry work', () => {

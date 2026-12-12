@@ -100,7 +100,7 @@ internal object BrowserLinkPreview {
         val b = bindings[session] ?: return
         val old = b.peer
         b.peer = null
-        runCatching { old?.disconnect() }
+        old?.requestDocumentRetirement()
     }
 
     fun retire(session: GeckoSession) {
