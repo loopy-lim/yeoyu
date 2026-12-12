@@ -167,7 +167,7 @@ function _pcDecodeF32(buf: Uint8Array, offset: number): { value: number; bytesRe
 
 import { createComplexCodec } from '@unikit-bridge/rustra/types';
 import type { FrameCodec, UnikitError, ComplexSchema } from '@unikit-bridge/rustra/types';
-import type { Bookmark, BookmarkCreateInput, BookmarkFolder, BookmarkFolderCreateInput, BookmarkFolderIdInput, BookmarkFolderRenameInput, BookmarkFolderSetParentInput, BookmarkIdInput, BookmarkMoveInput, BookmarkOpenInput, BookmarkSetFolderInput, BookmarkUpdateInput, BrowserSnapshotInput, KeyBinding, KeymapSetInput, Snapshot, SnapshotRestoreInput, SplitGroup, SplitGroupIdInput, SplitGroupSaveInput, Tab, TabCloseInput, TabCreateInput, TabFavoriteInput, TabIdInput, TabMoveInput, TabNavigatedInput, TabOpenExternalInput, TabPinnedInput, TabRenameInput, TabWorkspaceInput, TabsHiddenInput, WorkArchiveExportInput, WorkArchiveExportOutput, WorkArchiveImportInput, WorkArchivePrepareInput, WorkArchivePreview, WorkArchivePreviewInput, Workspace, WorkspaceCreateInput, WorkspaceIdInput, WorkspaceMoveInput, WorkspaceRenameInput } from './types.js';
+import type { Bookmark, BookmarkCreateInput, BookmarkFolder, BookmarkFolderCreateInput, BookmarkFolderIdInput, BookmarkFolderRenameInput, BookmarkFolderSetParentInput, BookmarkIdInput, BookmarkMoveInput, BookmarkOpenInput, BookmarkSetFolderInput, BookmarkUpdateInput, BrowserSnapshotInput, KeyBinding, KeymapSetInput, SavedPane, Snapshot, SnapshotRestoreInput, SplitGroup, SplitGroupIdInput, SplitGroupSaveInput, Tab, TabCloseInput, TabCreateInput, TabFavoriteInput, TabIdInput, TabMoveInput, TabNavigatedInput, TabOpenExternalInput, TabPinnedInput, TabRenameInput, TabWorkspaceInput, TabsHiddenInput, WorkArchiveExportInput, WorkArchiveExportOutput, WorkArchiveImportInput, WorkArchivePrepareInput, WorkArchivePreview, WorkArchivePreviewInput, Workspace, WorkspaceCreateInput, WorkspaceIdInput, WorkspaceMoveInput, WorkspaceRenameInput } from './types.js';
 
 export const bookmarkCreateCodec: FrameCodec<BookmarkCreateInput, Snapshot> = {
   commandId: 23,
@@ -485,6 +485,31 @@ export const bookmarkCreateCodec: FrameCodec<BookmarkCreateInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -870,6 +895,31 @@ export const bookmarkFolderCreateCodec: FrameCodec<BookmarkFolderCreateInput, Sn
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -1249,6 +1299,31 @@ export const bookmarkFolderRemoveCodec: FrameCodec<BookmarkFolderIdInput, Snapsh
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -1634,6 +1709,31 @@ export const bookmarkFolderRenameCodec: FrameCodec<BookmarkFolderRenameInput, Sn
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -2017,6 +2117,31 @@ export const bookmarkFolderSetParentCodec: FrameCodec<BookmarkFolderSetParentInp
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -2398,6 +2523,31 @@ export const bookmarkMoveCodec: FrameCodec<BookmarkMoveInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -2785,6 +2935,31 @@ export const bookmarkOpenCodec: FrameCodec<BookmarkOpenInput, Snapshot> = {
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -3164,6 +3339,31 @@ export const bookmarkRemoveCodec: FrameCodec<BookmarkIdInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -3547,6 +3747,31 @@ export const bookmarkSetFolderCodec: FrameCodec<BookmarkSetFolderInput, Snapshot
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -3934,6 +4159,31 @@ export const bookmarkUpdateCodec: FrameCodec<BookmarkUpdateInput, Snapshot> = {
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -4310,6 +4560,31 @@ export const browserSnapshotCodec: FrameCodec<BrowserSnapshotInput, Snapshot> = 
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -4785,6 +5060,31 @@ export const keymapSetCodec: FrameCodec<KeymapSetInput, Snapshot> = {
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -5164,6 +5464,31 @@ export const snapshotRestoreCodec: FrameCodec<SnapshotRestoreInput, Snapshot> = 
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -5547,6 +5872,31 @@ export const splitGroupRemoveCodec: FrameCodec<SplitGroupIdInput, Snapshot> = {
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -5636,10 +5986,15 @@ export const splitGroupSaveCodec: FrameCodec<SplitGroupSaveInput, Snapshot> = {
     parts.push(_pcEncodeString(args.name));
     parts.push(_pcEncodeString(args.orientation));
     parts.push(_pcEncodeVarint(args.ratioMilli));
-    parts.push(_pcEncodeString(args.firstTitle));
-    parts.push(_pcEncodeString(args.firstUrl));
-    parts.push(_pcEncodeString(args.secondTitle));
-    parts.push(_pcEncodeString(args.secondUrl));
+    parts.push(_pcEncodeString(args.workspaceId));
+    {
+      const _arr = args.paneIds;
+      parts.push(_pcEncodeVarint(_arr.length));
+      for (let _i = 0; _i < _arr.length; _i++) {
+        parts.push(_pcEncodeString(_arr[_i]!));
+      }
+    }
+    parts.push(_pcEncodeVarint(args.crossRatioMilli));
     return _pcConcatUint8Arrays(parts).buffer as ArrayBuffer;
   },
 
@@ -5925,6 +6280,31 @@ export const splitGroupSaveCodec: FrameCodec<SplitGroupSaveInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -6308,6 +6688,31 @@ export const tabActivateCodec: FrameCodec<TabIdInput, Snapshot> = {
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -6381,7 +6786,7 @@ export const tabCloseComplexCodec: FrameCodec<TabCloseInput, Snapshot> = createC
   execution: "sync",
   inputSchema: {"title":"TabCloseInput","type":"object","required":["tabId"],"properties":{"tabId":{"type":"string"},"returnToTabId":{"type":["string","null"]},"excludedTabIds":{"type":["array","null"],"items":{"type":"string"}}}} as ComplexSchema,
   outputSchema: {"title":"Snapshot","type":"object","required":["activeWorkspaceId","keyBindings","revision","tabs","version","workspaces"],"properties":{"version":{"type":"integer","format":"uint32","minimum":0},"revision":{"type":"integer","format":"uint32","minimum":0},"nextSpaceOrdinal":{"default":0,"type":"integer","format":"uint64","minimum":0},"lastExternalRequestId":{"description":"The native incoming-link queue acknowledges FIFO deliveries only after this snapshot is durable. Its head may replay across a bridge restart.","default":"","type":"string"},"workspaces":{"type":"array","items":{"$ref":"#/definitions/Workspace"}},"tabs":{"type":"array","items":{"$ref":"#/definitions/Tab"}},"bookmarks":{"default":[{"id":"bookmark-1","workspaceId":"","title":"News","url":"https://news.ycombinator.com","folderId":""},{"id":"bookmark-2","workspaceId":"","title":"GitHub","url":"https://github.com","folderId":""},{"id":"bookmark-3","workspaceId":"","title":"Docs","url":"https://developer.mozilla.org","folderId":""}],"type":"array","items":{"$ref":"#/definitions/Bookmark"}},"bookmarkFolders":{"default":[],"type":"array","items":{"$ref":"#/definitions/BookmarkFolder"}},"splitGroups":{"default":[],"type":"array","items":{"$ref":"#/definitions/SplitGroup"}},"activeWorkspaceId":{"type":"string"},"activeTabId":{"type":["string","null"]},"keyBindings":{"type":"array","items":{"$ref":"#/definitions/KeyBinding"}},"keymapVersion":{"description":"Once migrated, explicitly customized shortcuts are never remapped.","default":0,"type":"integer","format":"uint32","minimum":0}}} as ComplexSchema,
-  definitions: {"Workspace":{"type":"object","required":["id","name"],"properties":{"id":{"type":"string"},"contextKey":{"default":"","type":"string"},"name":{"type":"string"},"color":{"description":"Space tint as #rrggbb. Empty means \"follow the appearance hue\" — the default space stays appearance-colored so existing snapshots keep their look; created spaces pick from the palette round-robin.","default":"","type":"string"},"lastActiveTabId":{"description":"The space's most recently used tab; activate_workspace reopens the space where the user left off (Arc's working-set behavior). Dangling values are rejected on restore like the other active pointers.","default":null,"type":["string","null"]}}},"Tab":{"type":"object","required":["id","title","url","workspaceId"],"properties":{"id":{"type":"string"},"workspaceId":{"type":"string"},"url":{"type":"string"},"title":{"type":"string"},"customTitle":{"description":"User-assigned label that survives navigation; display prefers it over the page title. Navigating to a different URL releases it, reloads and title churn on the same URL keep it.","default":"","type":"string"},"favorite":{"description":"Favorites appear in every space without changing the selected space. Older snapshots restore without the field as non-favorites.","default":false,"type":"boolean"},"pinned":{"description":"Pinned tabs keep their own section under favorites, per space.","default":false,"type":"boolean"},"panel":{"description":"Sidebar web panels render this tab in the sidebar instead of the content area; a panel never becomes the active tab. Older snapshots restore without the field as ordinary tabs.","default":false,"type":"boolean"},"private":{"description":"Private tabs run engine-private sessions and never persist: the controller strips them from saved copies and restore drops them.","default":false,"type":"boolean"},"bookmarkId":{"description":"The persistent sidebar item owning this tab, independent of its live URL.","default":"","type":"string"},"homeUrl":{"description":"Saved destination, independent of navigation in the live session.","default":"","type":"string"},"homeTitle":{"default":"","type":"string"},"suspended":{"description":"The saved row remains while its browser session is closed.","default":false,"type":"boolean"},"updatedAt":{"description":"Last touch in epoch ms; drives the Today/Earlier split (12h archive).","default":0,"type":"integer","format":"uint64","minimum":0}}},"Bookmark":{"type":"object","required":["id","title","url"],"properties":{"id":{"type":"string"},"workspaceId":{"description":"Empty only in legacy snapshots, assigned to a Space during restore.","default":"","type":"string"},"title":{"type":"string"},"url":{"type":"string"},"folderId":{"default":"","type":"string"}}},"BookmarkFolder":{"type":"object","required":["id","title"],"properties":{"id":{"type":"string"},"workspaceId":{"default":"","type":"string"},"title":{"type":"string"},"parentFolderId":{"description":"\"\" is a space-root folder; otherwise another bookmark_folders ID in the same space. Old snapshots without the field restore as root folders.","default":"","type":"string"}}},"SplitGroup":{"description":"A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.","type":"object","required":["firstTitle","firstUrl","id","name","orientation","ratioMilli","secondTitle","secondUrl"],"properties":{"id":{"type":"string"},"workspaceId":{"default":"","type":"string"},"name":{"type":"string"},"orientation":{"description":"\"horizontal\" (side by side) or \"vertical\" (stacked).","type":"string"},"ratioMilli":{"description":"Share of the first pane in thousandths, always 250..=750 so the value matches the runtime clamp in the address bar UI.","type":"integer","format":"uint32","minimum":0},"firstTitle":{"type":"string"},"firstUrl":{"type":"string"},"secondTitle":{"type":"string"},"secondUrl":{"type":"string"}}},"KeyBinding":{"type":"object","required":["alt","command","ctrl","key","meta","shift"],"properties":{"key":{"type":"string"},"meta":{"type":"boolean"},"ctrl":{"type":"boolean"},"alt":{"type":"boolean"},"shift":{"type":"boolean"},"command":{"type":"string"}}}} as Record<string, ComplexSchema>,
+  definitions: {"Workspace":{"type":"object","required":["id","name"],"properties":{"id":{"type":"string"},"contextKey":{"default":"","type":"string"},"name":{"type":"string"},"color":{"description":"Space tint as #rrggbb. Empty means \"follow the appearance hue\" — the default space stays appearance-colored so existing snapshots keep their look; created spaces pick from the palette round-robin.","default":"","type":"string"},"lastActiveTabId":{"description":"The space's most recently used tab; activate_workspace reopens the space where the user left off (Arc's working-set behavior). Dangling values are rejected on restore like the other active pointers.","default":null,"type":["string","null"]}}},"Tab":{"type":"object","required":["id","title","url","workspaceId"],"properties":{"id":{"type":"string"},"workspaceId":{"type":"string"},"url":{"type":"string"},"title":{"type":"string"},"customTitle":{"description":"User-assigned label that survives navigation; display prefers it over the page title. Navigating to a different URL releases it, reloads and title churn on the same URL keep it.","default":"","type":"string"},"favorite":{"description":"Favorites appear in every space without changing the selected space. Older snapshots restore without the field as non-favorites.","default":false,"type":"boolean"},"pinned":{"description":"Pinned tabs keep their own section under favorites, per space.","default":false,"type":"boolean"},"panel":{"description":"Sidebar web panels render this tab in the sidebar instead of the content area; a panel never becomes the active tab. Older snapshots restore without the field as ordinary tabs.","default":false,"type":"boolean"},"private":{"description":"Private tabs run engine-private sessions and never persist: the controller strips them from saved copies and restore drops them.","default":false,"type":"boolean"},"bookmarkId":{"description":"The persistent sidebar item owning this tab, independent of its live URL.","default":"","type":"string"},"homeUrl":{"description":"Saved destination, independent of navigation in the live session.","default":"","type":"string"},"homeTitle":{"default":"","type":"string"},"suspended":{"description":"The saved row remains while its browser session is closed.","default":false,"type":"boolean"},"updatedAt":{"description":"Last touch in epoch ms; drives the Today/Earlier split (12h archive).","default":0,"type":"integer","format":"uint64","minimum":0}}},"Bookmark":{"type":"object","required":["id","title","url"],"properties":{"id":{"type":"string"},"workspaceId":{"description":"Empty only in legacy snapshots, assigned to a Space during restore.","default":"","type":"string"},"title":{"type":"string"},"url":{"type":"string"},"folderId":{"default":"","type":"string"}}},"BookmarkFolder":{"type":"object","required":["id","title"],"properties":{"id":{"type":"string"},"workspaceId":{"default":"","type":"string"},"title":{"type":"string"},"parentFolderId":{"description":"\"\" is a space-root folder; otherwise another bookmark_folders ID in the same space. Old snapshots without the field restore as root folders.","default":"","type":"string"}}},"SplitGroup":{"type":"object","required":["firstTitle","firstUrl","id","name","orientation","ratioMilli","secondTitle","secondUrl"],"properties":{"id":{"type":"string"},"workspaceId":{"default":"","type":"string"},"name":{"type":"string"},"orientation":{"description":"\"horizontal\" (side by side) or \"vertical\" (stacked).","type":"string"},"ratioMilli":{"description":"Share of the first pane in thousandths, always 250..=750 so the value matches the runtime clamp in the address bar UI.","type":"integer","format":"uint32","minimum":0},"firstTitle":{"type":"string"},"firstUrl":{"type":"string"},"secondTitle":{"type":"string"},"secondUrl":{"type":"string"},"extraPanes":{"default":[],"type":"array","items":{"$ref":"#/definitions/SavedPane"}},"crossRatioMilli":{"default":500,"type":"integer","format":"uint32","minimum":0}}},"SavedPane":{"type":"object","required":["title","url"],"properties":{"title":{"type":"string"},"url":{"type":"string"}}},"KeyBinding":{"type":"object","required":["alt","command","ctrl","key","meta","shift"],"properties":{"key":{"type":"string"},"meta":{"type":"boolean"},"ctrl":{"type":"boolean"},"alt":{"type":"boolean"},"shift":{"type":"boolean"},"command":{"type":"string"}}}} as Record<string, ComplexSchema>,
 });
 
 export const tabCloseCodec = tabCloseComplexCodec;
@@ -6703,6 +7108,31 @@ export const tabCreateCodec: FrameCodec<TabCreateInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -7086,6 +7516,31 @@ export const tabMoveCodec: FrameCodec<TabMoveInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -7473,6 +7928,31 @@ export const tabNavigatedCodec: FrameCodec<TabNavigatedInput, Snapshot> = {
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -7854,6 +8334,31 @@ export const tabOpenExternalCodec: FrameCodec<TabOpenExternalInput, Snapshot> = 
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -8239,6 +8744,31 @@ export const tabRenameCodec: FrameCodec<TabRenameInput, Snapshot> = {
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -8618,6 +9148,31 @@ export const tabResetCodec: FrameCodec<TabIdInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -9003,6 +9558,31 @@ export const tabSetFavoriteCodec: FrameCodec<TabFavoriteInput, Snapshot> = {
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -9376,6 +9956,31 @@ export const tabSetPinnedCodec: FrameCodec<TabPinnedInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -9761,6 +10366,31 @@ export const tabSetWorkspaceCodec: FrameCodec<TabWorkspaceInput, Snapshot> = {
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -10130,6 +10760,31 @@ export const tabsHiddenCodec: FrameCodec<TabsHiddenInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -10579,6 +11234,31 @@ export const workArchiveImportCodec: FrameCodec<WorkArchiveImportInput, Snapshot
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -10964,6 +11644,31 @@ export const workArchivePrepareCodec: FrameCodec<WorkArchivePrepareInput, Snapsh
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -11148,7 +11853,7 @@ export const workspaceActivateComplexCodec: FrameCodec<WorkspaceIdInput, Snapsho
   execution: "sync",
   inputSchema: {"title":"WorkspaceIdInput","type":"object","required":["workspaceId"],"properties":{"workspaceId":{"type":"string"},"excludedTabIds":{"type":["array","null"],"items":{"type":"string"}}}} as ComplexSchema,
   outputSchema: {"title":"Snapshot","type":"object","required":["activeWorkspaceId","keyBindings","revision","tabs","version","workspaces"],"properties":{"version":{"type":"integer","format":"uint32","minimum":0},"revision":{"type":"integer","format":"uint32","minimum":0},"nextSpaceOrdinal":{"default":0,"type":"integer","format":"uint64","minimum":0},"lastExternalRequestId":{"description":"The native incoming-link queue acknowledges FIFO deliveries only after this snapshot is durable. Its head may replay across a bridge restart.","default":"","type":"string"},"workspaces":{"type":"array","items":{"$ref":"#/definitions/Workspace"}},"tabs":{"type":"array","items":{"$ref":"#/definitions/Tab"}},"bookmarks":{"default":[{"id":"bookmark-1","workspaceId":"","title":"News","url":"https://news.ycombinator.com","folderId":""},{"id":"bookmark-2","workspaceId":"","title":"GitHub","url":"https://github.com","folderId":""},{"id":"bookmark-3","workspaceId":"","title":"Docs","url":"https://developer.mozilla.org","folderId":""}],"type":"array","items":{"$ref":"#/definitions/Bookmark"}},"bookmarkFolders":{"default":[],"type":"array","items":{"$ref":"#/definitions/BookmarkFolder"}},"splitGroups":{"default":[],"type":"array","items":{"$ref":"#/definitions/SplitGroup"}},"activeWorkspaceId":{"type":"string"},"activeTabId":{"type":["string","null"]},"keyBindings":{"type":"array","items":{"$ref":"#/definitions/KeyBinding"}},"keymapVersion":{"description":"Once migrated, explicitly customized shortcuts are never remapped.","default":0,"type":"integer","format":"uint32","minimum":0}}} as ComplexSchema,
-  definitions: {"Workspace":{"type":"object","required":["id","name"],"properties":{"id":{"type":"string"},"contextKey":{"default":"","type":"string"},"name":{"type":"string"},"color":{"description":"Space tint as #rrggbb. Empty means \"follow the appearance hue\" — the default space stays appearance-colored so existing snapshots keep their look; created spaces pick from the palette round-robin.","default":"","type":"string"},"lastActiveTabId":{"description":"The space's most recently used tab; activate_workspace reopens the space where the user left off (Arc's working-set behavior). Dangling values are rejected on restore like the other active pointers.","default":null,"type":["string","null"]}}},"Tab":{"type":"object","required":["id","title","url","workspaceId"],"properties":{"id":{"type":"string"},"workspaceId":{"type":"string"},"url":{"type":"string"},"title":{"type":"string"},"customTitle":{"description":"User-assigned label that survives navigation; display prefers it over the page title. Navigating to a different URL releases it, reloads and title churn on the same URL keep it.","default":"","type":"string"},"favorite":{"description":"Favorites appear in every space without changing the selected space. Older snapshots restore without the field as non-favorites.","default":false,"type":"boolean"},"pinned":{"description":"Pinned tabs keep their own section under favorites, per space.","default":false,"type":"boolean"},"panel":{"description":"Sidebar web panels render this tab in the sidebar instead of the content area; a panel never becomes the active tab. Older snapshots restore without the field as ordinary tabs.","default":false,"type":"boolean"},"private":{"description":"Private tabs run engine-private sessions and never persist: the controller strips them from saved copies and restore drops them.","default":false,"type":"boolean"},"bookmarkId":{"description":"The persistent sidebar item owning this tab, independent of its live URL.","default":"","type":"string"},"homeUrl":{"description":"Saved destination, independent of navigation in the live session.","default":"","type":"string"},"homeTitle":{"default":"","type":"string"},"suspended":{"description":"The saved row remains while its browser session is closed.","default":false,"type":"boolean"},"updatedAt":{"description":"Last touch in epoch ms; drives the Today/Earlier split (12h archive).","default":0,"type":"integer","format":"uint64","minimum":0}}},"Bookmark":{"type":"object","required":["id","title","url"],"properties":{"id":{"type":"string"},"workspaceId":{"description":"Empty only in legacy snapshots, assigned to a Space during restore.","default":"","type":"string"},"title":{"type":"string"},"url":{"type":"string"},"folderId":{"default":"","type":"string"}}},"BookmarkFolder":{"type":"object","required":["id","title"],"properties":{"id":{"type":"string"},"workspaceId":{"default":"","type":"string"},"title":{"type":"string"},"parentFolderId":{"description":"\"\" is a space-root folder; otherwise another bookmark_folders ID in the same space. Old snapshots without the field restore as root folders.","default":"","type":"string"}}},"SplitGroup":{"description":"A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.","type":"object","required":["firstTitle","firstUrl","id","name","orientation","ratioMilli","secondTitle","secondUrl"],"properties":{"id":{"type":"string"},"workspaceId":{"default":"","type":"string"},"name":{"type":"string"},"orientation":{"description":"\"horizontal\" (side by side) or \"vertical\" (stacked).","type":"string"},"ratioMilli":{"description":"Share of the first pane in thousandths, always 250..=750 so the value matches the runtime clamp in the address bar UI.","type":"integer","format":"uint32","minimum":0},"firstTitle":{"type":"string"},"firstUrl":{"type":"string"},"secondTitle":{"type":"string"},"secondUrl":{"type":"string"}}},"KeyBinding":{"type":"object","required":["alt","command","ctrl","key","meta","shift"],"properties":{"key":{"type":"string"},"meta":{"type":"boolean"},"ctrl":{"type":"boolean"},"alt":{"type":"boolean"},"shift":{"type":"boolean"},"command":{"type":"string"}}}} as Record<string, ComplexSchema>,
+  definitions: {"Workspace":{"type":"object","required":["id","name"],"properties":{"id":{"type":"string"},"contextKey":{"default":"","type":"string"},"name":{"type":"string"},"color":{"description":"Space tint as #rrggbb. Empty means \"follow the appearance hue\" — the default space stays appearance-colored so existing snapshots keep their look; created spaces pick from the palette round-robin.","default":"","type":"string"},"lastActiveTabId":{"description":"The space's most recently used tab; activate_workspace reopens the space where the user left off (Arc's working-set behavior). Dangling values are rejected on restore like the other active pointers.","default":null,"type":["string","null"]}}},"Tab":{"type":"object","required":["id","title","url","workspaceId"],"properties":{"id":{"type":"string"},"workspaceId":{"type":"string"},"url":{"type":"string"},"title":{"type":"string"},"customTitle":{"description":"User-assigned label that survives navigation; display prefers it over the page title. Navigating to a different URL releases it, reloads and title churn on the same URL keep it.","default":"","type":"string"},"favorite":{"description":"Favorites appear in every space without changing the selected space. Older snapshots restore without the field as non-favorites.","default":false,"type":"boolean"},"pinned":{"description":"Pinned tabs keep their own section under favorites, per space.","default":false,"type":"boolean"},"panel":{"description":"Sidebar web panels render this tab in the sidebar instead of the content area; a panel never becomes the active tab. Older snapshots restore without the field as ordinary tabs.","default":false,"type":"boolean"},"private":{"description":"Private tabs run engine-private sessions and never persist: the controller strips them from saved copies and restore drops them.","default":false,"type":"boolean"},"bookmarkId":{"description":"The persistent sidebar item owning this tab, independent of its live URL.","default":"","type":"string"},"homeUrl":{"description":"Saved destination, independent of navigation in the live session.","default":"","type":"string"},"homeTitle":{"default":"","type":"string"},"suspended":{"description":"The saved row remains while its browser session is closed.","default":false,"type":"boolean"},"updatedAt":{"description":"Last touch in epoch ms; drives the Today/Earlier split (12h archive).","default":0,"type":"integer","format":"uint64","minimum":0}}},"Bookmark":{"type":"object","required":["id","title","url"],"properties":{"id":{"type":"string"},"workspaceId":{"description":"Empty only in legacy snapshots, assigned to a Space during restore.","default":"","type":"string"},"title":{"type":"string"},"url":{"type":"string"},"folderId":{"default":"","type":"string"}}},"BookmarkFolder":{"type":"object","required":["id","title"],"properties":{"id":{"type":"string"},"workspaceId":{"default":"","type":"string"},"title":{"type":"string"},"parentFolderId":{"description":"\"\" is a space-root folder; otherwise another bookmark_folders ID in the same space. Old snapshots without the field restore as root folders.","default":"","type":"string"}}},"SplitGroup":{"type":"object","required":["firstTitle","firstUrl","id","name","orientation","ratioMilli","secondTitle","secondUrl"],"properties":{"id":{"type":"string"},"workspaceId":{"default":"","type":"string"},"name":{"type":"string"},"orientation":{"description":"\"horizontal\" (side by side) or \"vertical\" (stacked).","type":"string"},"ratioMilli":{"description":"Share of the first pane in thousandths, always 250..=750 so the value matches the runtime clamp in the address bar UI.","type":"integer","format":"uint32","minimum":0},"firstTitle":{"type":"string"},"firstUrl":{"type":"string"},"secondTitle":{"type":"string"},"secondUrl":{"type":"string"},"extraPanes":{"default":[],"type":"array","items":{"$ref":"#/definitions/SavedPane"}},"crossRatioMilli":{"default":500,"type":"integer","format":"uint32","minimum":0}}},"SavedPane":{"type":"object","required":["title","url"],"properties":{"title":{"type":"string"},"url":{"type":"string"}}},"KeyBinding":{"type":"object","required":["alt","command","ctrl","key","meta","shift"],"properties":{"key":{"type":"string"},"meta":{"type":"boolean"},"ctrl":{"type":"boolean"},"alt":{"type":"boolean"},"shift":{"type":"boolean"},"command":{"type":"string"}}}} as Record<string, ComplexSchema>,
 });
 
 export const workspaceActivateCodec = workspaceActivateComplexCodec;
@@ -11465,6 +12170,31 @@ export const workspaceCreateCodec: FrameCodec<WorkspaceCreateInput, Snapshot> = 
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -11850,6 +12580,31 @@ export const workspaceMoveCodec: FrameCodec<WorkspaceMoveInput, Snapshot> = {
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -11923,7 +12678,7 @@ export const workspaceRemoveComplexCodec: FrameCodec<WorkspaceIdInput, Snapshot>
   execution: "sync",
   inputSchema: {"title":"WorkspaceIdInput","type":"object","required":["workspaceId"],"properties":{"workspaceId":{"type":"string"},"excludedTabIds":{"type":["array","null"],"items":{"type":"string"}}}} as ComplexSchema,
   outputSchema: {"title":"Snapshot","type":"object","required":["activeWorkspaceId","keyBindings","revision","tabs","version","workspaces"],"properties":{"version":{"type":"integer","format":"uint32","minimum":0},"revision":{"type":"integer","format":"uint32","minimum":0},"nextSpaceOrdinal":{"default":0,"type":"integer","format":"uint64","minimum":0},"lastExternalRequestId":{"description":"The native incoming-link queue acknowledges FIFO deliveries only after this snapshot is durable. Its head may replay across a bridge restart.","default":"","type":"string"},"workspaces":{"type":"array","items":{"$ref":"#/definitions/Workspace"}},"tabs":{"type":"array","items":{"$ref":"#/definitions/Tab"}},"bookmarks":{"default":[{"id":"bookmark-1","workspaceId":"","title":"News","url":"https://news.ycombinator.com","folderId":""},{"id":"bookmark-2","workspaceId":"","title":"GitHub","url":"https://github.com","folderId":""},{"id":"bookmark-3","workspaceId":"","title":"Docs","url":"https://developer.mozilla.org","folderId":""}],"type":"array","items":{"$ref":"#/definitions/Bookmark"}},"bookmarkFolders":{"default":[],"type":"array","items":{"$ref":"#/definitions/BookmarkFolder"}},"splitGroups":{"default":[],"type":"array","items":{"$ref":"#/definitions/SplitGroup"}},"activeWorkspaceId":{"type":"string"},"activeTabId":{"type":["string","null"]},"keyBindings":{"type":"array","items":{"$ref":"#/definitions/KeyBinding"}},"keymapVersion":{"description":"Once migrated, explicitly customized shortcuts are never remapped.","default":0,"type":"integer","format":"uint32","minimum":0}}} as ComplexSchema,
-  definitions: {"Workspace":{"type":"object","required":["id","name"],"properties":{"id":{"type":"string"},"contextKey":{"default":"","type":"string"},"name":{"type":"string"},"color":{"description":"Space tint as #rrggbb. Empty means \"follow the appearance hue\" — the default space stays appearance-colored so existing snapshots keep their look; created spaces pick from the palette round-robin.","default":"","type":"string"},"lastActiveTabId":{"description":"The space's most recently used tab; activate_workspace reopens the space where the user left off (Arc's working-set behavior). Dangling values are rejected on restore like the other active pointers.","default":null,"type":["string","null"]}}},"Tab":{"type":"object","required":["id","title","url","workspaceId"],"properties":{"id":{"type":"string"},"workspaceId":{"type":"string"},"url":{"type":"string"},"title":{"type":"string"},"customTitle":{"description":"User-assigned label that survives navigation; display prefers it over the page title. Navigating to a different URL releases it, reloads and title churn on the same URL keep it.","default":"","type":"string"},"favorite":{"description":"Favorites appear in every space without changing the selected space. Older snapshots restore without the field as non-favorites.","default":false,"type":"boolean"},"pinned":{"description":"Pinned tabs keep their own section under favorites, per space.","default":false,"type":"boolean"},"panel":{"description":"Sidebar web panels render this tab in the sidebar instead of the content area; a panel never becomes the active tab. Older snapshots restore without the field as ordinary tabs.","default":false,"type":"boolean"},"private":{"description":"Private tabs run engine-private sessions and never persist: the controller strips them from saved copies and restore drops them.","default":false,"type":"boolean"},"bookmarkId":{"description":"The persistent sidebar item owning this tab, independent of its live URL.","default":"","type":"string"},"homeUrl":{"description":"Saved destination, independent of navigation in the live session.","default":"","type":"string"},"homeTitle":{"default":"","type":"string"},"suspended":{"description":"The saved row remains while its browser session is closed.","default":false,"type":"boolean"},"updatedAt":{"description":"Last touch in epoch ms; drives the Today/Earlier split (12h archive).","default":0,"type":"integer","format":"uint64","minimum":0}}},"Bookmark":{"type":"object","required":["id","title","url"],"properties":{"id":{"type":"string"},"workspaceId":{"description":"Empty only in legacy snapshots, assigned to a Space during restore.","default":"","type":"string"},"title":{"type":"string"},"url":{"type":"string"},"folderId":{"default":"","type":"string"}}},"BookmarkFolder":{"type":"object","required":["id","title"],"properties":{"id":{"type":"string"},"workspaceId":{"default":"","type":"string"},"title":{"type":"string"},"parentFolderId":{"description":"\"\" is a space-root folder; otherwise another bookmark_folders ID in the same space. Old snapshots without the field restore as root folders.","default":"","type":"string"}}},"SplitGroup":{"description":"A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.","type":"object","required":["firstTitle","firstUrl","id","name","orientation","ratioMilli","secondTitle","secondUrl"],"properties":{"id":{"type":"string"},"workspaceId":{"default":"","type":"string"},"name":{"type":"string"},"orientation":{"description":"\"horizontal\" (side by side) or \"vertical\" (stacked).","type":"string"},"ratioMilli":{"description":"Share of the first pane in thousandths, always 250..=750 so the value matches the runtime clamp in the address bar UI.","type":"integer","format":"uint32","minimum":0},"firstTitle":{"type":"string"},"firstUrl":{"type":"string"},"secondTitle":{"type":"string"},"secondUrl":{"type":"string"}}},"KeyBinding":{"type":"object","required":["alt","command","ctrl","key","meta","shift"],"properties":{"key":{"type":"string"},"meta":{"type":"boolean"},"ctrl":{"type":"boolean"},"alt":{"type":"boolean"},"shift":{"type":"boolean"},"command":{"type":"string"}}}} as Record<string, ComplexSchema>,
+  definitions: {"Workspace":{"type":"object","required":["id","name"],"properties":{"id":{"type":"string"},"contextKey":{"default":"","type":"string"},"name":{"type":"string"},"color":{"description":"Space tint as #rrggbb. Empty means \"follow the appearance hue\" — the default space stays appearance-colored so existing snapshots keep their look; created spaces pick from the palette round-robin.","default":"","type":"string"},"lastActiveTabId":{"description":"The space's most recently used tab; activate_workspace reopens the space where the user left off (Arc's working-set behavior). Dangling values are rejected on restore like the other active pointers.","default":null,"type":["string","null"]}}},"Tab":{"type":"object","required":["id","title","url","workspaceId"],"properties":{"id":{"type":"string"},"workspaceId":{"type":"string"},"url":{"type":"string"},"title":{"type":"string"},"customTitle":{"description":"User-assigned label that survives navigation; display prefers it over the page title. Navigating to a different URL releases it, reloads and title churn on the same URL keep it.","default":"","type":"string"},"favorite":{"description":"Favorites appear in every space without changing the selected space. Older snapshots restore without the field as non-favorites.","default":false,"type":"boolean"},"pinned":{"description":"Pinned tabs keep their own section under favorites, per space.","default":false,"type":"boolean"},"panel":{"description":"Sidebar web panels render this tab in the sidebar instead of the content area; a panel never becomes the active tab. Older snapshots restore without the field as ordinary tabs.","default":false,"type":"boolean"},"private":{"description":"Private tabs run engine-private sessions and never persist: the controller strips them from saved copies and restore drops them.","default":false,"type":"boolean"},"bookmarkId":{"description":"The persistent sidebar item owning this tab, independent of its live URL.","default":"","type":"string"},"homeUrl":{"description":"Saved destination, independent of navigation in the live session.","default":"","type":"string"},"homeTitle":{"default":"","type":"string"},"suspended":{"description":"The saved row remains while its browser session is closed.","default":false,"type":"boolean"},"updatedAt":{"description":"Last touch in epoch ms; drives the Today/Earlier split (12h archive).","default":0,"type":"integer","format":"uint64","minimum":0}}},"Bookmark":{"type":"object","required":["id","title","url"],"properties":{"id":{"type":"string"},"workspaceId":{"description":"Empty only in legacy snapshots, assigned to a Space during restore.","default":"","type":"string"},"title":{"type":"string"},"url":{"type":"string"},"folderId":{"default":"","type":"string"}}},"BookmarkFolder":{"type":"object","required":["id","title"],"properties":{"id":{"type":"string"},"workspaceId":{"default":"","type":"string"},"title":{"type":"string"},"parentFolderId":{"description":"\"\" is a space-root folder; otherwise another bookmark_folders ID in the same space. Old snapshots without the field restore as root folders.","default":"","type":"string"}}},"SplitGroup":{"type":"object","required":["firstTitle","firstUrl","id","name","orientation","ratioMilli","secondTitle","secondUrl"],"properties":{"id":{"type":"string"},"workspaceId":{"default":"","type":"string"},"name":{"type":"string"},"orientation":{"description":"\"horizontal\" (side by side) or \"vertical\" (stacked).","type":"string"},"ratioMilli":{"description":"Share of the first pane in thousandths, always 250..=750 so the value matches the runtime clamp in the address bar UI.","type":"integer","format":"uint32","minimum":0},"firstTitle":{"type":"string"},"firstUrl":{"type":"string"},"secondTitle":{"type":"string"},"secondUrl":{"type":"string"},"extraPanes":{"default":[],"type":"array","items":{"$ref":"#/definitions/SavedPane"}},"crossRatioMilli":{"default":500,"type":"integer","format":"uint32","minimum":0}}},"SavedPane":{"type":"object","required":["title","url"],"properties":{"title":{"type":"string"},"url":{"type":"string"}}},"KeyBinding":{"type":"object","required":["alt","command","ctrl","key","meta","shift"],"properties":{"key":{"type":"string"},"meta":{"type":"boolean"},"ctrl":{"type":"boolean"},"alt":{"type":"boolean"},"shift":{"type":"boolean"},"command":{"type":"string"}}}} as Record<string, ComplexSchema>,
 });
 
 export const workspaceRemoveCodec = workspaceRemoveComplexCodec;
@@ -12242,6 +12997,31 @@ export const workspaceRenameCodec: FrameCodec<WorkspaceRenameInput, Snapshot> = 
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;

@@ -14,10 +14,13 @@ export interface Bounds {
 export interface SplitLayout {
   orientation: SplitOrientation;
   gridTail?: readonly string[];
+  crossRatio?: number;
   first: string;
   second: string;
   ratio: number;
 }
+
+export const paneIds = (layout: SplitLayout) => [layout.first, layout.second, ...(layout.gridTail ?? [])];
 
 export function dropZoneAt(point: Point, bounds: Bounds): DropZone | null {
   const rx = (point.x - bounds.x) / bounds.width;

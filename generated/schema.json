@@ -301,7 +301,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -344,6 +343,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -676,7 +703,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -719,6 +745,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -1046,7 +1100,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -1089,6 +1142,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -1420,7 +1501,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -1463,6 +1543,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -1795,7 +1903,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -1838,6 +1945,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -2171,7 +2306,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -2214,6 +2348,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -2550,7 +2712,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -2593,6 +2754,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -2920,7 +3109,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -2963,6 +3151,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -3294,7 +3510,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -3337,6 +3552,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -3672,7 +3915,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -3715,6 +3957,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -4034,7 +4304,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -4077,6 +4346,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -4497,7 +4794,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -4540,6 +4836,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -4836,7 +5160,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -4879,6 +5202,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -5206,7 +5557,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -5249,6 +5599,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -5295,13 +5673,12 @@
         "title": "SplitGroupSaveInput",
         "type": "object",
         "required": [
-          "firstTitle",
-          "firstUrl",
+          "crossRatioMilli",
           "name",
           "orientation",
+          "paneIds",
           "ratioMilli",
-          "secondTitle",
-          "secondUrl"
+          "workspaceId"
         ],
         "properties": {
           "splitGroupId": {
@@ -5321,17 +5698,19 @@
             "format": "uint32",
             "minimum": 0.0
           },
-          "firstTitle": {
+          "workspaceId": {
             "type": "string"
           },
-          "firstUrl": {
-            "type": "string"
+          "paneIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
-          "secondTitle": {
-            "type": "string"
-          },
-          "secondUrl": {
-            "type": "string"
+          "crossRatioMilli": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0.0
           }
         }
       },
@@ -5608,7 +5987,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -5651,6 +6029,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -5978,7 +6384,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -6021,6 +6426,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -6363,7 +6796,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -6406,6 +6838,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -6747,7 +7207,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -6790,6 +7249,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -7123,7 +7610,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -7166,6 +7652,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -7501,7 +8015,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -7544,6 +8057,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -7875,7 +8416,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -7918,6 +8458,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -8249,7 +8817,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -8292,6 +8859,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -8619,7 +9214,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -8662,6 +9256,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -8993,7 +9615,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -9036,6 +9657,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -9373,7 +10022,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -9416,6 +10064,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -9747,7 +10423,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -9790,6 +10465,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -10120,7 +10823,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -10163,6 +10865,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -10535,7 +11265,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -10578,6 +11307,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -10913,7 +11670,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -10956,6 +11712,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -11365,7 +12149,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -11408,6 +12191,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -11735,7 +12546,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -11778,6 +12588,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -12111,7 +12949,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -12154,6 +12991,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -12490,7 +13355,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -12533,6 +13397,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }
@@ -12864,7 +13756,6 @@
           }
         },
         "SplitGroup": {
-          "description": "A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.",
           "type": "object",
           "required": [
             "firstTitle",
@@ -12907,6 +13798,34 @@
               "type": "string"
             },
             "secondUrl": {
+              "type": "string"
+            },
+            "extraPanes": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/SavedPane"
+              }
+            },
+            "crossRatioMilli": {
+              "default": 500,
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        "SavedPane": {
+          "type": "object",
+          "required": [
+            "title",
+            "url"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
               "type": "string"
             }
           }

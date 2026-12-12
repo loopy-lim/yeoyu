@@ -21,9 +21,9 @@
 
 ## 분할 그룹을 다시 열면
 
-현재 두 칸의 배치는 React 상태입니다. 사용자가 **분할 화면을 그룹으로 저장**을 실행하면 Rust가 두 주소와 제목, 방향, 비율을 Space에 속한 `SplitGroup`으로 저장합니다.
+현재 분할 배치는 React 상태입니다. 사용자가 **분할 화면을 그룹으로 저장**을 실행하면 Rust가 일반 탭 2~4개의 주소와 제목, 방향, 구분선 비율을 Space에 속한 `SplitGroup`으로 저장합니다.
 
-[화면 코드](../src/App.tsx)의 `openSplitGroup`은 `createTab`을 두 번 호출하고 새 ID에 배치를 적용합니다. 그래서 [처음 사용하기](learn.ko.md)에서 원래 탭을 닫아도 그룹을 열 수 있습니다. 기존 `GeckoSession`을 복원하는 과정과는 다릅니다.
+[화면 코드](../src/App.tsx)의 `openSplitGroup`은 저장된 칸마다 `createTab`을 호출하고 새 ID에 배치를 적용합니다. 그래서 [처음 사용하기](learn.ko.md)에서 원래 탭을 닫아도 그룹을 열 수 있습니다. 기존 `GeckoSession`을 복원하는 과정과는 다릅니다.
 
 ## 어떤 상태를 저장할까?
 

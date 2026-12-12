@@ -21,9 +21,9 @@ The same session can appear in the main pane, a split pane, or a small video sur
 
 ## When you reopen a split group
 
-React holds the current pane layout. When you choose **Save Split View as group**, Rust stores the two addresses and titles, orientation, and ratio in a `SplitGroup` belonging to a Space.
+React holds the current pane layout. When you choose **Save Split View as group**, Rust stores the addresses and titles of two to four non-private tabs, the orientation, and the divider ratios in a `SplitGroup` belonging to a Space.
 
-In the [UI](../src/App.tsx), `openSplitGroup` calls `createTab` twice and applies the layout to the new IDs. That's why the [quick start](learn.md) works even after you close the originals. It doesn't restore the old `GeckoSession` objects.
+In the [UI](../src/App.tsx), `openSplitGroup` calls `createTab` once per saved pane and applies the layout to the new IDs. That's why the [quick start](learn.md) works even after you close the originals. It doesn't restore the old `GeckoSession` objects.
 
 ## What gets saved?
 
