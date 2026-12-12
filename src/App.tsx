@@ -275,7 +275,7 @@ const Button = ({
       disabled={disabled}
       accessibilityLabel={label}
       onPress={onPress}
-      className={className}
+      className={cn(c.actionButton, className)}
     >
       {label}
     </UnikitButton>
@@ -5855,42 +5855,42 @@ function BrowserApp() {
                 translate keeps the column layout — and the tablet's top
                 chrome, which never reaches this branch — untouched. */}
             {dockedBarVisible && (
-                <View
-                  collapsable={false}
-                  style={imeLiftStyle(keyboardInset)}
-                >
-                  {bottomChrome ? (
-                    <PhoneBottomBar
-                      canGoBack={canGoBack}
-                      canGoForward={canGoForward}
-                      loading={targetLoading}
-                      onBack={goBack}
-                      onForward={() => invoke(Commands.goForward)}
-                      onReloadStop={() =>
-                        invoke(targetLoading ? Commands.stop : Commands.reload)
-                      }
-                      url={addressValue}
-                      security={target ? browser.security[target] : undefined}
-                      readerAvailable={canToggleReader}
-                      readerActive={readerActive}
-                      onToggleReader={toggleReaderMode}
-                      extensionActions={extensionActions}
-                      onOpenExtensionAction={openExtensionAction}
-                      onAddressPress={() => openLocationEditor("touch")}
-                      onOpenSpaces={() => setSpaceSwitcher(true)}
-                      tabSwipe={toolbarTabSwipe}
-                    />
-                  ) : (
-                    <PhoneHybridBar
-                      tabs={hybridBarTabs}
-                      onSelectTab={revealTab}
-                      onLongPressTab={openTabMenu}
-                      onNewTab={() => openQuickOpen("touch")}
-                      onOpenSettings={() => setSettings(true)}
-                      onOpenSpaces={() => setSpaceSwitcher(true)}
-                    />
-                  )}
-                </View>
+              <View
+                collapsable={false}
+                style={imeLiftStyle(keyboardInset)}
+              >
+                {bottomChrome ? (
+                  <PhoneBottomBar
+                    canGoBack={canGoBack}
+                    canGoForward={canGoForward}
+                    loading={targetLoading}
+                    onBack={goBack}
+                    onForward={() => invoke(Commands.goForward)}
+                    onReloadStop={() =>
+                      invoke(targetLoading ? Commands.stop : Commands.reload)
+                    }
+                    url={addressValue}
+                    security={target ? browser.security[target] : undefined}
+                    readerAvailable={canToggleReader}
+                    readerActive={readerActive}
+                    onToggleReader={toggleReaderMode}
+                    extensionActions={extensionActions}
+                    onOpenExtensionAction={openExtensionAction}
+                    onAddressPress={() => openLocationEditor("touch")}
+                    onOpenSpaces={() => setSpaceSwitcher(true)}
+                    tabSwipe={toolbarTabSwipe}
+                  />
+                ) : (
+                  <PhoneHybridBar
+                    tabs={hybridBarTabs}
+                    onSelectTab={revealTab}
+                    onLongPressTab={openTabMenu}
+                    onNewTab={() => openQuickOpen("touch")}
+                    onOpenSettings={() => setSettings(true)}
+                    onOpenSpaces={() => setSpaceSwitcher(true)}
+                  />
+                )}
+              </View>
               )}
             </View>
             <Overlay

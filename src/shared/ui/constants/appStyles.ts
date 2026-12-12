@@ -72,6 +72,7 @@ export const appClasses = {
     "flex-1 rounded-[10px] overflow-hidden bg-surface border border-hairline",
   newTab: "h-tab-row px-md rounded-[8px] flex-row items-center gap-md",
   newTabText: "text-ink-muted text-body font-medium",
+  actionButton: "h-auto min-h-[44px]",
   button: "py-lg px-xl rounded-control bg-sunken",
   buttonText: "text-ink-muted text-body font-semibold",
   sidebarBottom: "flex-row items-center gap-xs pt-sm",

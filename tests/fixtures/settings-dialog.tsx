@@ -122,6 +122,18 @@ try {
   );
   assert(allText().includes("설정"));
   assert(allText().includes("저장 다시 시도"));
+  const statusRow = renderer.root
+    .findAllByType("Text" as React.ElementType)
+    .find((node) => node.children.join("") === "저장 다시 시도")!
+    .parent!.parent!;
+  assert.equal(
+    resolveTestClassNames(
+      statusRow.findAllByType("div" as React.ElementType)[0]!.props.className
+    ).alignSelf,
+    "center",
+    "the save status pill stays centered in its row"
+  );
+  assert.equal(styles(statusRow).alignItems, "center");
   assert.equal(
     renderer.root.findByProps({ accessibilityLabel: "설정 닫기" }).props
       .accessibilityRole,
