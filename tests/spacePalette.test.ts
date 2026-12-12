@@ -14,6 +14,7 @@ import {
 } from "../src/domains/settings/lib/uiPreferences";
 import {
   contrastRatio,
+  editedSpaceStyle,
   initialSpacePalette,
   resolveTheme,
   spacePaletteColor,
@@ -64,6 +65,35 @@ test("Space backgrounds survive restart and archive remapping without changing t
   expect(movePalettePoint(a, 0, 1).wallpaper).toBe("dawn");
   const reset = reduceUiPreferences(restored, { type: "setSpacePalette", id: "a", palette: seed });
   expect(reset.spacePalettes).toEqual({ a: seed, b, c: seed });
+});
+
+test("a background-only edit on an untouched Space restores its original seed exactly", async () => {
+  for (const color of ["", "#7d94d4"]) {
+    const original = resolveTheme(defaultUiPreferences, color);
+    const initial = initialSpacePalette(color);
+    const style = editedSpaceStyle({ ...initial, wallpaper: "dawn" }, undefined, color);
+    if (!style) throw new Error("Missing Dawn background");
+    expect(style).toEqual({ wallpaper: "dawn" });
+    const changed = reduceUiPreferences(defaultUiPreferences, {
+      type: "setSpacePalette", id: "a", palette: style,
+    });
+    let json = "";
+    await saveUiPreferences(async (value) => { json = value; }, changed);
+    const restored = await loadUiPreferences(async () => json);
+    const saved = restored.spacePalettes!.a;
+    expect(saved).toEqual(style);
+    const archive = portablePresentation(restored, [{ id: "a" }]);
+    expect(parsePresentation(archive)!.spaceTints).toEqual([style]);
+    const theme = resolveTheme(restored, color, null, saved);
+    expect(theme.paperEdge).not.toBe(original.paperEdge);
+    expect({ ...theme, paperEdge: original.paperEdge, paperEnd: original.paperEnd }).toEqual(original);
+    const reset = editedSpaceStyle({ ...initial, ...saved, wallpaper: undefined }, saved, color);
+    expect(reset).toBeUndefined();
+    expect(resolveTheme(restored, color, null, reset)).toEqual(original);
+    const tint = { ...initial, intensity: 60 };
+    expect(editedSpaceStyle(tint, saved, color)).toEqual(tint);
+    expect(editedSpaceStyle(initial, initial, color)).toEqual(initial);
+  }
 });
 
 test("each background changes only the paper and keeps text legible across color sources", () => {

@@ -5,7 +5,7 @@
 
 import { resolveColorMode, type ResolvedColorMode, type UiPreferences } from "@/domains/settings/lib/uiPreferences";
 
-import { hueOffsets, percent, wrapHue, type SpacePalette, type Wallpaper } from "@/domains/workspaces/lib/spacePalette";
+import { hueOffsets, percent, wrapHue, type SpacePalette, type SpaceStyle, type Wallpaper } from "@/domains/workspaces/lib/spacePalette";
 
 export type Appearance = "lavender" | "warm";
 
@@ -472,6 +472,14 @@ export function initialSpacePalette(seed = ""): SpacePalette {
   return { hue: wrapHue(h), saturation: percent(s * 100), intensity: 35 };
 }
 
+export function editedSpaceStyle(draft: SpacePalette, saved?: SpaceStyle, seed?: string): SpaceStyle | undefined {
+  if (saved && "hue" in saved) return draft;
+  const initial = initialSpacePalette(seed);
+  if (draft.hue !== initial.hue || draft.saturation !== initial.saturation || draft.intensity !== initial.intensity)
+    return draft;
+  return draft.wallpaper ? { wallpaper: draft.wallpaper } : undefined;
+}
+
 export const spacePaletteColor = (p: SpacePalette, offset = 0) =>
   tonedHex(p.hue + offset, 0.29 * p.saturation / 100, 0.41);
 
@@ -539,7 +547,7 @@ export function resolveTheme(
   preferences: Pick<UiPreferences, "appearance" | "colorMode" | "colorSource" | "customColor">,
   spaceColor = "",
   systemScheme?: ResolvedColorMode | null,
-  spacePalette?: SpacePalette
+  spacePalette?: SpaceStyle
 ): Theme {
   const palettes = resolveColorMode(preferences.colorMode, systemScheme) === "dark" ? darkThemes : themes;
   const base = palettes[preferences.appearance];
@@ -548,7 +556,7 @@ export function resolveTheme(
     const color = preferences.customColor ?? "";
     if (HEX6_RE.test(color)) theme = retintTheme(base, color, hexToHsl(color)[1]);
   } else if (preferences.colorSource !== "appearance") {
-    theme = spacePalette ? withSpacePalette(base, spacePalette) : retintTheme(base, spaceColor);
+    theme = spacePalette && "hue" in spacePalette ? withSpacePalette(base, spacePalette) : retintTheme(base, spaceColor);
   }
   if (!spacePalette?.wallpaper) return theme;
   const [start, end] = wallpaperHues[spacePalette.wallpaper];

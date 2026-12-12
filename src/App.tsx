@@ -174,7 +174,7 @@ import { ThemeScope, useTierSizes } from "@/shared/ui/component/ThemeScope";
 import { withUniwind } from "uniwind";
 import { SpaceColorPicker } from "@/domains/workspaces/component/SpaceColorPicker";
 import type { SpacePalette } from "@/domains/workspaces/lib/spacePalette";
-import { initialSpacePalette, spacePaletteColor, motion as motionTokens, phoneSize, resolveTheme, size, space } from "@/shared/ui/constants/theme";
+import { editedSpaceStyle, initialSpacePalette, spacePaletteColor, motion as motionTokens, phoneSize, resolveTheme, size, space } from "@/shared/ui/constants/theme";
 import {
   compactToolbarVisibleExtensions,
   denseVerticalHitSlop,
@@ -564,10 +564,14 @@ function BrowserApp() {
   useEffect(() => { if (editingId && editingId !== activeWorkspace?.id) closeSpaces(); }, [editingId, activeWorkspace?.id, closeSpaces]);
   const draft = spaceSwitcher && editingId === activeWorkspace?.id ? spaceEdit?.value : undefined;
   const savedPalette = activeWorkspace && ui.spacePalettes?.[activeWorkspace.id];
-  const hasWallpaper = !!(draft ?? savedPalette)?.wallpaper;
+  const activeStyle = useMemo(
+    () => draft ? editedSpaceStyle(draft, savedPalette, activeWorkspace?.color) : savedPalette,
+    [draft, savedPalette, activeWorkspace?.color]
+  );
+  const hasWallpaper = !!activeStyle?.wallpaper;
   const markerColor = (w: { id: string; color?: string }) => {
-    const palette = w.id === activeWorkspace?.id && draft ? draft : ui.spacePalettes?.[w.id];
-    return palette ? spacePaletteColor(palette) : w.color;
+    const palette = w.id === activeWorkspace?.id ? activeStyle : ui.spacePalettes?.[w.id];
+    return palette && "hue" in palette ? spacePaletteColor(palette) : w.color;
   };
   const activeColor = activeWorkspace && markerColor(activeWorkspace);
   const systemColorScheme = useColorScheme();
@@ -594,8 +598,9 @@ function BrowserApp() {
     ]
   );
   const theme = useMemo(() => draft
-    ? resolveTheme({ appearance: ui.appearance, colorMode: ui.colorMode, colorSource: 'space' }, '', systemColorScheme, draft)
-    : committedTheme, [draft, committedTheme, ui.appearance, ui.colorMode, systemColorScheme]);
+    ? resolveTheme(activeStyle && "hue" in activeStyle ? { ...ui, colorSource: "space" } : ui,
+        activeWorkspace?.color, systemColorScheme, activeStyle)
+    : committedTheme, [draft, committedTheme, ui, activeWorkspace?.color, systemColorScheme, activeStyle]);
   // BrowserApp owns the provider, so useContext here would lag one render
   // behind a theme change; feed the fresh theme straight into the sheet.
   useEffect(() => {
@@ -1458,7 +1463,7 @@ function BrowserApp() {
     ? {
         workspaces: state.workspaces.map(w => ({ ...w, color: markerColor(w) })),
         onEditColor: uiHydrated && activeWorkspace ? () => {
-          setSpaceEdit({ id: activeWorkspace.id, value: savedPalette ?? initialSpacePalette(activeWorkspace.color) });
+          setSpaceEdit({ id: activeWorkspace.id, value: { ...initialSpacePalette(activeWorkspace.color), ...savedPalette } });
         } : undefined,
         activeWorkspaceId: state.activeWorkspaceId,
         counts: Object.fromEntries(
@@ -6490,7 +6495,7 @@ function BrowserApp() {
                   followsSpace={!ui.colorSource || ui.colorSource === 'space'}
                   onClose={closeSpaces} onChange={(value) => setSpaceEdit(current => current?.id === activeWorkspace.id ? { ...current, value } : current)}
                   onApply={() => {
-                    updateUi({ type: 'setSpacePalette', id: activeWorkspace.id, palette: draft });
+                    updateUi({ type: 'setSpacePalette', id: activeWorkspace.id, palette: activeStyle ?? null });
                     closeSpaces();
                   }} />
               ) : spaceSwitcherProps && (spaceBottomSheet ? (

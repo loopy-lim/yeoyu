@@ -8,6 +8,8 @@ export interface SpacePalette {
   wallpaper?: Wallpaper;
 }
 
+export type SpaceStyle = SpacePalette | { wallpaper: Wallpaper };
+
 export const hueOffsets = [0, -52, 52] as const;
 export const wrapHue = (hue: number) => ((Math.round(hue) % 360) + 360) % 360;
 export const percent = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
@@ -36,11 +38,11 @@ export function movePalettePoint(
 
 export function readSpacePalettes(
   value: unknown,
-): Record<string, SpacePalette> | undefined {
+): Record<string, SpaceStyle> | undefined {
   if (!value || typeof value !== "object" || Array.isArray(value))
     return undefined;
   const entries = Object.entries(value).flatMap(
-    ([id, raw]): [string, SpacePalette][] => {
+    ([id, raw]): [string, SpaceStyle][] => {
       if (
         !id ||
         Object.hasOwn(Object.prototype, id) ||
@@ -50,6 +52,8 @@ export function readSpacePalettes(
         return [];
       const { hue, saturation, intensity } = raw;
       const wallpaper = wallpapers.find((name) => name === raw.wallpaper);
+      if (wallpaper && hue === undefined && saturation === undefined && intensity === undefined)
+        return [[id, { wallpaper }]];
       if (
         ![hue, saturation, intensity].every(Number.isFinite) ||
         hue < 0 ||
