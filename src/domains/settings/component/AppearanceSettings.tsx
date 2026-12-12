@@ -9,7 +9,9 @@ import { ChromeIcon } from "@/shared/ui/component/ChromeIcon";
 import { useI18n } from "@/shared/i18n/component/i18nContext";
 import { SettingsGroup, settingsClasses } from "@/domains/settings/component/kit";
 import {
+  currentThemePreset,
   normalizeCustomColor,
+  type ThemePreset,
   resolveColorMode,
   type PhoneChromeLayout,
   type ResolvedColorMode,
@@ -19,6 +21,8 @@ import {
 } from "@/domains/settings/lib/uiPreferences";
 
 const PRESETS = [...WORKSPACE_PALETTE, "#808080", "#202020"];
+const sage: ThemePreset = { appearance: "warm", colorMode: "light", colorSource: "custom", customColor: "#82b478" };
+const midnight: ThemePreset = { appearance: "lavender", colorMode: "dark", colorSource: "custom", customColor: "#7d94d4" };
 
 const c = {
   group: "",
@@ -103,9 +107,38 @@ export function AppearanceSettings({
       </View>
     </Pressable>
   );
+  const current = currentThemePreset(ui);
+  const matches = (preset: ThemePreset) =>
+    current.appearance === preset.appearance && current.colorMode === preset.colorMode &&
+    current.colorSource === preset.colorSource && current.customColor === preset.customColor;
+  const apply = (preset: ThemePreset) => {
+    onChange({ type: "applyTheme", preset });
+    setEditorVersion((version) => version + 1);
+  };
+  const saved = ui.savedTheme;
+  const canSave = hydrated && !matches(sage) && !matches(midnight) && (!saved || !matches(saved));
   return (
     <>
-      <SettingsGroup first className={c.group} heading={tr("color.mode")}>
+      <SettingsGroup first heading={tr("color.themes")}>
+        <View className={c.groupBody}>
+          <View className={c.choices}>
+            {choice(tr("color.sage"), matches(sage), () => apply(sage))}
+            {choice(tr("color.midnight"), matches(midnight), () => apply(midnight))}
+            {saved && choice(tr("color.myTheme"), matches(saved), () => apply(saved))}
+          </View>
+          <Text className={c.detail}>{tr("color.themeHelp")}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !canSave }}
+            disabled={!canSave}
+            onPress={() => onChange({ type: "saveTheme" })}
+            className={cn(settingsClasses.action, "self-start", choiceClasses({ disabled: !canSave }))}
+          >
+            <Text className={c.text}>{tr(saved ? "color.replaceTheme" : "color.saveTheme")}</Text>
+          </Pressable>
+        </View>
+      </SettingsGroup>
+      <SettingsGroup className={c.group} heading={tr("color.mode")}>
         <View className={c.groupBody}>
           <View className={c.choices}>
             {(["system", "light", "dark"] as const).map((colorMode) => (

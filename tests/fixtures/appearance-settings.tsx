@@ -159,6 +159,22 @@ try {
   await act(() => button("Apply custom color").props.onPress());
   assert.equal(current!.customColor, "#00ff00");
   assert.equal(current!.colorMode, "system");
+  await act(() => button("Save current theme").props.onPress());
+  assert.equal(choice("My theme").props.accessibilityState.checked, true);
+  assert.equal(button("Replace my theme").props.disabled, true);
+  await act(() => choice("Sage").props.onPress());
+  assert.equal(current!.appearance, "warm");
+  assert.equal(current!.colorMode, "light");
+  assert.equal(input().props.value, "#82b478");
+  await act(() => choice("Midnight").props.onPress());
+  assert.equal(current!.colorMode, "dark");
+  assert.equal(choice("My theme").props.accessibilityState.checked, false);
+  await act(() => choice("My theme").props.onPress());
+  assert.equal(current!.colorMode, "system");
+  assert.equal(input().props.value, "#00ff00");
+  await act(() => button("Restore default colors").props.onPress());
+  assert.equal(current!.savedTheme, undefined);
+  assert.equal(current!.customColor, undefined);
   await act(() => input().props.onChangeText("invalid"));
   assert.equal(button("Apply custom color").props.disabled, true);
   assert.equal(
@@ -167,6 +183,8 @@ try {
   );
   await act(() => renderer.update(<Scene hydrated={false} />));
   assert.equal(choice("Light").props.disabled, true);
+  assert.equal(choice("Sage").props.disabled, true);
+  assert.equal(button("Save current theme").props.disabled, true);
   assert.equal(input().props.editable, false);
   await act(() => renderer.unmount());
 } finally {

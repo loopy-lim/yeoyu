@@ -98,6 +98,36 @@ test("mode changes persist independently of tint and layout, and reset colors re
   }
 });
 
+test("a saved theme restores only colors, survives restart and resets separately from Space palettes", async () => {
+  const custom = reduceUiPreferences(defaultUiPreferences, { type: "setCustomColor", color: "#17c" });
+  const saved = reduceUiPreferences({ ...custom, appearance: "warm", colorMode: "dark" }, { type: "saveTheme" });
+  let json = "";
+  await saveUiPreferences(async (value) => { json = value; }, saved);
+  const restored = await loadUiPreferences(async () => json);
+  expect(restored.savedTheme).toEqual({
+    appearance: "warm", colorMode: "dark", colorSource: "custom", customColor: "#1177cc",
+  });
+  const spacePalettes = { home: { hue: 180, saturation: 70, intensity: 40 } };
+  const applied = reduceUiPreferences({ ...restored, appearance: "lavender", sidebarCollapsed: true, spacePalettes }, {
+    type: "applyTheme", preset: restored.savedTheme!,
+  });
+  expect(applied).toMatchObject({ ...restored.savedTheme, sidebarCollapsed: true, spacePalettes });
+  const reset = reduceUiPreferences(applied, { type: "resetColors" });
+  expect(reset.savedTheme).toBeUndefined();
+  expect(reset.spacePalettes).toEqual(spacePalettes);
+  expect(reset.sidebarCollapsed).toBe(true);
+});
+
+test("saved themes ignore unrelated fields and reject an invalid custom color", async () => {
+  const read = (savedTheme: unknown) => loadUiPreferences(async () =>
+    JSON.stringify({ ...defaultUiPreferences, savedTheme })
+  );
+  const base = { appearance: "warm", colorMode: "light", colorSource: "space" } as const;
+  expect((await read({ ...base, sidebarWidth: 500 })).savedTheme).toEqual(base);
+  expect((await read({ ...base, colorSource: "custom", customColor: "bad!" })).savedTheme).toBeUndefined();
+  expect((await read({ ...base, appearance: "invalid" })).savedTheme).toBeUndefined();
+});
+
 test("fullscreen toggle flips only the immersive preference", () => {
   expect(
     reduceUiPreferences(defaultUiPreferences, {
