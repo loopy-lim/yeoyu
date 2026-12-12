@@ -104,6 +104,7 @@ import {
   reduceUiPreferences,
   type PermissionKind,
 } from "@/domains/settings/lib/uiPreferences";
+import { peekToolbar } from "@/domains/settings/lib/toolbar";
 import { detachGridPane, gridLayoutFor } from "@/domains/workspaces/lib/gridTabs";
 import { littleArcOrphaned } from "@/domains/windows/lib/littleArcLifecycle";
 import { permissionKindsFromEvent } from "@/domains/permissions/lib/permissions";
@@ -3551,6 +3552,7 @@ function BrowserApp() {
       }
     });
   };
+  const toolbarPeekControls = toolbarPeek ? peekToolbar(ui.toolbar) : [];
   // While a sheet is open the whole body behind it stops receiving touches
   // at the native level — a JS responder on the overlay alone doesn't stop
   // the GeckoView from scrolling/taking selection underneath. The flip is
@@ -5745,12 +5747,16 @@ function BrowserApp() {
                       if (event.nativeEvent.pointerType === "mouse") setToolbarPeek(true);
                     }}
                     onPointerLeave={() => setToolbarPeek(false)}
-                    className={cn("absolute right-0 flex-row items-center rounded-control bg-sunken", bottomChrome ? "bottom-0" : "top-0", toolbarPeek && "left-0")}
+                    className={cn("absolute right-0 flex-row items-center rounded-control bg-sunken", bottomChrome ? "bottom-0" : "top-0", toolbarPeekControls.includes("address") && "left-0")}
                   >
-                    {toolbarPeek && <>
-                      <IconButton label={tr("chrome.back")} icon="back" disabled={!canGoBack} onPress={goBack} />
-                      <View className="flex-1"><AddressTrigger compact url={addressValue} security={target ? browser.security[target] : undefined} onPress={() => openLocationEditor("touch")} /></View>
-                    </>}
+                    {toolbarPeekControls.map((id) => {
+                      switch (id) {
+                        case "back":
+                          return <IconButton key={id} label={tr("chrome.back")} icon="back" disabled={!canGoBack} onPress={goBack} />;
+                        case "address":
+                          return <View key={id} className="flex-1"><AddressTrigger compact url={addressValue} security={target ? browser.security[target] : undefined} onPress={() => openLocationEditor("touch")} /></View>;
+                      }
+                    })}
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={tr("chrome.showToolbar")}

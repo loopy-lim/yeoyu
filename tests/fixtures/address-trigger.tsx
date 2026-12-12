@@ -5,11 +5,12 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { readFileSync } from "node:fs";
 import { URL } from "node:url";
 import { parse } from "@babel/parser";
+import { cn } from "../../src/shared/ui/lib/cn";
 import { sidebarAddressLabel } from "../../src/domains/workspaces/lib/sidebarModel";
 import { compactToolbarAddressWidth, compactToolbarItems } from "../../src/shared/ui/lib/touchTargets";
 import { TOUCH_TARGET } from "../../src/shared/ui/constants/theme";
 import { translate, type TranslationKey } from "../../src/shared/i18n/lib/i18n";
-import { defaultToolbar } from "../../src/domains/settings/lib/toolbar";
+import { defaultToolbar, peekToolbar } from "../../src/domains/settings/lib/toolbar";
 import type { ToolbarControl, ToolbarLayout } from "../../src/domains/settings/lib/toolbar";
 import type { BrowserSecurity } from "../../src/app/hooks/useBrowserWorkflows";
 
@@ -39,10 +40,20 @@ const placements: boolean[] = [];
 let toolbarAddress = "";
 let toolbarExpression = "";
 let addressExpression = "";
+let toolbarPeekControls = "";
+let toolbarPeekStrip = "";
 function visit(node: any) {
   if (!node || typeof node !== "object") return;
   if (node.type === "VariableDeclarator" && node.id.name === "toolbarControls")
     toolbarExpression = source.slice(node.init.start, node.init.end);
+  if (node.type === "VariableDeclarator" && node.id.name === "toolbarPeekControls")
+    toolbarPeekControls = source.slice(node.start, node.end);
+  if (
+    node.type === "JSXExpressionContainer" &&
+    node.expression.type === "LogicalExpression" &&
+    source.slice(node.start, node.end).includes('"chrome.showToolbar"')
+  )
+    toolbarPeekStrip = source.slice(node.expression.start, node.expression.end);
   if (node.type === "VariableDeclarator" && node.id.name === "addressValue")
     addressExpression = source.slice(node.init.start, node.init.end);
   if (node.type === "CallExpression" && node.callee.name === "toolbarControls")
@@ -61,6 +72,7 @@ function visit(node: any) {
   }
 }
 visit(ast);
+if (!toolbarPeekControls || !toolbarPeekStrip) throw new Error("App toolbar peek boundary changed");
 entries.unshift(...placements.map((inSidebar) => `((inSidebar) => (${toolbarAddress}))(${inSidebar})`));
 const appEntry = (index: number, url: string, security?: BrowserSecurity) => {
   const compiled = require("@babel/core").transformSync(
@@ -275,4 +287,89 @@ test("new tabs and local files keep their existing readable labels without a net
     file.root.findByType("Pressable" as React.ElementType).props
       .accessibilityHint
   ).toContain("file:///storage/My%20Document.pdf");
+});
+
+const peekCompiled = require("@babel/core").transformSync(
+  `const Peek = () => {
+    const [toolbarPeek, setToolbarPeek] = React.useState(false);
+    const ${toolbarPeekControls};
+    return ${toolbarPeekStrip};
+  };`,
+  {
+    filename: "App.tsx",
+    babelrc: false,
+    configFile: false,
+    presets: [require.resolve("@react-native/babel-preset")],
+  }
+).code;
+const pressable = (tree: ReactTestRenderer, label: string) =>
+  tree.root.find(
+    (node) => node.type === ("Pressable" as React.ElementType) && node.props.accessibilityLabel === label
+  );
+async function renderToolbarPeek(toolbar: ToolbarLayout, bottom: boolean) {
+  const updateUi = mock((_action: { type: string }) => {});
+  const bindings = {
+    React, require, View: "View", Pressable: "Pressable", IconButton, AddressTrigger,
+    ChromeIcon: () => null, cn, peekToolbar,
+    tr: (key: TranslationKey) => translate("en", key),
+    ui: { toolbarHidden: true, toolbar }, contentFullscreen: false, isLittleArc: false,
+    bottomChrome: bottom, canGoBack: false, goBack: () => {}, addressValue: "",
+    target: null, browser: { security: {} }, openLocationEditor: () => {}, updateUi,
+  };
+  const Peek = new Function(
+    ...Object.keys(bindings),
+    peekCompiled + "\nreturn Peek;"
+  )(...Object.values(bindings));
+  const tree = await mount(React.createElement(Peek));
+  const views = () => tree.root.findAllByType("View" as React.ElementType);
+  const strip = () => views()[0];
+  return {
+    tree, updateUi, views,
+    classes: () => String(strip().props.className).split(" "),
+    enter: (pointerType: string) =>
+      act(() => strip().props.onPointerEnter({ nativeEvent: { pointerType } })),
+    leave: () => act(() => strip().props.onPointerLeave()),
+  };
+}
+
+test("the hidden-toolbar peek previews only the visible controls it hosts, in the user's order", async () => {
+  const show = "Show navigation toolbar";
+  const layout = (visible: ToolbarControl[], ids: ToolbarControl[] = defaultToolbar.map(({ id }) => id)) =>
+    ids.map((id) => ({ id, visible: visible.includes(id) }));
+  const cases: [ToolbarControl[], string[], boolean][] = [
+    [["back", "address"], ["Back", "Edit address", show], true],
+    [["address"], ["Edit address", show], true],
+    [["back"], ["Back", show], false],
+    [["forward", "reload", "extensions", "split"], [show], false],
+    [[], [show], false],
+  ];
+  for (const bottom of [false, true]) {
+    const place = bottom ? "bottom-0" : "top-0";
+    for (const [visible, opened, wide] of cases) {
+      const peek = await renderToolbarPeek(layout(visible), bottom);
+      expect(buttonLabels(peek.tree)).toEqual([show]);
+      expect(peek.classes()).toContain(place);
+      expect(peek.classes()).not.toContain("left-0");
+      expect(pressable(peek.tree, show).props.className).toContain("size-[48px]");
+      await peek.enter("touch");
+      expect(buttonLabels(peek.tree)).toEqual([show]);
+      await peek.enter("mouse");
+      expect(buttonLabels(peek.tree)).toEqual(opened);
+      expect(peek.classes().includes("left-0")).toBe(wide);
+      await peek.leave();
+      expect(buttonLabels(peek.tree)).toEqual([show]);
+      expect(peek.classes()).not.toContain("left-0");
+      await peek.enter("mouse");
+      await act(() => pressable(peek.tree, show).props.onPress());
+      expect(peek.updateUi.mock.calls).toEqual([[{ type: "showToolbar" }]]);
+      expect(buttonLabels(peek.tree)).toEqual([show]);
+    }
+  }
+  const addressFirst = await renderToolbarPeek(
+    layout(["back", "address"], ["address", "back", "forward", "reload", "extensions", "split"]),
+    false
+  );
+  await addressFirst.enter("mouse");
+  expect(buttonLabels(addressFirst.tree)).toEqual(["Edit address", "Back", show]);
+  expect(addressFirst.views()[1].props.className).toBe("flex-1");
 });

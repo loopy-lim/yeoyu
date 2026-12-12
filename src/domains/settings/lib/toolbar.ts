@@ -15,3 +15,17 @@ export function readToolbar(value: unknown): ToolbarLayout {
   }
   return value;
 }
+
+const peekControls = ["back", "address"] as const satisfies readonly ToolbarControl[];
+type PeekToolbarControl = typeof peekControls[number];
+
+/** Visible controls the hidden-toolbar peek can host, in the user's order. */
+export function peekToolbar(toolbar: ToolbarLayout): PeekToolbarControl[] {
+  return toolbar.flatMap(({ id, visible }) =>
+    visible && isPeekControl(id) ? [id] : []
+  );
+}
+
+function isPeekControl(id: ToolbarControl): id is PeekToolbarControl {
+  return peekControls.some((control) => control === id);
+}
