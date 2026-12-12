@@ -20,7 +20,6 @@ import android.os.SystemClock
 import android.util.Log
 import android.util.Rational
 import android.view.ViewGroup
-import com.facebook.react.bridge.Arguments
 import com.workspacebrowser.MainActivity
 import org.json.JSONArray
 import org.json.JSONObject
@@ -617,7 +616,7 @@ object ExternalPictureInPicture {
         lastState = signature
         check(sequence < 9_007_199_254_740_991L)
         sequence++
-        GeckoSessionRegistry.emit?.invoke("BrowserExternalPictureInPicture", Arguments.createMap().apply {
+        GeckoSessionRegistry.emit?.invoke("BrowserExternalPictureInPicture", eventMap {
             putBoolean("supported", supported); putBoolean("allowed", allowed)
             putBoolean("active", policy.phase == ExternalPipPhase.ACTIVE)
             putBoolean("transitioning", policy.phase == ExternalPipPhase.PREPARING || policy.phase == ExternalPipPhase.ENTERING)

@@ -20,9 +20,7 @@ import com.workspacebrowser.MainActivity
 import android.view.ViewTreeObserver
 import android.util.Log
 import android.widget.FrameLayout
-import com.facebook.react.ReactRootView
-import com.facebook.react.uimanager.BackgroundStyleApplicator
-import com.facebook.react.views.view.ReactViewGroup
+import com.longbridge.nsh.NshView
 
 /** One in-memory, source-pane-only cover. Never adds children to Fabric's tree. */
 internal object SpaceTransitionCover {
@@ -579,8 +577,9 @@ internal object SpaceTransitionCover {
             if (!view.isAttachedToWindow || !view.matrix.isIdentity || view.scrollX != 0 || view.scrollY != 0 ||
                 view.clipToOutline || view.width <= 0 || view.height <= 0 || !stableForCapture(view)) return false
             // Only ancestors whose dispatchDraw contract is known may contribute to this snapshot.
-            if (view !== p.root && view !== p.sourceOwner && view !is ReactViewGroup &&
-                view !is ReactRootView && view !is BrowserInputRoot && view.javaClass != FrameLayout::class.java) return false
+            if (view !== p.root && view !== p.sourceOwner && view !is NshView &&
+                !view.javaClass.name.startsWith("com.longbridge.nsh.") &&
+                view !is BrowserInputRoot && view.javaClass != FrameLayout::class.java) return false
             val rect = screenBounds(view)
             val x = (rect.left - p.sourceBounds.left).toFloat()
             val y = (rect.top - p.sourceBounds.top).toFloat()
@@ -590,16 +589,6 @@ internal object SpaceTransitionCover {
                 if (view.clipChildren) canvas.clipRect(0, 0, view.width, view.height)
                 if (view.clipToPadding) canvas.clipRect(view.paddingLeft, view.paddingTop,
                     view.width - view.paddingRight, view.height - view.paddingBottom)
-            }
-            if (view is ReactViewGroup) {
-                when (view.overflow) {
-                    "hidden", "scroll" -> {
-                        BackgroundStyleApplicator.clipToPaddingBox(view, canvas)
-                        reactClip = true
-                    }
-                    null, "visible" -> Unit
-                    else -> return false
-                }
             }
             canvas.translate(-x, -y)
             if (view === p.root) return reactClip
@@ -620,9 +609,7 @@ internal object SpaceTransitionCover {
         // Transition alpha is public only from API29. Older unknown opacity skips this optional cover.
         val transitionAlpha = if (Build.VERSION.SDK_INT >= 29) view.transitionAlpha else null
         return spaceCoverStableAncestor(view.alpha, transitionAlpha, view.animation != null,
-            (view as? ViewGroup)?.layoutTransition?.isRunning == true) &&
-            view.getTag(com.facebook.react.R.id.filter) == null &&
-            view.getTag(com.facebook.react.R.id.mix_blend_mode) == null
+            (view as? ViewGroup)?.layoutTransition?.isRunning == true)
     }
     private fun fullyVisible(view: View): Boolean {
         if (!view.isShown || !view.isAttachedToWindow || view.width <= 0 || view.height <= 0) return false

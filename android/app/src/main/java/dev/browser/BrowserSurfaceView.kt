@@ -1,4 +1,5 @@
 package dev.browser
+import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Region
@@ -9,17 +10,13 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
-import com.facebook.react.bridge.Arguments
-import com.facebook.react.bridge.WritableMap
-import com.facebook.react.uimanager.ThemedReactContext
-import com.facebook.react.uimanager.UIManagerHelper
-import com.facebook.react.uimanager.events.Event
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoView
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.PanZoomController
 
-class BrowserSurfaceView(val reactContext:ThemedReactContext):FrameLayout(reactContext) {
+class BrowserSurfaceView(val reactContext:Context):FrameLayout(reactContext) {
+ var eventSink: ((String, EventPayload) -> Unit)? = null
  var gecko:GeckoView=StableGeckoView(reactContext)
   private set
  private val coverGesture=ResizeCoverGestureGate()
@@ -100,7 +97,7 @@ class BrowserSurfaceView(val reactContext:ThemedReactContext):FrameLayout(reactC
   resizeCover=GeckoResizeCover(this,gecko as StableGeckoView)
   pullToRefresh=PullToRefreshHelper(this) {
    if(tabId.isNotEmpty()) {
-    send("topRefresh",Arguments.createMap().apply{putString("tabId",tabId)})
+    send("topRefresh",eventMap{putString("tabId",tabId)})
     GeckoSessionRegistry.navigate(reactContext,tabId,"reload")
    }
   }
@@ -109,7 +106,7 @@ class BrowserSurfaceView(val reactContext:ThemedReactContext):FrameLayout(reactC
    onBeginDragging = { if(::pullToRefresh.isInitialized) pullToRefresh.cancelActivePull() },
    onTriggerNavigate = { dir ->
     if(tabId.isNotEmpty()) {
-     send("topEdgeNavigate",Arguments.createMap().apply{
+     send("topEdgeNavigate",eventMap{
       putString("tabId",tabId)
       putString("direction",if(dir==EdgeSwipeDirection.BACK)"back" else "forward")
      })
@@ -284,7 +281,7 @@ class BrowserSurfaceView(val reactContext:ThemedReactContext):FrameLayout(reactC
  }
  override fun onInterceptTouchEvent(event:MotionEvent):Boolean {
   if(event.actionMasked==MotionEvent.ACTION_DOWN) {
-   send("topFocused",Arguments.createMap().apply{putString("tabId",tabId)})
+   send("topFocused",eventMap{putString("tabId",tabId)})
    gecko.requestFocus()
   }
   if(::edgeSwipe.isInitialized && edgeSwipe.onInterceptTouchEvent(event)) {
@@ -302,14 +299,8 @@ class BrowserSurfaceView(val reactContext:ThemedReactContext):FrameLayout(reactC
   if(::pullToRefresh.isInitialized && pullToRefresh.onTouchEvent(event)) return true
   return super.onTouchEvent(event)
  }
- fun navigation(payload:WritableMap) { send("topNavigation",payload) }
- private fun send(name:String,payload:WritableMap) {
-  UIManagerHelper.getEventDispatcherForReactTag(reactContext,id)?.dispatchEvent(
-   BrowserEvent(UIManagerHelper.getSurfaceId(reactContext),id,name,payload))
- }
- private class BrowserEvent(surface:Int,view:Int,val name:String,val payload:WritableMap):Event<BrowserEvent>(surface,view) {
-  override fun getEventName()=name
-  override fun getEventData()=payload
-  override fun canCoalesce()=false
+ fun navigation(payload:EventPayload) { send("topNavigation",payload) }
+ private fun send(name:String,payload:EventPayload) {
+  eventSink?.invoke(name, payload)
  }
 }

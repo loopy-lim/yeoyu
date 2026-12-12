@@ -9,7 +9,6 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
 import android.util.Log
-import com.facebook.react.bridge.Arguments
 import java.io.File
 import java.io.IOException
 import java.lang.ref.WeakReference
@@ -120,7 +119,7 @@ object FilePromptCoordinator {
         }
     }
     private fun reportFailure(message: String) {
-        GeckoSessionRegistry.emit?.invoke("BrowserFileSelectionFailed", Arguments.createMap().apply { putString("error", message) })
+        GeckoSessionRegistry.emit?.invoke("BrowserFileSelectionFailed", eventMap { putString("error", message) })
     }
 
     fun handle(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?) {

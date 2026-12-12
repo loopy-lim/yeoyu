@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
-import com.facebook.react.bridge.Arguments
 import java.io.File
 import java.util.concurrent.Executors
 import org.json.JSONArray
@@ -34,7 +33,7 @@ object PendingExternalLinks {
             // A VIEW with an unusable address is reported; a share without any
             // web address (plain text, images) is not a link and is ignored.
             if (intent?.action == Intent.ACTION_VIEW) {
-                main.post { GeckoSessionRegistry.emit?.invoke("BrowserExternalLinkFailed", Arguments.createMap().apply {
+                main.post { GeckoSessionRegistry.emit?.invoke("BrowserExternalLinkFailed", eventMap {
                     putString("requestId", deliveryId); putString("code", "UNSAFE_WEB_ADDRESS")
                     putString("error", "External link rejected: only HTTP(S) addresses without credentials are allowed.")
                 }) }
@@ -45,9 +44,9 @@ object PendingExternalLinks {
             if (unpersisted.none { it.id == deliveryId }) unpersisted.add(PendingLink(deliveryId, url))
             try {
                 drainUnpersisted()
-                main.post { GeckoSessionRegistry.emit?.invoke("BrowserExternalLinksChanged", Arguments.createMap()) }
+                main.post { GeckoSessionRegistry.emit?.invoke("BrowserExternalLinksChanged", eventMap()) }
             } catch (failure: Exception) {
-                main.post { GeckoSessionRegistry.emit?.invoke("BrowserExternalLinkFailed", Arguments.createMap().apply {
+                main.post { GeckoSessionRegistry.emit?.invoke("BrowserExternalLinkFailed", eventMap {
                     putString("error", "External link could not be saved: ${failure.message}")
                 }) }
             }
@@ -82,7 +81,7 @@ object PendingExternalLinks {
         val notices = rejectedRecords.toList()
         rejectedRecords.clear()
         notices.forEach { record -> main.post {
-            GeckoSessionRegistry.emit?.invoke("BrowserExternalLinkFailed", Arguments.createMap().apply {
+            GeckoSessionRegistry.emit?.invoke("BrowserExternalLinkFailed", eventMap {
                 putString("requestId", record.id); putString("code", record.reason)
                 putString("quarantineFile", record.quarantineFile)
                 putString("error", "A saved external link was rejected (${record.reason}) and quarantined as ${record.quarantineFile}. Other links can still open.")
@@ -100,6 +99,6 @@ object PendingExternalLinks {
     /** Called from the native module queue. Notices remain deferred to a live pendingJson read. */
     fun reject(id: String) {
         worker.submit { store().reject(id) }.get()
-        main.post { GeckoSessionRegistry.emit?.invoke("BrowserExternalLinksChanged", Arguments.createMap()) }
+        main.post { GeckoSessionRegistry.emit?.invoke("BrowserExternalLinksChanged", eventMap()) }
     }
 }

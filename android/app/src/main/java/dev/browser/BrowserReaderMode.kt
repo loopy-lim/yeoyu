@@ -2,7 +2,6 @@ package dev.browser
 
 import android.os.Handler
 import android.os.Looper
-import com.facebook.react.bridge.Arguments
 import org.json.JSONObject
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
@@ -286,7 +285,7 @@ internal object BrowserReaderMode {
 
     private fun emitState(binding: Binding) {
         if (!binding.current()) return
-        GeckoSessionRegistry.emit?.invoke("BrowserReaderState", Arguments.createMap().apply {
+        GeckoSessionRegistry.emit?.invoke("BrowserReaderState", eventMap {
             putString("tabId", binding.tabId)
             putBoolean("readerable", binding.state.readerable)
             putBoolean("active", binding.state.active)

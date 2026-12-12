@@ -1,7 +1,6 @@
 package dev.browser
 
 import android.app.Activity
-import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -9,10 +8,11 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
-import com.facebook.react.ReactActivity
-import com.facebook.react.ReactActivityDelegate
-import com.facebook.react.modules.core.DeviceEventManagerModule
-import androidx.core.content.pm.ShortcutManagerCompat
+import android.view.ViewGroup
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
+import com.longbridge.nsh.NshView
 import com.workspacebrowser.R
 import org.json.JSONArray
 
@@ -23,14 +23,11 @@ import org.json.JSONArray
  *  the sidebar and returns when its window closes. */
 internal object BrowserWindowCoordinator {
     const val EXTRA_TAB = "yeoyu.window.tab"
-    private const val COMPONENT = "YeoyuWindow"
     private val main = Handler(Looper.getMainLooper())
     private val windows = LinkedHashMap<Activity, String>()
-    // Fresh windows need an owner before their asynchronous tab creation finishes.
     private val owners = LinkedHashMap<String, BrowserWindowActivity>()
 
     fun launch(host: Context, tabId: String?): Boolean {
-        // A tab already living in a window is brought forward, not duplicated.
         if (tabId != null) {
             val existing = synchronized(windows) {
                 windows.entries.firstOrNull { it.value == tabId }?.key
@@ -40,22 +37,27 @@ internal object BrowserWindowCoordinator {
                     val manager = host.getSystemService(android.app.ActivityManager::class.java)
                     manager?.moveTaskToFront(existing.taskId, 0)
                     true
-                } catch (_: Exception) { false }
+                } catch (_: Exception) {
+                    false
+                }
             }
         }
         val intent = Intent(host, BrowserWindowActivity::class.java)
             .addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NEW_DOCUMENT or
-                    Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+                    Intent.FLAG_ACTIVITY_MULTIPLE_TASK,
             )
         if (tabId != null) intent.putExtra(EXTRA_TAB, tabId)
-        return try { host.startActivity(intent); true } catch (_: Exception) { false }
+        return try {
+            host.startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
+        }
     }
 
     fun register(activity: Activity, tabId: String?) {
         synchronized(windows) {
-            // A finishing root can still hold a permission prompt until onDestroy.
-            // Its imperative owner is invalid, but its tab must stay out of main.
             windows.entries.removeAll { it.key.isDestroyed }
             owners.entries.removeAll { it.value.isDestroyed || it.value.isFinishing }
             if (activity is BrowserWindowActivity) owners[activity.windowId] = activity
@@ -69,7 +71,6 @@ internal object BrowserWindowCoordinator {
         synchronized(windows) { windows[activity] = tabId }
         BrowserInputViewport.refresh(activity)
         (activity as? BrowserWindowActivity)?.let { owner ->
-            // Recreation launches a new JS root/owner with this same tab mission.
             owner.intent = Intent(owner.intent).putExtra(EXTRA_TAB, tabId)
             owner.applyTaskLabel(tabId)
         }
@@ -78,8 +79,9 @@ internal object BrowserWindowCoordinator {
 
     fun unregister(activity: Activity) {
         val removed = synchronized(windows) {
-            if (activity is BrowserWindowActivity && owners[activity.windowId] === activity)
+            if (activity is BrowserWindowActivity && owners[activity.windowId] === activity) {
                 owners.remove(activity.windowId)
+            }
             windows.remove(activity) != null
         }
         if (removed) emitTabs()
@@ -96,10 +98,13 @@ internal object BrowserWindowCoordinator {
         if (tabId.isBlank()) return false
         val target = owner(windowId) ?: return false
         val previous = tabOf(target)
-        if (!previous.isNullOrEmpty() && previous != tabId && !GeckoSessionRegistry.sameWindowPartition(previous, tabId)) return false
+        if (!previous.isNullOrEmpty() && previous != tabId && !GeckoSessionRegistry.sameWindowPartition(previous, tabId)) {
+            return false
+        }
         val elsewhere = synchronized(windows) {
-            windows.any { (activity, bound) -> activity !== target && bound == tabId &&
-                !activity.isDestroyed && !activity.isFinishing }
+            windows.any { (activity, bound) ->
+                activity !== target && bound == tabId && !activity.isDestroyed && !activity.isFinishing
+            }
         }
         if (elsewhere) return false
         bind(target, tabId)
@@ -109,8 +114,6 @@ internal object BrowserWindowCoordinator {
     fun closeFor(windowId: String): Boolean {
         val target = owner(windowId) ?: return false
         target.finish()
-        // isFinishing invalidates the owner token immediately. Keep tab/prompt
-        // ownership until onDestroy retires the JS root and cancels its requests.
         return true
     }
 
@@ -142,26 +145,26 @@ internal object BrowserWindowCoordinator {
 
     /** Mission of the calling window: existing tab id or "" for a fresh tab. */
     fun missionOf(activity: Activity): String? =
-        if (activity is BrowserWindowActivity)
+        if (activity is BrowserWindowActivity) {
             (tabOf(activity) ?: activity.intent?.getStringExtra(EXTRA_TAB) ?: "")
-        else null
+        } else {
+            null
+        }
 
     private fun emitTabs() {
         main.post {
             BrowserLinkPreview.refreshPolicies()
             GeckoSessionRegistry.emit?.let { emit ->
-                val payload = com.facebook.react.bridge.Arguments.createMap().apply {
-                    putString("tabIds", tabsJson())
-                }
-                emit("BrowserWindowTabsChanged", payload)
+                emit("BrowserWindowTabsChanged", eventMap { putString("tabIds", tabsJson()) })
             }
         }
     }
 }
 
-class BrowserWindowActivity : ReactActivity() {
+class BrowserWindowActivity : AppCompatActivity() {
     /** A replacement Activity/root gets a new owner; stale old-root calls fail. */
     internal val windowId: String = java.util.UUID.randomUUID().toString()
+    private lateinit var nshView: NshView
     private var permissionPromptTab: String? = null
 
     internal fun setPermissionPrompt(tabId: String, active: Boolean) {
@@ -174,54 +177,50 @@ class BrowserWindowActivity : ReactActivity() {
 
     private fun dismissPermissionPrompt(): Boolean {
         if (!hasPermissionPrompt()) return false
-        GeckoSessionRegistry.emit?.invoke("BrowserWindowPermissionDismiss", com.facebook.react.bridge.Arguments.createMap().apply {
-            putString("tabId", permissionPromptTab)
-        })
+        GeckoSessionRegistry.emit?.invoke(
+            "BrowserWindowPermissionDismiss",
+            eventMap { putString("tabId", permissionPromptTab) },
+        )
         return true
     }
 
-    override fun getMainComponentName(): String = "YeoyuWindow"
-
-    override fun createReactActivityDelegate(): ReactActivityDelegate =
-        object : BrowserReactActivityDelegate(this, mainComponentName) {
-            override fun getLaunchOptions(): Bundle =
-                Bundle(intent.extras ?: Bundle.EMPTY).apply {
-                    intent.getStringExtra(BrowserWindowCoordinator.EXTRA_TAB)?.let { putString("tabId", it) }
-                    putString("windowId", this@BrowserWindowActivity.windowId)
-                }
-        }
-
     override fun onCreate(savedInstanceState: Bundle?) {
-        dev.browser.BrowserAppearance.restore(this)
+        BrowserAppearance.restore(this)
         super.onCreate(savedInstanceState)
-        BrowserWindowCoordinator.register(this, intent?.getStringExtra(BrowserWindowCoordinator.EXTRA_TAB))
-        // Observe IME geometry locally; this window keeps its own Back/Escape
-        // handling and never sends pre-IME commands through the main router.
-        val content = findViewById<android.view.ViewGroup>(android.R.id.content)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val initialTab = intent?.getStringExtra(BrowserWindowCoordinator.EXTRA_TAB)
+        BrowserWindowCoordinator.register(this, initialTab)
+
+        nshView = NshView(this)
         val gateway = BrowserInputRoot(this, routePreIme = false)
-        while (content.childCount > 0) {
-            val child = content.getChildAt(0)
-            val layout = child.layoutParams
-            content.removeViewAt(0)
-            gateway.addView(child, layout)
-        }
-        content.addView(gateway, android.view.ViewGroup.LayoutParams(
-            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-            android.view.ViewGroup.LayoutParams.MATCH_PARENT
-        ))
+        gateway.addView(
+            nshView,
+            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
+        )
+        setContentView(gateway)
+
         BrowserInputViewport.attach(this, gateway, { BrowserWindowCoordinator.tabOf(this) })
-        // Back is handled natively: engine history first, then close. The
-        // global hardwareBackPress event would wake the main root's handlers.
+        NshHostBridge.attach(
+            nshView,
+            this,
+            buildMap {
+                put("root", "window")
+                put("windowId", windowId)
+                if (initialTab != null) put("initialTabId", initialTab)
+            },
+        )
+        NshHostBridge.loadApp(nshView, intent?.getStringExtra("yeoyu.nshDevUrl"))
+
         onBackPressedDispatcher.addCallback(
             this,
-            object : androidx.activity.OnBackPressedCallback(true) {
+            object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
                     if (dismissPermissionPrompt()) return
                     val id = BrowserWindowCoordinator.tabOf(this@BrowserWindowActivity)
                     if (id != null && GeckoSessionRegistry.windowGoBack(id)) return
                     finish()
                 }
-            }
+            },
         )
     }
 
@@ -253,14 +252,20 @@ class BrowserWindowActivity : ReactActivity() {
         BrowserWindowCoordinator.register(this, intent.getStringExtra(BrowserWindowCoordinator.EXTRA_TAB))
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
         PermissionCoordinator.handle(requestCode, grantResults)
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
+    @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         CredentialActivityCoordinator.handle(requestCode, resultCode, data)
         FilePromptCoordinator.handle(this, requestCode, resultCode, data)
+        BrowserDataCoordinator.handleActivityResult(this, requestCode, resultCode, data)
         super.onActivityResult(requestCode, resultCode, data)
     }
 
@@ -273,7 +278,7 @@ class BrowserWindowActivity : ReactActivity() {
     }
 
     override fun onUserLeaveHint() {
-        dev.browser.BrowserMediaCoordinator.onUserLeaveHint(this)
+        BrowserMediaCoordinator.onUserLeaveHint(this)
         super.onUserLeaveHint()
     }
 
@@ -283,8 +288,12 @@ class BrowserWindowActivity : ReactActivity() {
     }
 
     override fun onDestroy() {
+        if (::nshView.isInitialized) {
+            NshHostBridge.detach(nshView)
+            nshView.destroy()
+        }
         BrowserInputViewport.detach(this)
-        BrowserDataModule.cancelForActivity(this)
+        BrowserDataCoordinator.cancelForActivity(this)
         FilePromptCoordinator.cancelForActivity(this)
         PermissionCoordinator.cancelForActivity(this)
         BrowserWindowCoordinator.unregister(this)

@@ -26,8 +26,6 @@ import android.view.inputmethod.InputMethodManager
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.window.layout.WindowMetricsCalculator
-import com.facebook.react.bridge.Arguments
-import com.facebook.react.views.view.isEdgeToEdgeFeatureFlagOn
 import org.json.JSONObject
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoView
@@ -450,7 +448,7 @@ class BrowserPictureInPicture(private val activity: Activity, private val launch
         if (lastEvent == comparable) return
         lastEvent = comparable
         sequence = sequences.incrementAndGet()
-        val payload = Arguments.createMap().apply {
+        val payload = eventMap {
             putBoolean("supported", json.getBoolean("supported"))
             putBoolean("allowed", json.getBoolean("allowed"))
             putBoolean("active", json.getBoolean("active"))
@@ -670,12 +668,7 @@ class BrowserPictureInPicture(private val activity: Activity, private val launch
         // this native layout without guessing from a timer or the former full-screen width.
         val metrics = activity.resources.displayMetrics
         val bounds = WindowMetricsCalculator.getOrCreate().computeCurrentWindowMetrics(activity).bounds
-        val width = if (isEdgeToEdgeFeatureFlagOn) bounds.width() else {
-            ViewCompat.getRootWindowInsets(decor)?.let {
-                val insets = it.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-                bounds.width() - insets.left - insets.right
-            } ?: metrics.widthPixels
-        }
+        val width = bounds.width()
         if (width <= 0 || metrics.density <= 0) return
         restoredWindowWidth = width.toDouble() / metrics.density
         pendingWindowRestoration = false

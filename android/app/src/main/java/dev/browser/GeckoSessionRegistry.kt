@@ -5,8 +5,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import com.facebook.react.bridge.Arguments
-import com.facebook.react.bridge.WritableMap
 import org.json.JSONObject
 import org.json.JSONArray
 import org.mozilla.geckoview.*
@@ -465,7 +463,7 @@ object GeckoSessionRegistry {
         lastStorageError = message
         if (notify) {
             lastStorageErrorAt = now
-            emit?.invoke("BrowserSessionStorageError", Arguments.createMap().apply { putString("message", message) })
+            emit?.invoke("BrowserSessionStorageError", eventMap { putString("message", message) })
         }
     }
 
@@ -478,7 +476,7 @@ object GeckoSessionRegistry {
     }
 
     private fun sessionBlocked(id: String, reason: String) {
-        emit?.invoke("BrowserSessionBlocked", Arguments.createMap().apply {
+        emit?.invoke("BrowserSessionBlocked", eventMap {
             putString("tabId", id); putString("reason", reason); putInt("attempts", recoveryBudget.attempts(id))
         })
     }
@@ -609,7 +607,7 @@ object GeckoSessionRegistry {
         internal val initialNavigationLocationAccepted: Boolean get() = initialNavigation.locationAccepted
     }
     private val entries = mutableMapOf<String, Entry>()
-    var emit: ((String, WritableMap) -> Unit)? = null
+    var emit: ((String, EventPayload) -> Unit)? = null
     var pictureInPictureStateChanged: ((String) -> Unit)? = null
     /** Resolve the current Activity lazily; never retain a dead Activity window. */
     var activityProvider: (() -> android.app.Activity?)? = null
@@ -758,7 +756,7 @@ object GeckoSessionRegistry {
         main.removeCallbacks(pending.timeout)
         pending.content?.complete(GeckoSession.PermissionDelegate.ContentPermission.VALUE_PROMPT)
         pending.media?.reject()
-        emit?.invoke("BrowserPermissionCancelled", Arguments.createMap().apply {
+        emit?.invoke("BrowserPermissionCancelled", eventMap {
             putInt("requestId", request.id); putString("reason", reason)
         })
     }
@@ -812,7 +810,7 @@ object GeckoSessionRegistry {
         val timeout = Runnable { cancelNewSession(requestId, "Popup request timed out") }
         pendingWindows[requestId] = PendingWindow(id, session, uri, request, timeout, notificationWindow, isAuthorized)
         main.postDelayed(timeout, 10_000)
-        emit?.invoke("BrowserNewWindow", Arguments.createMap().apply {
+        emit?.invoke("BrowserNewWindow", eventMap {
             putInt("requestId", requestId); putString("openerTabId", id); putString("uri", uri)
             putBoolean("extension", fromExtension)
         })
@@ -826,7 +824,7 @@ object GeckoSessionRegistry {
         val pending = pendingWindows.remove(requestId) ?: return
         main.removeCallbacks(pending.timeout)
         pending.request.cancel(reason)
-        emit?.invoke("BrowserNewWindowFailed", Arguments.createMap().apply {
+        emit?.invoke("BrowserNewWindowFailed", eventMap {
             putInt("requestId", requestId); putString("error", reason)
         })
     }
@@ -977,7 +975,7 @@ object GeckoSessionRegistry {
             try {
                 createEntry(app, id, url, isPrivate = e.privateSession)
                 owner?.let { attach(it, id, url) }
-                emit?.invoke("BrowserSessionRecovered",Arguments.createMap().apply {putString("tabId",id)})
+                emit?.invoke("BrowserSessionRecovered",eventMap {putString("tabId",id)})
             } catch (_: Exception) {
                 retireEntry(id, "recovery-failed")
                 isolation.pause(id)
@@ -1050,7 +1048,7 @@ object GeckoSessionRegistry {
                 if (!current()) return null
                 // Surface every load failure to JS; the banner keys on the
                 // failing tab instead of blaming whatever tab is focused.
-                emit?.invoke("BrowserLoadError",Arguments.createMap().apply {
+                emit?.invoke("BrowserLoadError",eventMap {
                     putString("tabId",id);putInt("code",error.code)
                     putBoolean("security",error.category == WebRequestError.ERROR_CATEGORY_SECURITY)
                 })
@@ -1076,7 +1074,7 @@ object GeckoSessionRegistry {
         session.contentDelegate = object : GeckoSession.ContentDelegate {
             override fun onFocusRequest(s: GeckoSession) {
                 if (!current() || isolation.clearing || activeIds?.contains(id) != true || id in suspended) return
-                emit?.invoke("BrowserFocusWindow", Arguments.createMap().apply { putString("tabId", id) })
+                emit?.invoke("BrowserFocusWindow", eventMap { putString("tabId", id) })
             }
             override fun onFirstComposite(s: GeckoSession) { if (current()) traceBootstrap("first-composite") }
             override fun onFirstContentfulPaint(s: GeckoSession) {
@@ -1095,7 +1093,7 @@ object GeckoSessionRegistry {
                 fullscreenOperation { e.contentFullscreen.leave() }
                 cancelWindowsFrom(s)
                 cancelPermissions(s, "page-closed")
-                emit?.invoke("BrowserCloseWindow", Arguments.createMap().apply { putString("tabId", id) })
+                emit?.invoke("BrowserCloseWindow", eventMap { putString("tabId", id) })
             }
             override fun onCrash(s: GeckoSession) = recover("crash")
             override fun onKill(s: GeckoSession) = recover("process-killed")
@@ -1124,7 +1122,7 @@ object GeckoSessionRegistry {
                 lastY = scrollY
                 e.scrollY = scrollY
                 e.owner?.updateScrollY(scrollY)
-                emit?.invoke("BrowserScroll", Arguments.createMap().apply {
+                emit?.invoke("BrowserScroll", eventMap {
                     putString("tabId", id)
                     putInt("scrollX", scrollX)
                     putInt("scrollY", scrollY)
@@ -1142,7 +1140,7 @@ object GeckoSessionRegistry {
                 val kind = contentPermissionKind(perm.permission)
                 val origin = permissionOrigin(perm.uri)
                 if (kind == null || origin == null) {
-                    emit?.invoke("BrowserPermission",Arguments.createMap().apply {putString("tabId",id);putString("type",permLabel(perm.permission))})
+                    emit?.invoke("BrowserPermission",eventMap {putString("tabId",id);putString("type",permLabel(perm.permission))})
                     return GeckoResult.fromValue(GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY)
                 }
                 val decision = if (e.privateSession) null else decide(origin, kind)
@@ -1282,7 +1280,7 @@ object GeckoSessionRegistry {
             override fun onContentBlocked(s: GeckoSession, event: ContentBlocking.BlockEvent) {
                 if (!current()) return
                 e.blockedCount = (e.blockedCount + 1).coerceAtMost(100_000)
-                emit?.invoke("BrowserContentBlocking", Arguments.createMap().apply {
+                emit?.invoke("BrowserContentBlocking", eventMap {
                     putString("tabId", id); putInt("blockedCount", e.blockedCount)
                     putBoolean("trackingProtection", e.session.settings.useTrackingProtection)
                 })
@@ -1549,7 +1547,7 @@ object GeckoSessionRegistry {
 
     private fun securityChanged(id: String, entry: Entry) {
         val security = entry.security
-        emit?.invoke("BrowserSecurity", Arguments.createMap().apply {
+        emit?.invoke("BrowserSecurity", eventMap {
             putString("tabId", id)
             putString("origin", security?.optString("origin") ?: canonicalBrowserOrigin(entry.url).orEmpty())
             putString("host", security?.optString("host") ?: Uri.parse(entry.url).host.orEmpty())
@@ -1650,7 +1648,7 @@ object GeckoSessionRegistry {
         val state = params["state"]
         if (code.isNullOrEmpty() || state.isNullOrEmpty()) return false
         syncLoginCapture = false
-        emit?.invoke("BrowserSyncLoginCode", Arguments.createMap().apply {
+        emit?.invoke("BrowserSyncLoginCode", eventMap {
             putString("code", code); putString("state", state)
         })
         return true
@@ -1771,7 +1769,7 @@ object GeckoSessionRegistry {
         val flags=if(backward) GeckoSession.FINDER_FIND_BACKWARDS else GeckoSession.FINDER_FIND_FORWARD
         // GV155 has no FinderDelegate; results arrive via the returned GeckoResult.
         e.session.finder.find(text,flags).accept { r ->
-            if(r!=null) emit?.invoke("BrowserFindResult",Arguments.createMap().apply {putString("tabId",id);putInt("current",r.current);putInt("total",r.total)})
+            if(r!=null) emit?.invoke("BrowserFindResult",eventMap {putString("tabId",id);putInt("current",r.current);putInt("total",r.total)})
         }
     }
     fun findClear(id:String) { entries[id]?.session?.finder?.clear() }
@@ -1791,7 +1789,7 @@ object GeckoSessionRegistry {
             return
         }
         configureTools(app, updated.toJson()) { result ->
-            result.onSuccess { emit?.invoke("BrowserTextScale", Arguments.createMap().apply { putDouble("textScale", updated.textScale) }) }
+            result.onSuccess { emit?.invoke("BrowserTextScale", eventMap { putDouble("textScale", updated.textScale) }) }
         }
     }
     /** true = stored allow, false = stored block, null = ask the user. */
@@ -1809,7 +1807,7 @@ object GeckoSessionRegistry {
         }
     }
     private fun permissionPayload(requestId: Int, tabId: String, kind: String, origin: String, ephemeral: Boolean) =
-        Arguments.createMap().apply { putInt("requestId", requestId); putString("tabId", tabId); putString("kind", kind); putString("origin", origin); putBoolean("ephemeral", ephemeral) }
+        eventMap { putInt("requestId", requestId); putString("tabId", tabId); putString("kind", kind); putString("origin", origin); putBoolean("ephemeral", ephemeral) }
     private fun contentPermissionKind(permission:Int)=when(permission) {
         GeckoSession.PermissionDelegate.PERMISSION_GEOLOCATION->"geolocation"
         GeckoSession.PermissionDelegate.PERMISSION_DESKTOP_NOTIFICATION->"notifications"
@@ -1836,12 +1834,12 @@ object GeckoSessionRegistry {
         e.owner?.mediaPlaybackChanged(e.session, playing)
         e.activityVersion++
         updateActive(e)
-        emit?.invoke("BrowserMedia",Arguments.createMap().apply {putString("tabId",id);putBoolean("playing",playing)})
+        emit?.invoke("BrowserMedia",eventMap {putString("tabId",id);putBoolean("playing",playing)})
         pictureInPictureChanged(id)
         BrowserMediaCoordinator.onMediaChanged()
     }
     private fun reportProgress(id:String,e:Entry) {
-        emit?.invoke("BrowserProgress",Arguments.createMap().apply {putString("tabId",id);putBoolean("loading",e.loading);putInt("progress",e.progress)})
+        emit?.invoke("BrowserProgress",eventMap {putString("tabId",id);putBoolean("loading",e.loading);putInt("progress",e.progress)})
     }
     private fun changed(id:String) {
         val e=entries[id] ?: return
@@ -1849,7 +1847,7 @@ object GeckoSessionRegistry {
         // Detached sessions still navigate; React must keep the Rust snapshot current.
         if(e.owner == null) emit?.invoke("BrowserNavigation",payload(id,e))
     }
-    private fun payload(id:String,e:Entry)=Arguments.createMap().apply {
+    private fun payload(id:String,e:Entry)=eventMap {
         // Fabric surface events and DeviceEventEmitter may reach JS in a
         // different order. This clock spans both paths and session replacement.
         putDouble("navigationSequence", (++navigationSequence).toDouble())

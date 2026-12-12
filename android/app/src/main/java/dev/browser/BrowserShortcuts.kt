@@ -7,7 +7,6 @@ import android.os.Looper
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
-import com.facebook.react.bridge.Arguments
 import com.workspacebrowser.R
 import org.json.JSONArray
 
@@ -64,7 +63,7 @@ internal object PendingShortcuts {
         }
         synchronized(pending) { pending.add(command) }
         main.post {
-            GeckoSessionRegistry.emit?.invoke("BrowserCommand", Arguments.createMap().apply {
+            GeckoSessionRegistry.emit?.invoke("BrowserCommand", eventMap {
                 putString("command", command)
             })
         }
