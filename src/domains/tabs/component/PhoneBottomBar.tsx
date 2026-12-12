@@ -1,7 +1,5 @@
 import React from "react";
 import { Animated, Pressable, ScrollView, Text, View } from "react-native";
-import { AddressTrigger } from "@/domains/navigation/component/AddressTrigger";
-import { ExtensionActionsBar } from "@/domains/extensions/component/ExtensionActionsBar";
 import { Favicon } from "@/domains/navigation/component/Favicon";
 import { ChromeIcon, type IconName } from "@/shared/ui/component/ChromeIcon";
 import { appClasses } from "@/shared/ui/constants/appStyles";
@@ -10,8 +8,6 @@ import { cn } from "@/shared/ui/lib/cn";
 import { controlVariants } from "@/shared/ui/lib/variants";
 import { hitSlopForTarget } from "@/shared/ui/lib/touchTargets";
 import { useTierSizes } from "@/shared/ui/component/ThemeScope";
-import type { ExtensionToolbarAction } from "@/domains/extensions/hooks/browserExtensionActions";
-import type { BrowserSecurity } from "@/app/hooks/useBrowserWorkflows";
 import type { ToolbarTabSwipeBinding } from "@/domains/tabs/hooks/useToolbarTabSwipe";
 import type { TabSwipePreview } from "@/domains/tabs/query/tabSwipe";
 
@@ -97,40 +93,11 @@ export function TabSwipePreviewBadge({
 // reload/stop, extension actions and the address pill mirror that row; the
 // trailing Space button opens the bottom sheet.
 export function PhoneBottomBar({
-  canGoBack,
-  canGoForward,
-  loading,
-  onBack,
-  onForward,
-  onReloadStop,
-  url,
-  security,
-  readerAvailable = false,
-  readerActive = false,
-  onToggleReader,
-  extensionActions,
-  onOpenExtensionAction,
-  onAddressPress,
+  children,
   onOpenSpaces,
   tabSwipe,
 }: {
-  canGoBack: boolean;
-  canGoForward: boolean;
-  loading: boolean;
-  onBack: () => void;
-  onForward: () => void;
-  onReloadStop: () => void;
-  url: string;
-  security: BrowserSecurity | undefined;
-  readerAvailable?: boolean;
-  readerActive?: boolean;
-  onToggleReader?: () => void;
-  extensionActions: ExtensionToolbarAction[];
-  onOpenExtensionAction: (
-    action: ExtensionToolbarAction,
-    anchor: { x: number; y: number }
-  ) => void;
-  onAddressPress: () => void;
+  children: React.ReactNode;
   onOpenSpaces: () => void;
   tabSwipe?: ToolbarTabSwipeBinding;
 }) {
@@ -141,51 +108,14 @@ export function PhoneBottomBar({
       {...(tabSwipe?.panHandlers ?? {})}
     >
       <Animated.View
-        className={appClasses.compactNavigation}
+        className={cn(appClasses.compactNavigation, appClasses.compactNavigationCompact)}
         style={
           tabSwipe
             ? { transform: [{ translateX: tabSwipe.offsetX }] }
             : undefined
         }
       >
-        <BarButton
-          label={tr("chrome.back")}
-          icon="back"
-          onPress={onBack}
-          disabled={!canGoBack}
-        />
-        <BarButton
-          label={tr("chrome.forward")}
-          icon="forward"
-          onPress={onForward}
-          disabled={!canGoForward}
-        />
-        <BarButton
-          label={tr(loading ? "chrome.stop" : "chrome.reload")}
-          icon={loading ? "close" : "reload"}
-          onPress={onReloadStop}
-        />
-        <AddressTrigger
-          compact
-          url={url}
-          security={security}
-          onPress={onAddressPress}
-        />
-        {onToggleReader && (
-          <BarButton
-            label={tr(
-              readerActive ? "chrome.readerModeExit" : "chrome.readerMode"
-            )}
-            icon="reader"
-            onPress={onToggleReader}
-            disabled={!readerAvailable}
-            active={readerActive}
-          />
-        )}
-        <ExtensionActionsBar
-          actions={extensionActions}
-          onOpen={onOpenExtensionAction}
-        />
+        {children}
       </Animated.View>
       <BarButton
         label={tr("chrome.openSpaces")}
