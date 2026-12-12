@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "schemaHash": "622fc415ed18d201003e85eb7a7645682d68cb925065426b45ce079638353b6d",
+  "schemaHash": "6791774787a9b3d5e5408f3e58413f9dff88eb2a0a9d1c7c0a220e6248c8e31b",
   "generatorVersion": "0.14.0",
   "files": [
     {
@@ -29,7 +29,7 @@
     },
     {
       "path": "../modules/unikit-jsi/generated/unikit-generated-codecs.cpp",
-      "sha256": "cadba9db248b446ff5eab8867eaad15b35a996f0854ab3811df07ed9128b4c18"
+      "sha256": "016442e9d27ef2d690141efaba0d478bf4e981e558d11a57ad1208bf5366acf5"
     },
     {
       "path": "../modules/unikit-jsi/generated/unikit-generated-codecs.hpp",
@@ -69,19 +69,19 @@
     },
     {
       "path": "commands.ts",
-      "sha256": "673d3f53cc3a53ad70fd52e14a98363f88c77b8da7b2bd2714ac1360a61e8c31"
+      "sha256": "84508c61fb31dc4e938cdf2fc48436099896e141588de051d726877e1caa18d9"
     },
     {
       "path": "contract.ts",
-      "sha256": "c3c88ded4203b415f9f302ddde898a00a7a969bdde0dad7f2c9fe1ddda1f9cdd"
+      "sha256": "478a5ff1bdf6aad21b135bbdd69218ec3d583996045c042cfbd660810f7e7ffb"
     },
     {
       "path": "frame-codecs.ts",
-      "sha256": "59a839ec150f55197e76fde7ed442352615f7ce681938757e95a863c1aed0158"
+      "sha256": "3e3bd1b06a1abedcc1d5c1aa9f837777061e87541a90d79dfbb7e0f394e0389c"
     },
     {
       "path": "frame-registry.ts",
-      "sha256": "44ac71dbff8a9b3313c68183fa7509d97466ac745839a4628bbedfcdeaf8c501"
+      "sha256": "8df53f6d074918e4764f433d36b537eedb67f621b597e52ac888d8f18677dd2e"
     },
     {
       "path": "react-native.ts",
@@ -89,7 +89,7 @@
     },
     {
       "path": "types.ts",
-      "sha256": "489eb1cc59d7a64d07d95b2aeab8a81c4cd02235e700903ffbb92f7b68dbf5f1"
+      "sha256": "f3d8d82f6541075c5476a4bb8a92fb3e617abf3ced5956ab13539271d47e2374"
     }
   ]
 }

@@ -384,6 +384,72 @@ pub fn keymap_defaults(_input: BrowserSnapshotInput) -> Result<KeymapSetInput> {
 pub fn keymap_set(input: KeymapSetInput) -> Result<Snapshot> {
     lock_state()?.set_keymap(input.bindings)
 }
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncPutBookmarkInput {
+    pub workspace_id: String,
+    pub bookmark_id: String,
+    pub title: String,
+    pub url: String,
+    pub folder_id: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncPutFolderInput {
+    pub workspace_id: String,
+    pub folder_id: String,
+    pub title: String,
+    pub parent_folder_id: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncRemoveItemInput {
+    pub workspace_id: String,
+    pub item_id: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncMoveBookmarkInput {
+    pub workspace_id: String,
+    pub bookmark_id: String,
+    pub index: u32,
+}
+
+#[command]
+pub fn sync_put_bookmark(input: SyncPutBookmarkInput) -> Result<Snapshot> {
+    lock_state()?.sync_put_bookmark(
+        &input.workspace_id,
+        &input.bookmark_id,
+        &input.title,
+        &input.url,
+        &input.folder_id,
+    )
+}
+#[command]
+pub fn sync_put_folder(input: SyncPutFolderInput) -> Result<Snapshot> {
+    lock_state()?.sync_put_folder(
+        &input.workspace_id,
+        &input.folder_id,
+        &input.title,
+        &input.parent_folder_id,
+    )
+}
+#[command]
+pub fn sync_remove_bookmark(input: SyncRemoveItemInput) -> Result<Snapshot> {
+    lock_state()?.sync_remove_bookmark(&input.workspace_id, &input.item_id)
+}
+#[command]
+pub fn sync_remove_folder(input: SyncRemoveItemInput) -> Result<Snapshot> {
+    lock_state()?.sync_remove_folder(&input.workspace_id, &input.item_id)
+}
+#[command]
+pub fn sync_move_bookmark(input: SyncMoveBookmarkInput) -> Result<Snapshot> {
+    lock_state()?.sync_move_bookmark(&input.workspace_id, &input.bookmark_id, input.index)
+}
+
 #[command]
 pub fn bookmark_create(input: BookmarkCreateInput) -> Result<Snapshot> {
     lock_state()?.create_bookmark(&input.title, &input.url, &input.folder_id)
@@ -479,7 +545,12 @@ pub fn browser_package() -> Package {
                 bookmark_open,
                 split_group_save,
                 split_group_remove,
-                tab_rename
+                tab_rename,
+                sync_put_bookmark,
+                sync_put_folder,
+                sync_remove_bookmark,
+                sync_remove_folder,
+                sync_move_bookmark
             )
             .build();
             package.register_ffi_with_default(FfiFormat::Json);

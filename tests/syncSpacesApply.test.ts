@@ -11,6 +11,26 @@ import {
 } from "../src/domains/sync/lib/spacesApply";
 import type { SyncedSpacesTree } from "../src/domains/sync/lib/model";
 
+function bookmarkHost(get: () => Snapshot, set: (next: Snapshot) => Snapshot): Pick<SpacesApplyHost, "syncPutFolder" | "syncPutBookmark" | "syncRemoveFolder" | "syncRemoveBookmark"> {
+  let nextId = 1;
+  return {
+    syncPutFolder: async ({ workspaceId, folderId, title, parentFolderId }) => {
+      const snapshot = get();
+      const folders = snapshot.bookmarkFolders ?? [];
+      const folder = { workspaceId, id: folderId || `received-folder-${nextId++}`, title, parentFolderId };
+      return set({ ...snapshot, bookmarkFolders: folderId ? folders.map(f => f.id === folderId ? folder : f) : [...folders, folder] });
+    },
+    syncPutBookmark: async ({ workspaceId, bookmarkId, title, url, folderId }) => {
+      const snapshot = get();
+      const bookmarks = snapshot.bookmarks ?? [];
+      const bookmark = { workspaceId, id: bookmarkId || `received-bookmark-${nextId++}`, title, url, folderId };
+      return set({ ...snapshot, bookmarks: bookmarkId ? bookmarks.map(b => b.id === bookmarkId ? bookmark : b) : [...bookmarks, bookmark] });
+    },
+    syncRemoveFolder: async ({ itemId }) => set({ ...get(), bookmarkFolders: get().bookmarkFolders?.filter(f => f.id !== itemId) }),
+    syncRemoveBookmark: async ({ itemId }) => set({ ...get(), bookmarks: get().bookmarks?.filter(b => b.id !== itemId) }),
+  };
+}
+
 describe("uniqueWorkspaceName", () => {
   test("keeps the desired name when free", () => {
     expect(uniqueWorkspaceName("Work", new Set(["Personal"]))).toBe("Work");
@@ -95,8 +115,7 @@ describe("applySyncedSpacesTree", () => {
     const host: SpacesApplyHost = { getSnapshot: () => snapshot, activateWorkspace: async () => snapshot,
       createWorkspace: unexpected, renameWorkspace: unexpected, removeWorkspace: unexpected, moveWorkspace: unexpected,
       createTab: unexpected, closeTab: unexpected, renameTab: unexpected, setFavorite: unexpected, setPinned: unexpected,
-      bookmarkFolderCreate: unexpected, bookmarkFolderRename: unexpected, bookmarkFolderSetParent: unexpected,
-      bookmarkFolderRemove: unexpected, bookmarkCreate: unexpected, bookmarkUpdate: unexpected, bookmarkRemove: unexpected, skipLocalId: unexpected };
+      syncPutFolder: unexpected, syncPutBookmark: unexpected, syncRemoveFolder: unexpected, syncRemoveBookmark: unexpected };
     const owners = { "workspace-2": "uuid" };
     const tree = { spaces: [{ uuid: "uuid", name: "Work", children: [] }], essentials: [] };
     const bindings = await applySyncedSpacesTree(tree, host, emptySpacesBindings(), owners);
@@ -104,11 +123,36 @@ describe("applySyncedSpacesTree", () => {
     expect((await applySyncedSpacesTree({ spaces: [], essentials: [] }, host, bindings, owners)).workspaceByRemote).toEqual(bindings.workspaceByRemote);
   });
 
+  test("same-title folders keep separate ids across parents and a mapped page follows its remote parent", async () => {
+    const workspaceId = "background";
+    let snap: Snapshot = { version: 1, revision: 0, activeWorkspaceId: "visible", activeTabId: "chosen", keyBindings: [],
+      workspaces: [{ id: workspaceId, name: "Synced" }, { id: "visible", name: "Visible" }],
+      tabs: [{ id: "chosen", workspaceId: "visible", title: "Visible", url: "https://example.com" }],
+      bookmarkFolders: [{ id: "local", workspaceId, title: "Local" }, { id: "unbound", workspaceId, title: "Same", parentFolderId: "local" }], bookmarks: [] };
+    const unexpected = () => { throw new Error("Unexpected workspace or tab mutation"); };
+    const host: SpacesApplyHost = { getSnapshot: () => snap, activateWorkspace: unexpected, createWorkspace: unexpected,
+      renameWorkspace: unexpected, removeWorkspace: unexpected, moveWorkspace: unexpected, createTab: unexpected, closeTab: unexpected,
+      renameTab: unexpected, setPinned: unexpected, setFavorite: unexpected, ...bookmarkHost(() => snap, next => snap = next) };
+    const page = { kind: "tab" as const, id: "page", title: "Page", url: "https://example.com", essential: false, pinned: true };
+    const tree = (dest: string): SyncedSpacesTree => ({ spaces: [{ uuid: "space", name: "Synced", children: ["a", "b"].map(id => ({
+      kind: "folder", id, name: id, children: [{ kind: "folder", id: `child-${id}`, name: "Same", children: id === dest ? [page] : [] }],
+    })) }], essentials: [] });
+    const first = await applySyncedSpacesTree(tree("a"), host, emptySpacesBindings());
+    const second = await applySyncedSpacesTree(tree("b"), host, first);
+    expect(first).toEqual(second);
+    expect(first.folderByRemote["child-a"]).not.toBe(first.folderByRemote["child-b"]);
+    expect(snap.bookmarkFolders?.filter(f => f.title === "Same").map(f => f.parentFolderId)).toEqual(["local", first.folderByRemote.a, first.folderByRemote.b]);
+    expect(snap.bookmarks).toEqual([{ id: first.bookmarkByRemote.page!, workspaceId, title: page.title, url: page.url, folderId: first.folderByRemote["child-b"]! }]);
+    const conflict = tree("a");
+    conflict.spaces.push({ uuid: "other", name: "Visible", children: conflict.spaces[0]!.children.splice(1) });
+    const before = snap;
+    await expect(applySyncedSpacesTree(conflict, host, second)).rejects.toThrow("owner");
+    expect(snap).toBe(before);
+  });
+
   test("creates workspaces, favorites, folders and pinned tabs", async () => {
     let nextWorkspace = 2;
     let nextTab = 2;
-    let nextFolder = 1;
-    let nextBookmark = 1;
     let snap: Snapshot = {
       version: 1,
       revision: 1,
@@ -237,92 +281,7 @@ describe("applySyncedSpacesTree", () => {
         };
         return snap;
       },
-      bookmarkFolderCreate: async (title, parentFolderId = "") => {
-        const id = `folder-${nextFolder++}`;
-        snap = {
-          ...snap,
-          revision: snap.revision + 1,
-          bookmarkFolders: [
-            ...(snap.bookmarkFolders ?? []),
-            {
-              id,
-              title,
-              workspaceId: snap.activeWorkspaceId,
-              parentFolderId,
-            },
-          ],
-        };
-        return snap;
-      },
-      bookmarkFolderRename: async (folderId, title) => {
-        snap = {
-          ...snap,
-          revision: snap.revision + 1,
-          bookmarkFolders: (snap.bookmarkFolders ?? []).map((folder) =>
-            folder.id === folderId ? { ...folder, title } : folder
-          ),
-        };
-        return snap;
-      },
-      bookmarkFolderSetParent: async (folderId, parentFolderId) => {
-        snap = {
-          ...snap,
-          revision: snap.revision + 1,
-          bookmarkFolders: (snap.bookmarkFolders ?? []).map((folder) =>
-            folder.id === folderId ? { ...folder, parentFolderId } : folder
-          ),
-        };
-        return snap;
-      },
-      bookmarkFolderRemove: async (folderId) => {
-        snap = {
-          ...snap,
-          revision: snap.revision + 1,
-          bookmarkFolders: (snap.bookmarkFolders ?? []).filter(
-            (folder) => folder.id !== folderId
-          ),
-        };
-        return snap;
-      },
-      bookmarkCreate: async (title, url, folderId) => {
-        const id = `bookmark-${nextBookmark++}`;
-        snap = {
-          ...snap,
-          revision: snap.revision + 1,
-          bookmarks: [
-            ...(snap.bookmarks ?? []),
-            {
-              id,
-              title,
-              url,
-              folderId,
-              workspaceId: snap.activeWorkspaceId,
-            },
-          ],
-        };
-        return snap;
-      },
-      bookmarkUpdate: async (bookmarkId, title, url) => {
-        snap = {
-          ...snap,
-          revision: snap.revision + 1,
-          bookmarks: (snap.bookmarks ?? []).map((bookmark) =>
-            bookmark.id === bookmarkId ? { ...bookmark, title, url } : bookmark
-          ),
-        };
-        return snap;
-      },
-      bookmarkRemove: async (bookmarkId) => {
-        snap = {
-          ...snap,
-          revision: snap.revision + 1,
-          bookmarks: (snap.bookmarks ?? []).filter(
-            (bookmark) => bookmark.id !== bookmarkId
-          ),
-        };
-        return snap;
-      },
-      skipLocalId: () => {},
+      ...bookmarkHost(() => snap, next => snap = next),
     };
 
     const tree: SyncedSpacesTree = {
@@ -522,14 +481,7 @@ describe("applySyncedSpacesTree", () => {
       renameTab: async () => snap,
       setFavorite: async () => snap,
       setPinned: async () => snap,
-      bookmarkFolderCreate: async () => snap,
-      bookmarkFolderRename: async () => snap,
-      bookmarkFolderSetParent: async () => snap,
-      bookmarkFolderRemove: async () => snap,
-      bookmarkCreate: async () => snap,
-      bookmarkUpdate: async () => snap,
-      bookmarkRemove: async () => snap,
-      skipLocalId: () => {},
+      ...bookmarkHost(() => snap, next => snap = next),
     };
 
     const bindings = await applySyncedSpacesTree(
@@ -668,63 +620,7 @@ describe("applySyncedSpacesTree", () => {
       renameTab: async () => snap,
       setFavorite: async () => snap,
       setPinned: async () => snap,
-      bookmarkFolderCreate: async (title) => {
-        const id = `folder-${snap.revision + 1}`;
-        snap = {
-          ...snap,
-          revision: snap.revision + 1,
-          bookmarkFolders: [
-            ...(snap.bookmarkFolders ?? []),
-            { id, title, workspaceId: snap.activeWorkspaceId },
-          ],
-        };
-        return snap;
-      },
-      bookmarkFolderRename: async () => snap,
-      bookmarkFolderSetParent: async () => snap,
-      bookmarkFolderRemove: async (folderId) => {
-        snap = {
-          ...snap,
-          bookmarkFolders: (snap.bookmarkFolders ?? []).filter(
-            (folder) => folder.id !== folderId
-          ),
-          bookmarks: (snap.bookmarks ?? []).map((bookmark) =>
-            bookmark.folderId === folderId
-              ? { ...bookmark, folderId: "" }
-              : bookmark
-          ),
-        };
-        return snap;
-      },
-      bookmarkCreate: async (title, url, folderId) => {
-        const id = `bookmark-${snap.revision + 1}`;
-        snap = {
-          ...snap,
-          revision: snap.revision + 1,
-          bookmarks: [
-            ...(snap.bookmarks ?? []),
-            {
-              id,
-              title,
-              url,
-              folderId,
-              workspaceId: snap.activeWorkspaceId,
-            },
-          ],
-        };
-        return snap;
-      },
-      bookmarkUpdate: async () => snap,
-      bookmarkRemove: async (bookmarkId) => {
-        snap = {
-          ...snap,
-          bookmarks: (snap.bookmarks ?? []).filter(
-            (bookmark) => bookmark.id !== bookmarkId
-          ),
-        };
-        return snap;
-      },
-      skipLocalId: () => {},
+      ...bookmarkHost(() => snap, next => snap = next),
     };
 
     await applySyncedSpacesTree(
@@ -859,14 +755,7 @@ describe("applySyncedSpacesTree", () => {
         return snap;
       },
       setPinned: async () => snap,
-      bookmarkFolderCreate: async () => snap,
-      bookmarkFolderRename: async () => snap,
-      bookmarkFolderSetParent: async () => snap,
-      bookmarkFolderRemove: async () => snap,
-      bookmarkCreate: async () => snap,
-      bookmarkUpdate: async () => snap,
-      bookmarkRemove: async () => snap,
-      skipLocalId: () => {},
+      ...bookmarkHost(() => snap, next => snap = next),
     };
 
     await applySyncedSpacesTree(
@@ -1029,14 +918,7 @@ describe("applySyncedSpacesTree", () => {
         };
         return snap;
       },
-      bookmarkFolderCreate: async () => snap,
-      bookmarkFolderRename: async () => snap,
-      bookmarkFolderSetParent: async () => snap,
-      bookmarkFolderRemove: async () => snap,
-      bookmarkCreate: async () => snap,
-      bookmarkUpdate: async () => snap,
-      bookmarkRemove: async () => snap,
-      skipLocalId: () => {},
+      ...bookmarkHost(() => snap, next => snap = next),
     };
 
     await applySyncedSpacesTree(

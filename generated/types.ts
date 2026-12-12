@@ -185,6 +185,32 @@ export type SplitGroupSaveInput = {
   secondUrl: string;
 };
 
+export type SyncMoveBookmarkInput = {
+  workspaceId: string;
+  bookmarkId: string;
+  index: number;
+};
+
+export type SyncPutBookmarkInput = {
+  workspaceId: string;
+  bookmarkId: string;
+  title: string;
+  url: string;
+  folderId: string;
+};
+
+export type SyncPutFolderInput = {
+  workspaceId: string;
+  folderId: string;
+  title: string;
+  parentFolderId: string;
+};
+
+export type SyncRemoveItemInput = {
+  workspaceId: string;
+  itemId: string;
+};
+
 export type TabIdInput = {
   tabId: string;
 };

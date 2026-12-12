@@ -6,7 +6,7 @@
 // DO NOT EDIT — changes will be overwritten and fail codegen --check.
 // ────────────────────────────────────────────────────────────
 
-import type { BookmarkCreateInput, BookmarkFolderCreateInput, BookmarkFolderIdInput, BookmarkFolderRenameInput, BookmarkFolderSetParentInput, BookmarkIdInput, BookmarkMoveInput, BookmarkOpenInput, BookmarkSetFolderInput, BookmarkUpdateInput, BrowserSnapshotInput, KeymapSetInput, Snapshot, SnapshotRestoreInput, SplitGroupIdInput, SplitGroupSaveInput, TabCloseInput, TabCreateInput, TabFavoriteInput, TabIdInput, TabMoveInput, TabNavigatedInput, TabOpenExternalInput, TabPinnedInput, TabRenameInput, TabWorkspaceInput, WorkArchiveExportInput, WorkArchiveExportOutput, WorkArchiveImportInput, WorkArchivePrepareInput, WorkArchivePreview, WorkArchivePreviewInput, WorkspaceCreateInput, WorkspaceIdInput, WorkspaceMoveInput, WorkspaceRenameInput } from './types.js';
+import type { BookmarkCreateInput, BookmarkFolderCreateInput, BookmarkFolderIdInput, BookmarkFolderRenameInput, BookmarkFolderSetParentInput, BookmarkIdInput, BookmarkMoveInput, BookmarkOpenInput, BookmarkSetFolderInput, BookmarkUpdateInput, BrowserSnapshotInput, KeymapSetInput, Snapshot, SnapshotRestoreInput, SplitGroupIdInput, SplitGroupSaveInput, SyncMoveBookmarkInput, SyncPutBookmarkInput, SyncPutFolderInput, SyncRemoveItemInput, TabCloseInput, TabCreateInput, TabFavoriteInput, TabIdInput, TabMoveInput, TabNavigatedInput, TabOpenExternalInput, TabPinnedInput, TabRenameInput, TabWorkspaceInput, WorkArchiveExportInput, WorkArchiveExportOutput, WorkArchiveImportInput, WorkArchivePrepareInput, WorkArchivePreview, WorkArchivePreviewInput, WorkspaceCreateInput, WorkspaceIdInput, WorkspaceMoveInput, WorkspaceRenameInput } from './types.js';
 import { createGeneratedFields1, createGeneratedFields2, invokeGenerated, invokeGeneratedFields3 } from '@unikit-bridge/rustra/types';
 import type { InvokeOptions as CoreInvokeOptions } from '@unikit-bridge/rustra/types';
 
@@ -84,6 +84,25 @@ export function splitGroupSave(input: SplitGroupSaveInput, options?: InvokeOptio
   return invokeGenerated<Snapshot>(34, 'splitGroupSave', input, options);
 }
 splitGroupSave.commandId = 'splitGroupSave';
+
+export function syncMoveBookmark(input: SyncMoveBookmarkInput, options?: InvokeOptions): Promise<Snapshot> {
+  return invokeGeneratedFields3<Snapshot>(41, 'syncMoveBookmark', input, input["workspaceId"], input["bookmarkId"], input["index"], options);
+}
+syncMoveBookmark.commandId = 'syncMoveBookmark';
+
+export function syncPutBookmark(input: SyncPutBookmarkInput, options?: InvokeOptions): Promise<Snapshot> {
+  return invokeGenerated<Snapshot>(37, 'syncPutBookmark', input, options);
+}
+syncPutBookmark.commandId = 'syncPutBookmark';
+
+export function syncPutFolder(input: SyncPutFolderInput, options?: InvokeOptions): Promise<Snapshot> {
+  return invokeGenerated<Snapshot>(38, 'syncPutFolder', input, options);
+}
+syncPutFolder.commandId = 'syncPutFolder';
+
+export const syncRemoveBookmark = createGeneratedFields2<SyncRemoveItemInput, Snapshot>(39, 'syncRemoveBookmark', "workspaceId", "itemId", 'syncRemoveBookmark');
+
+export const syncRemoveFolder = createGeneratedFields2<SyncRemoveItemInput, Snapshot>(40, 'syncRemoveFolder', "workspaceId", "itemId", 'syncRemoveFolder');
 
 export const tabActivate = createGeneratedFields1<TabIdInput, Snapshot>(9, 'tabActivate', "tabId", 'tabActivate');
 

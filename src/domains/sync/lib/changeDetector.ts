@@ -9,6 +9,18 @@ export interface BookmarkChangeDiff {
   foldersDeleted: string[];
 }
 
+export function outboundBookmarkChanges(prev: LocalBookmarkSnapshot, next: LocalBookmarkSnapshot, received = false) {
+  const diff = diffBookmarks(prev, next);
+  if (received) return {
+    changed: diff.foldersDeleted.length ? [...diff.updated, ...diff.foldersRenamed] : [],
+    deleted: [],
+  };
+  return {
+    changed: [...diff.created, ...diff.updated, ...diff.foldersCreated, ...diff.foldersRenamed],
+    deleted: [...diff.deleted, ...diff.foldersDeleted],
+  };
+}
+
 function folderKey(folderId: string | undefined): string {
   return folderId ?? "";
 }

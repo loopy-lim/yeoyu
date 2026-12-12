@@ -6,7 +6,7 @@ import { platform } from "@/shared/platform/lib/platform";
 import { history } from "@/domains/navigation/lib/history";
 import type { OptionalEngine } from "../lib/optionalUploads";
 import { decodeBase64Url } from "../lib/base64";
-import { diffBookmarks } from "../lib/changeDetector";
+import { outboundBookmarkChanges } from "../lib/changeDetector";
 import {
   buildAuthorizationFlow,
   FXA_ORIGIN,
@@ -14,7 +14,8 @@ import {
   type HttpTransport,
 } from "../lib/fxa";
 import type { LocalBookmarkSnapshot, SyncErrorKind } from "../lib/model";
-import { platformRandomSource, type LocalApplyOp } from "../lib/outbound";
+import { platformRandomSource } from "../lib/outbound";
+import { createLocalBookmarkAdapter, localBookmarkSnapshot } from "../lib/localBookmarkAdapter";
 import type { SpacesApplyHost } from "../lib/spacesApply";
 import { SyncStore, classifySyncFailure, type SyncStoreState } from "../lib/syncStore";
 
@@ -72,7 +73,6 @@ export function useFirefoxSync({
   );
   const syncBookmarkPrevRef = useRef<LocalBookmarkSnapshot | null>(null);
   const syncDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const syncEchoSkipRef = useRef(new Set<string>());
   const syncRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const syncRetryStepRef = useRef(0);
   useEffect(() => {
@@ -121,33 +121,6 @@ export function useFirefoxSync({
   useEffect(() => {
     if (!syncPlatformAvailable) return;
 
-    const toLocalBookmarkSnapshot = (
-      snapshot: NonNullable<ReturnType<typeof controller.getSnapshot>>
-    ): LocalBookmarkSnapshot => ({
-      bookmarks: (snapshot.bookmarks ?? []).map((bookmark) => ({
-        id: bookmark.id,
-        title: bookmark.title,
-        url: bookmark.url,
-        folderId: bookmark.folderId ?? "",
-      })),
-      bookmarkFolders: (snapshot.bookmarkFolders ?? []).map((folder) => ({
-        id: folder.id,
-        title: folder.title,
-        parentFolderId: folder.parentFolderId ?? "",
-      })),
-    });
-
-    const consumeSkipped = (ids: string[]): string[] => {
-      const skip = syncEchoSkipRef.current;
-      return ids.filter((id) => {
-        if (skip.has(id)) {
-          skip.delete(id);
-          return false;
-        }
-        return true;
-      });
-    };
-
     const scheduleSyncFromLocalChange = () => {
       if (syncDebounceRef.current) clearTimeout(syncDebounceRef.current);
       syncDebounceRef.current = setTimeout(() => {
@@ -157,109 +130,7 @@ export function useFirefoxSync({
       }, 8_000);
     };
 
-    const adapter = {
-      getLocalSnapshot(): LocalBookmarkSnapshot {
-        const snap = controller.getSnapshot();
-        if (!snap) throw new Error("Local bookmark snapshot is not ready");
-        return toLocalBookmarkSnapshot(snap);
-      },
-      async applyIncoming(ops: LocalApplyOp[]): Promise<void> {
-        const skip = syncEchoSkipRef.current;
-        const mutate = async (id: string, action: () => Promise<unknown>) => {
-          skip.add(id);
-          try { await action(); } finally { skip.delete(id); }
-        };
-        for (const op of ops) {
-          if (op.kind === "deleteBookmark") {
-            await mutate(op.localId, () => controller.bookmarkRemove(op.localId));
-            continue;
-          }
-          if (op.kind === "deleteFolder") {
-            await mutate(op.localId, () => controller.bookmarkFolderRemove(op.localId));
-            continue;
-          }
-          if (op.kind === "upsertFolder") {
-            if (op.localId) {
-              const id = op.localId;
-              const existing = adapter
-                .getLocalSnapshot()
-                .bookmarkFolders.find((folder) => folder.id === op.localId);
-              if (!existing) throw new Error("Mapped Firefox folder is missing");
-              if ((existing.parentFolderId ?? "") !== op.parentFolderId)
-                await mutate(id, () => controller.bookmarkFolderSetParent(id, op.parentFolderId));
-              if (existing.title !== op.title)
-                await mutate(id, () => controller.bookmarkFolderRename(id, op.title));
-            } else {
-              const before = adapter.getLocalSnapshot();
-              const afterSnap = await controller.bookmarkFolderCreate(op.title, op.parentFolderId);
-              const created = diffBookmarks(
-                before,
-                toLocalBookmarkSnapshot(afterSnap)
-              ).foldersCreated;
-              if (created.length !== 1) throw new Error("Cannot identify received Firefox folder");
-              if (op.guid) syncStore.assignRemoteGuid(created[0]!, op.guid);
-            }
-            continue;
-          }
-          if (op.kind === "upsertBookmark") {
-            if (op.localId) {
-              const id = op.localId;
-              const existing = adapter
-                .getLocalSnapshot()
-                .bookmarks.find((bookmark) => bookmark.id === op.localId);
-              if (!existing) throw new Error("Mapped Firefox bookmark is missing");
-              if (
-                existing.title !== op.title ||
-                existing.url !== op.url
-              )
-                await mutate(id, () => controller.bookmarkUpdate(id, op.title, op.url));
-              const folderId = existing.folderId ?? "";
-              if (folderId !== op.folderId)
-                await mutate(id, () => controller.bookmarkSetFolder(id, op.folderId));
-            } else {
-              const before = adapter.getLocalSnapshot();
-              const afterSnap = await controller.bookmarkCreate(
-                op.title,
-                op.url,
-                op.folderId
-              );
-              const created = diffBookmarks(
-                before,
-                toLocalBookmarkSnapshot(afterSnap)
-              ).created;
-              if (created.length !== 1) throw new Error("Cannot identify received Firefox bookmark");
-              if (op.guid) syncStore.assignRemoteGuid(created[0]!, op.guid);
-            }
-            continue;
-          }
-          if (op.kind === "setBookmarkFolder") {
-            const existing = adapter
-              .getLocalSnapshot()
-              .bookmarks.find((bookmark) => bookmark.id === op.localId);
-            if (!existing) continue;
-            if ((existing.folderId ?? "") !== op.folderId)
-              await mutate(op.localId, () => controller.bookmarkSetFolder(op.localId, op.folderId));
-            continue;
-          }
-          if (op.kind === "reorderInFolder") {
-            const folderId = op.folderId;
-            for (let target = 0; target < op.orderedLocalIds.length; target += 1) {
-              const id = op.orderedLocalIds[target]!;
-              const snap = adapter.getLocalSnapshot();
-              const siblings = snap.bookmarks.filter(
-                (bookmark) => (bookmark.folderId ?? "") === folderId
-              );
-              const current = siblings.findIndex((bookmark) => bookmark.id === id);
-              const slot = siblings[target];
-              if (current < 0 || current === target || !slot) continue;
-              await mutate(id, () => controller.bookmarkMove(id, snap.bookmarks.indexOf(slot)));
-            }
-          }
-        }
-      },
-    };
-
-    syncStore.setLocalAdapter(adapter);
+    syncStore.setLocalAdapter(createLocalBookmarkAdapter(controller, (id, guid) => syncStore.assignRemoteGuid(id, guid)));
     // Publish our open tabs (non-private) so Zen/Firefox list this device in
     // their synced-tabs panels; recency from the active tab + updatedAt.
     // Sidebar panels are background utilities, not tabs we advertise.
@@ -295,33 +166,21 @@ export function useFirefoxSync({
       setFavorite: (tabId, favorite) =>
         controller.setFavorite(tabId, favorite),
       setPinned: (tabId, pinned) => controller.setPinned(tabId, pinned),
-      bookmarkFolderCreate: (title, parentFolderId) =>
-        controller.bookmarkFolderCreate(title, parentFolderId ?? ""),
-      bookmarkFolderRename: (folderId, title) =>
-        controller.bookmarkFolderRename(folderId, title),
-      bookmarkFolderSetParent: (folderId, parentFolderId) =>
-        controller.bookmarkFolderSetParent(folderId, parentFolderId),
-      bookmarkFolderRemove: (folderId) =>
-        controller.bookmarkFolderRemove(folderId),
-      bookmarkCreate: (title, url, folderId) =>
-        controller.bookmarkCreate(title, url, folderId),
-      bookmarkUpdate: (bookmarkId, title, url) =>
-        controller.bookmarkUpdate(bookmarkId, title, url),
-      bookmarkRemove: (bookmarkId) => controller.bookmarkRemove(bookmarkId),
-      skipLocalId: (localId) => {
-        syncEchoSkipRef.current.add(localId);
-      },
+      syncPutFolder: input => controller.applySyncBookmark((_, c) => c.syncPutFolder(input)),
+      syncPutBookmark: input => controller.applySyncBookmark((_, c) => c.syncPutBookmark(input)),
+      syncRemoveFolder: input => controller.applySyncBookmark((_, c) => c.syncRemoveFolder(input)),
+      syncRemoveBookmark: input => controller.applySyncBookmark((_, c) => c.syncRemoveBookmark(input)),
     };
     syncStore.setSpacesHost(spacesHost);
     const initial = controller.getSnapshot();
     syncBookmarkPrevRef.current = initial
-      ? toLocalBookmarkSnapshot(initial)
+      ? localBookmarkSnapshot(initial)
       : null;
 
-    const onBookmarksChanged = () => {
+    const onBookmarksChanged = (receivedBookmark?: boolean) => {
       const snap = controller.getSnapshot();
       if (!snap) return;
-      const next = toLocalBookmarkSnapshot(snap);
+      const next = localBookmarkSnapshot(snap);
       // Wait for the initial snapshot from controller.initialize() before
       // diffing; otherwise every restored bookmark looks newly created at
       // Date.now() and marks outbound dirty on every cold launch.
@@ -331,22 +190,14 @@ export function useFirefoxSync({
       }
       const prev = syncBookmarkPrevRef.current;
       syncBookmarkPrevRef.current = next;
-      const diff = diffBookmarks(prev, next);
+      const diff = outboundBookmarkChanges(prev, next, receivedBookmark);
       const changedAtMs = Date.now();
       let dirty = false;
-      for (const id of consumeSkipped([
-        ...diff.created,
-        ...diff.updated,
-        ...diff.foldersCreated,
-        ...diff.foldersRenamed,
-      ])) {
+      for (const id of diff.changed) {
         syncStore.noteLocalChange(id, changedAtMs);
         dirty = true;
       }
-      for (const id of consumeSkipped([
-        ...diff.deleted,
-        ...diff.foldersDeleted,
-      ])) {
+      for (const id of diff.deleted) {
         syncStore.noteLocalDelete(id, changedAtMs);
         dirty = true;
       }

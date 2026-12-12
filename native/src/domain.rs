@@ -1108,13 +1108,35 @@ impl BrowserState {
     }
 
     pub fn create_bookmark(&mut self, title: &str, url: &str, folder_id: &str) -> Result<Snapshot> {
+        self.sync_put_bookmark(
+            &self.snapshot.active_workspace_id.clone(),
+            "",
+            title,
+            url,
+            folder_id,
+        )
+    }
+
+    pub fn sync_put_bookmark(
+        &mut self,
+        workspace_id: &str,
+        bookmark_id: &str,
+        title: &str,
+        url: &str,
+        folder_id: &str,
+    ) -> Result<Snapshot> {
         validate_bookmark_fields(title, url)?;
         if !folder_id.is_empty()
-            && !self.snapshot.bookmark_folders.iter().any(|folder| {
-                folder.id == folder_id && folder.workspace_id == self.snapshot.active_workspace_id
-            })
+            && !self
+                .snapshot
+                .bookmark_folders
+                .iter()
+                .any(|folder| folder.id == folder_id && folder.workspace_id == workspace_id)
         {
             return Err(domain_error("bookmark folder does not exist"));
+        }
+        if !bookmark_id.is_empty() {
+            return self.update_bookmark_in(workspace_id, bookmark_id, title, url, Some(folder_id));
         }
         let id = format!("bookmark-{}", self.next_bookmark_id);
         let next_bookmark_id = self
@@ -1124,7 +1146,7 @@ impl BrowserState {
         let mut candidate = self.snapshot.clone();
         candidate.bookmarks.push(Bookmark {
             id,
-            workspace_id: candidate.active_workspace_id.clone(),
+            workspace_id: workspace_id.into(),
             title: title.trim().into(),
             url: url.trim().into(),
             folder_id: folder_id.into(),
@@ -1139,25 +1161,50 @@ impl BrowserState {
         title: &str,
         parent_folder_id: &str,
     ) -> Result<Snapshot> {
+        self.sync_put_folder(
+            &self.snapshot.active_workspace_id.clone(),
+            "",
+            title,
+            parent_folder_id,
+        )
+    }
+
+    pub fn sync_put_folder(
+        &mut self,
+        workspace_id: &str,
+        folder_id: &str,
+        title: &str,
+        parent_folder_id: &str,
+    ) -> Result<Snapshot> {
         let title = title.trim();
         if title.is_empty() {
             return Err(domain_error("bookmark folder name must not be empty"));
+        }
+        let mut candidate = self.snapshot.clone();
+        validate_folder_parent(
+            &candidate.bookmark_folders,
+            folder_id,
+            parent_folder_id,
+            workspace_id,
+        )?;
+        if !folder_id.is_empty() {
+            let folder = candidate
+                .bookmark_folders
+                .iter_mut()
+                .find(|f| f.id == folder_id && f.workspace_id == workspace_id)
+                .ok_or_else(|| domain_error("bookmark folder does not exist"))?;
+            folder.title = title.into();
+            folder.parent_folder_id = parent_folder_id.into();
+            return self.commit(candidate);
         }
         let id = format!("folder-{}", self.next_bookmark_folder_id);
         let next_bookmark_folder_id = self
             .next_bookmark_folder_id
             .checked_add(1)
             .ok_or_else(|| domain_error("bookmark folder ID space exhausted"))?;
-        let mut candidate = self.snapshot.clone();
-        validate_folder_parent(
-            &candidate.bookmark_folders,
-            &id,
-            parent_folder_id,
-            &candidate.active_workspace_id,
-        )?;
         candidate.bookmark_folders.push(BookmarkFolder {
             id,
-            workspace_id: candidate.active_workspace_id.clone(),
+            workspace_id: workspace_id.into(),
             title: title.into(),
             parent_folder_id: parent_folder_id.into(),
         });
@@ -1304,13 +1351,15 @@ impl BrowserState {
     /// up (to the removed folder's parent, or space root) — never drops
     /// bookmarks or nested folders implicitly.
     pub fn remove_bookmark_folder(&mut self, folder_id: &str) -> Result<Snapshot> {
+        self.sync_remove_folder(&self.snapshot.active_workspace_id.clone(), folder_id)
+    }
+
+    pub fn sync_remove_folder(&mut self, workspace_id: &str, folder_id: &str) -> Result<Snapshot> {
         let mut candidate = self.snapshot.clone();
         let index = candidate
             .bookmark_folders
             .iter()
-            .position(|folder| {
-                folder.id == folder_id && folder.workspace_id == candidate.active_workspace_id
-            })
+            .position(|folder| folder.id == folder_id && folder.workspace_id == workspace_id)
             .ok_or_else(|| domain_error("bookmark folder does not exist"))?;
         let promoted_parent = candidate.bookmark_folders[index].parent_folder_id.clone();
         candidate.bookmark_folders.remove(index);
@@ -1353,15 +1402,33 @@ impl BrowserState {
         title: &str,
         url: &str,
     ) -> Result<Snapshot> {
+        self.update_bookmark_in(
+            &self.snapshot.active_workspace_id.clone(),
+            bookmark_id,
+            title,
+            url,
+            None,
+        )
+    }
+
+    fn update_bookmark_in(
+        &mut self,
+        workspace_id: &str,
+        bookmark_id: &str,
+        title: &str,
+        url: &str,
+        folder_id: Option<&str>,
+    ) -> Result<Snapshot> {
         validate_bookmark_fields(title, url)?;
         let mut candidate = self.snapshot.clone();
         let bookmark = candidate
             .bookmarks
             .iter_mut()
-            .find(|bookmark| {
-                bookmark.id == bookmark_id && bookmark.workspace_id == candidate.active_workspace_id
-            })
+            .find(|bookmark| bookmark.id == bookmark_id && bookmark.workspace_id == workspace_id)
             .ok_or_else(|| domain_error("bookmark does not exist"))?;
+        if let Some(folder_id) = folder_id {
+            bookmark.folder_id = folder_id.into();
+        }
         bookmark.title = title.trim().into();
         bookmark.url = url.trim().into();
         for tab in &mut candidate.tabs {
@@ -1378,12 +1445,20 @@ impl BrowserState {
     }
 
     pub fn remove_bookmark(&mut self, bookmark_id: &str) -> Result<Snapshot> {
+        self.sync_remove_bookmark(&self.snapshot.active_workspace_id.clone(), bookmark_id)
+    }
+
+    pub fn sync_remove_bookmark(
+        &mut self,
+        workspace_id: &str,
+        bookmark_id: &str,
+    ) -> Result<Snapshot> {
         let mut candidate = self.snapshot.clone();
         let index = candidate
             .bookmarks
             .iter()
             .position(|bookmark| {
-                bookmark.id == bookmark_id && bookmark.workspace_id == candidate.active_workspace_id
+                bookmark.id == bookmark_id && bookmark.workspace_id == workspace_id
             })
             .ok_or_else(|| domain_error("bookmark does not exist"))?;
         candidate.bookmarks.remove(index);
@@ -1407,12 +1482,25 @@ impl BrowserState {
     }
 
     pub fn move_bookmark(&mut self, bookmark_id: &str, index: u32) -> Result<Snapshot> {
+        self.sync_move_bookmark(
+            &self.snapshot.active_workspace_id.clone(),
+            bookmark_id,
+            index,
+        )
+    }
+
+    pub fn sync_move_bookmark(
+        &mut self,
+        workspace_id: &str,
+        bookmark_id: &str,
+        index: u32,
+    ) -> Result<Snapshot> {
         let mut candidate = self.snapshot.clone();
         let from = candidate
             .bookmarks
             .iter()
             .position(|bookmark| {
-                bookmark.id == bookmark_id && bookmark.workspace_id == candidate.active_workspace_id
+                bookmark.id == bookmark_id && bookmark.workspace_id == workspace_id
             })
             .ok_or_else(|| domain_error("bookmark does not exist"))?;
         let index =

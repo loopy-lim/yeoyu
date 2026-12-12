@@ -2410,9 +2410,8 @@ test("an explicit Space send patches only the bound workspace name under the col
     getSnapshot: () => snapshot, activateWorkspace: async () => snapshot,
     createWorkspace: unexpected, renameWorkspace: unexpected, removeWorkspace: unexpected,
     moveWorkspace: unexpected, createTab: unexpected, closeTab: unexpected, renameTab: unexpected,
-    setFavorite: unexpected, setPinned: unexpected, bookmarkFolderCreate: unexpected,
-    bookmarkFolderRename: unexpected, bookmarkFolderSetParent: unexpected, bookmarkFolderRemove: unexpected,
-    bookmarkCreate: unexpected, bookmarkUpdate: unexpected, bookmarkRemove: unexpected, skipLocalId: unexpected,
+    setFavorite: unexpected, setPinned: unexpected, syncPutFolder: unexpected,
+    syncPutBookmark: unexpected, syncRemoveFolder: unexpected, syncRemoveBookmark: unexpected,
   });
   await store.load();
   expect((await store.runSync()).kind).toBe("ok");
@@ -2453,9 +2452,8 @@ test("creating an empty Zen Space journals the UUID before POST and reuses it af
   const host = { getSnapshot: () => snapshot, activateWorkspace: unexpected,
     createWorkspace: unexpected, renameWorkspace: unexpected, removeWorkspace: unexpected,
     moveWorkspace: unexpected, createTab: unexpected, closeTab: unexpected, renameTab: unexpected,
-    setFavorite: unexpected, setPinned: unexpected, bookmarkFolderCreate: unexpected,
-    bookmarkFolderRename: unexpected, bookmarkFolderSetParent: unexpected, bookmarkFolderRemove: unexpected,
-    bookmarkCreate: unexpected, bookmarkUpdate: unexpected, bookmarkRemove: unexpected, skipLocalId: unexpected };
+    setFavorite: unexpected, setPinned: unexpected, syncPutFolder: unexpected,
+    syncPutBookmark: unexpected, syncRemoveFolder: unexpected, syncRemoveBookmark: unexpected };
   const base = http.handler;
   const ids: string[] = [];
   http.handler = async req => {

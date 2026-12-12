@@ -453,6 +453,8 @@ function fixture(seed: Snapshot = initial()) {
   const commands: BrowserCommands = {
     ready: async () => undefined,
     browserSnapshot: async () => result(),
+    syncPutFolder: unsupported, syncPutBookmark: unsupported, syncRemoveFolder: unsupported,
+    syncRemoveBookmark: unsupported, syncMoveBookmark: unsupported,
     snapshotRestore: unsupported,
     tabReset: unsupported,
     tabRename: async ({ tabId, title }) => {
@@ -1056,6 +1058,62 @@ test("bookmark open rejects a queued deletion without opening a stale tab", asyn
   expect(controller.getSnapshot()?.tabs).toHaveLength(2);
   await settle();
   expect(writes).toHaveLength(1);
+});
+
+test("Firefox receives a nested tree in the bound Space, not the visible one", async () => {
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
+  const { createLocalBookmarkAdapter } = await import("../src/domains/sync/lib/localBookmarkAdapter");
+  const { SyncStore } = await import("../src/domains/sync/lib/syncStore");
+  const seed = initial();
+  const workspaceId = "background";
+  seed.workspaces.push({ id: workspaceId, name: "Background" });
+  seed.bookmarkFolders = [{ id: "root", workspaceId, title: "Received" }, { id: "visible", workspaceId: seed.activeWorkspaceId, title: "Visible" }];
+  const ports = fixture(seed);
+  const controller = new BrowserController(ports.commands, ports.storage);
+  await controller.initialize();
+  const snap = () => controller.getSnapshot()!;
+  const published: boolean[] = [];
+  controller.subscribe(received => published.push(received === true));
+  ports.commands.syncPutFolder = async input => {
+    expect(input.workspaceId).toBe(workspaceId);
+    const folder = { id: input.folderId || "child", ...input };
+    return { ...snap(), bookmarkFolders: [...snap().bookmarkFolders!.filter(f => f.id !== folder.id), folder] };
+  };
+  ports.commands.syncPutBookmark = async input => {
+    expect(input.workspaceId).toBe(workspaceId);
+    const page = { id: input.bookmarkId || "page", ...input };
+    return { ...snap(), bookmarks: [...snap().bookmarks!.filter(b => b.id !== page.id), page] };
+  };
+  ports.commands.syncRemoveBookmark = async input => {
+    expect(input).toEqual({ workspaceId, itemId: "page" });
+    return { ...snap(), bookmarks: snap().bookmarks!.filter(b => b.id !== input.itemId) };
+  };
+  ports.commands.syncRemoveFolder = async input => {
+    expect(input).toEqual({ workspaceId, itemId: "child" });
+    return { ...snap(), bookmarkFolders: snap().bookmarkFolders!.filter(f => f.id !== input.itemId) };
+  };
+  const store = new SyncStore();
+  const adapter = createLocalBookmarkAdapter(controller, (id, guid) => store.assignRemoteGuid(id, guid));
+  store.setLocalAdapter(adapter);
+  const receive = (records: import("../src/domains/sync/lib/bookmarkTree").BookmarkRecord[]) => store["mergeIncoming"](
+    records.map(payload => ({ guid: String(payload.id), payload, modifiedSeconds: 2 })), 0);
+  const page = { id: "p", type: "bookmark", parentid: "c", title: "Page", bmkUri: "https://example.com" };
+  await receive([page, { id: "c", type: "folder", title: "Child", parentid: "r" }, { id: "r", type: "folder", title: "Received", parentid: "mobile" }]);
+  expect(snap().bookmarks?.at(-1)).toMatchObject({ id: "page", folderId: "child", workspaceId });
+  await receive([{ ...page, title: "Updated", parentid: "r" }]);
+  expect(snap().bookmarks?.at(-1)).toMatchObject({ id: "page", folderId: "root", title: "Updated" });
+  const before = snap();
+  await expect(adapter.applyIncoming([{ kind: "upsertBookmark", localId: "page", folderId: "visible", title: "Wrong", url: page.bmkUri }])).rejects.toThrow("crosses Spaces");
+  expect(snap()).toBe(before);
+  await receive([{ id: "p", deleted: true }, { id: "c", deleted: true }]);
+  expect(snap().bookmarkFolders).toEqual(seed.bookmarkFolders);
+  expect(snap().bookmarks).toEqual(seed.bookmarks);
+  expect(snap().activeTabId).toBe(seed.activeTabId);
+  expect(snap().activeWorkspaceId).toBe(seed.activeWorkspaceId);
+  expect(published).toEqual([true, true, true, true, true]);
+  await controller.rename("a", "User title");
+  expect(published.at(-1)).toBe(false);
+  await controller.flush();
 });
 
 test("bookmark creation and ordering publish the Rust-returned snapshots", async () => {
