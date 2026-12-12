@@ -1,6 +1,7 @@
 // Materialize a received Zen Spaces tree into yeoyu's local Snapshot model
 // (workspaces / favorites / pinned tabs / bookmark folders).
 
+import { indexChildren, rootedItems } from "./bookmarkHierarchy";
 import type { Snapshot, SyncPutBookmarkInput, SyncPutFolderInput, SyncRemoveItemInput } from "@generated/types";
 import type {
   SyncedSpace,
@@ -107,7 +108,7 @@ export async function applySyncedSpacesTree(
   const initial = host.getSnapshot();
   if (!initial) return bindings;
   const restoreWorkspaceId = initial.activeWorkspaceId;
-  validateContentOwners(tree, initial, bindings, localSpaceUuids);
+  const held = validateContentOwners(tree, initial, bindings, localSpaceUuids);
 
   // -- workspaces -----------------------------------------------------------
   const remoteSpaceIds = new Set(tree.spaces.map((space) => space.uuid));
@@ -118,7 +119,7 @@ export async function applySyncedSpacesTree(
   for (const [remoteId, localId] of Object.entries({
     ...bindings.workspaceByRemote,
   })) {
-    if (remoteSpaceIds.has(remoteId) || localSpaceUuids[localId] === remoteId) continue;
+    if (remoteSpaceIds.has(remoteId) || held.workspaces.has(localId) || localSpaceUuids[localId] === remoteId) continue;
     const snap = host.getSnapshot();
     if (!snap || snap.workspaces.length <= 1) continue;
     if (!snap.workspaces.some((workspace) => workspace.id === localId)) {
@@ -131,7 +132,7 @@ export async function applySyncedSpacesTree(
   }
 
   // Drop "Name 2" leftovers from earlier collision suffixes.
-  await cleanupNumberedWorkspaceDuplicates(tree.spaces, host, bindings, localSpaceUuids);
+  await cleanupNumberedWorkspaceDuplicates(tree.spaces, host, bindings, localSpaceUuids, held.workspaces);
 
   // Order local workspaces to match layout (local-only spaces keep their
   // relative positions after the synced block).
@@ -163,7 +164,7 @@ export async function applySyncedSpacesTree(
   for (const space of tree.spaces) {
     const workspaceId = bindings.workspaceByRemote[space.uuid];
     if (!workspaceId || localSpaceUuids[workspaceId]) continue;
-    await applySpaceContents(space, workspaceId, host, bindings);
+    await applySpaceContents(space, workspaceId, host, bindings, held);
     await closeSeedTabs(workspaceId, host);
   }
 
@@ -205,23 +206,38 @@ function validateContentOwners(tree: SyncedSpacesTree, snapshot: Snapshot, bindi
   const claimed = new Set<string>();
   const workspaceClaims = new Set<string>();
   const names = new Set<string>();
+  const held = { remote: new Set<string>(), local: new Set<string>(), workspaces: new Set<string>() };
   for (const space of tree.spaces) {
-    if (Object.values(localSpaceUuids).includes(space.uuid)) continue;
+    const published = Object.keys(localSpaceUuids).find(id => localSpaceUuids[id] === space.uuid);
     const name = space.name.trim() || "Space";
-    const workspaceId = snapshot.workspaces.find(w => w.name === name && !localSpaceUuids[w.id])?.id ?? bindings.workspaceByRemote[space.uuid];
-    if (names.has(name) || (workspaceId && workspaceClaims.has(workspaceId))) throw new Error("Ambiguous Zen Space binding");
-    names.add(name);
+    const workspaceId = published ?? snapshot.workspaces.find(w => w.name === name && !localSpaceUuids[w.id])?.id ?? bindings.workspaceByRemote[space.uuid];
+    if ((!published && names.has(name)) || (workspaceId && workspaceClaims.has(workspaceId))) throw new Error("Ambiguous Zen Space binding");
+    if (!published) names.add(name);
     if (workspaceId) workspaceClaims.add(workspaceId);
     const flat = flattenSpaceItems(space.children);
-    const check = (remoteId: string, local: { id: string; workspaceId?: string } | undefined) => {
-      if (seen.has(remoteId) || (local && (local.workspaceId !== workspaceId || claimed.has(local.id))))
-        throw new Error("Ambiguous Zen folder or bookmark owner");
+    const check = (remoteId: string, parent: string, local: { id: string; workspaceId?: string } | undefined) => {
+      if (seen.has(remoteId) || (local && claimed.has(local.id))) throw new Error("Ambiguous Zen folder or bookmark owner");
       seen.add(remoteId);
       if (local) claimed.add(local.id);
+      if (held.remote.has(parent) || (local && local.workspaceId !== workspaceId)) {
+        held.remote.add(remoteId);
+        if (local) held.local.add(local.id);
+        if (local?.workspaceId) held.workspaces.add(local.workspaceId);
+      }
     };
-    for (const { folder } of flat.folders) check(folder.id, folders.get(bindings.folderByRemote[folder.id] ?? ""));
-    for (const { tab } of flat.folderTabs) check(tab.id, bookmarks.get(bindings.bookmarkByRemote[tab.id] ?? ""));
+    for (const { folder, parentRemoteId } of flat.folders) check(folder.id, parentRemoteId, folders.get(bindings.folderByRemote[folder.id] ?? ""));
+    for (const { tab, folderId } of flat.folderTabs) check(tab.id, folderId, bookmarks.get(bindings.bookmarkByRemote[tab.id] ?? ""));
   }
+  if (held.local.size) {
+    const children = indexChildren([...folders.values()].map(f => ({ id: f.id, parent: f.parentFolderId })).concat(
+      [...bookmarks.values()].map(b => ({ id: b.id, parent: b.folderId }))), item => item.parent);
+    for (const id of held.local) for (const child of children.get(id) ?? []) held.local.add(child.id);
+    for (const id of held.local) {
+      const parent = folders.get(id)?.parentFolderId ?? bookmarks.get(id)?.folderId;
+      if (parent) held.local.add(parent);
+    }
+  }
+  return held;
 }
 
 async function ensureWorkspace(
@@ -290,8 +306,7 @@ async function discardWorkspace(
   }
 
   snap = host.getSnapshot();
-  for (const folder of [...(snap?.bookmarkFolders ?? [])]) {
-    if (folder.workspaceId !== workspaceId) continue;
+  for (const folder of foldersForRemoval(snap, workspaceId)) {
     await host.syncRemoveFolder({ workspaceId, itemId: folder.id });
     for (const [remoteId, localId] of Object.entries(bindings.folderByRemote)) {
       if (localId === folder.id) delete bindings.folderByRemote[remoteId];
@@ -319,7 +334,8 @@ async function cleanupNumberedWorkspaceDuplicates(
   spaces: SyncedSpace[],
   host: SpacesApplyHost,
   bindings: SpacesBindings,
-  localSpaceUuids: Readonly<Record<string, string>>
+  localSpaceUuids: Readonly<Record<string, string>>,
+  heldWorkspaces: ReadonlySet<string>
 ): Promise<void> {
   const remoteNames = new Set(spaces.map(space => space.name.trim() || "Space"));
   const liveBindings = new Set(spaces.map(space => bindings.workspaceByRemote[space.uuid]));
@@ -330,7 +346,7 @@ async function cleanupNumberedWorkspaceDuplicates(
     const snap = host.getSnapshot();
     if (!snap || snap.workspaces.length <= 1) continue;
     for (const workspace of [...snap.workspaces]) {
-      if (liveBindings.has(workspace.id) || remoteNames.has(workspace.name) || localSpaceUuids[workspace.id]) continue;
+      if (heldWorkspaces.has(workspace.id) || liveBindings.has(workspace.id) || remoteNames.has(workspace.name) || localSpaceUuids[workspace.id]) continue;
       if (!isNumberedNameVariant(workspace.name, desired)) continue;
       if ((host.getSnapshot()?.workspaces.length ?? 0) <= 1) break;
       await discardWorkspace(workspace.id, host, bindings);
@@ -442,17 +458,23 @@ async function removeFavoriteTab(
   await host.closeTab(tabId);
 }
 
+function foldersForRemoval(snapshot: Snapshot | null, workspaceId: string) {
+  const folders = (snapshot?.bookmarkFolders ?? []).filter(f => f.workspaceId === workspaceId);
+  const ordered = rootedItems(indexChildren(folders, f => f.parentFolderId ?? ""), "", f => f.id);
+  if (ordered.length !== folders.length) throw new Error("Invalid Zen folder hierarchy");
+  return ordered.reverse();
+}
+
 async function removeMissingBindings(
   bindings: Record<string, string>, live: ReadonlySet<string>, localIds: Set<string>, remove: (id: string) => Promise<Snapshot>
 ) {
   const kept = new Set([...live].map(id => bindings[id]));
-  for (const [remoteId, localId] of Object.entries(bindings)) {
-    if (live.has(remoteId) || !localIds.has(localId)) continue;
-    if (!kept.has(localId)) {
-      await remove(localId);
-      kept.add(localId);
-    }
-    delete bindings[remoteId];
+  const missing = indexChildren(Object.entries(bindings).filter(([id]) => !live.has(id)), ([, id]) => id);
+  for (const localId of localIds) {
+    const entries = missing.get(localId);
+    if (!entries) continue;
+    if (!kept.has(localId)) await remove(localId);
+    for (const [remoteId] of entries) delete bindings[remoteId];
   }
 }
 
@@ -460,7 +482,8 @@ async function applySpaceContents(
   space: SyncedSpace,
   workspaceId: string,
   host: SpacesApplyHost,
-  bindings: SpacesBindings
+  bindings: SpacesBindings,
+  held: ReturnType<typeof validateContentOwners>
 ): Promise<void> {
   const flat = flattenSpaceItems(space.children);
   const remoteFolderIds = new Set(
@@ -473,18 +496,20 @@ async function applySpaceContents(
 
   // Folders first (parents before children — flattenSpaceItems is pre-order).
   for (const entry of flat.folders) {
+    if (held.remote.has(entry.folder.id)) continue;
     await ensureFolder(workspaceId, entry.folder, entry.parentRemoteId, host, bindings);
   }
 
   // Bookmarks inside folders.
   for (const entry of flat.folderTabs) {
+    if (held.remote.has(entry.tab.id)) continue;
     await ensureFolderBookmark(workspaceId, entry.folderId, entry.tab, host, bindings);
   }
 
   const snap = host.getSnapshot();
-  const inSpace = (rows?: { id: string; workspaceId?: string }[]) => new Set(rows?.filter(row => row.workspaceId === workspaceId).map(row => row.id));
+  const inSpace = (rows?: { id: string; workspaceId?: string }[]) => new Set(rows?.filter(row => row.workspaceId === workspaceId && !held.local.has(row.id)).map(row => row.id));
   await removeMissingBindings(bindings.bookmarkByRemote, remoteBookmarkIds, inSpace(snap?.bookmarks), itemId => host.syncRemoveBookmark({ workspaceId, itemId }));
-  await removeMissingBindings(bindings.folderByRemote, remoteFolderIds, inSpace(snap?.bookmarkFolders), itemId => host.syncRemoveFolder({ workspaceId, itemId }));
+  await removeMissingBindings(bindings.folderByRemote, remoteFolderIds, inSpace(foldersForRemoval(snap, workspaceId)), itemId => host.syncRemoveFolder({ workspaceId, itemId }));
 
   // Top-level space tabs (not in a folder): Zen pinned → yeoyu pinned,
   // unpinned → ordinary open tabs (normal-tabs sync).

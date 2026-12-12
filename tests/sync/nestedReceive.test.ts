@@ -47,7 +47,7 @@ test("same-name siblings reconnect by distinct descendants, never array position
   await receive([folder("x", "mobile", "same"), folder("y", "mobile", "same"), { ...bookmark("u", "x"), title: "x" }, { ...bookmark("v", "y"), title: "y" }]);
   expect(applied.flatMap(op => op.kind === "upsertFolder" ? [[op.guid, op.localId]] : [])).toEqual([["x", "lx"], ["y", "ly"]]);
   const ambiguous = receiver({ bookmarkFolders: [{ id: "one", title: "same" }], bookmarks: [] });
-  await expect(ambiguous.receive([folder("x", "mobile", "same"), folder("y", "mobile", "same")])).rejects.toThrow("Ambiguous");
+  await ambiguous.receive([folder("x", "mobile", "same"), folder("y", "mobile", "same")]);
   expect(ambiguous.applied).toEqual([]);
 });
 

@@ -17,9 +17,7 @@ import {
   LocalBookmarkFolder,
   LocalBookmarkSnapshot,
   ROOT_GUIDS,
-  SyncNode,
   SyncTree,
-  UNRESOLVED_PARENT_GUID,
   WIRE_ROOT_GUIDS,
 } from "./model";
 import {
@@ -57,6 +55,8 @@ export const EARLIEST_DATE_ADDED_MS = 727747200000;
 export const MOBILE_ROOT_ID = "mobile";
 /** Conceptual parent of every user-content root, as uploaded by a-s/Firefox. */
 export const PLACES_PARENT_ID = "places";
+
+const READ_ONLY_ROOTS = new Set<string>([WIRE_ROOT_GUIDS.menu, WIRE_ROOT_GUIDS.toolbar, WIRE_ROOT_GUIDS.unfiled, ROOT_GUIDS.menu, ROOT_GUIDS.toolbar, ROOT_GUIDS.unfiled]);
 
 export const FOLDER_SORTINDEX = 1000000;
 export const BOOKMARK_SORTINDEX = 0;
@@ -100,6 +100,7 @@ export interface OutboundState {
   spacesBindings?: SpacesBindings;
   localSpaceUuids?: Record<string, string>;
   removedMobileParents?: string[];
+  bookmarkHolds?: { local: string[]; remote: string[] };
   retryUpload?: boolean;
 }
 
@@ -203,6 +204,11 @@ export function deserializeOutbound(json: string | null): OutboundState | null {
   }
   if (raw.retryUpload === true) state.retryUpload = true;
   if (Array.isArray(raw.removedMobileParents)) state.removedMobileParents = raw.removedMobileParents.filter((id): id is string => typeof id === "string" && !RESERVED_GUIDS.has(id));
+  if (raw.bookmarkHolds) {
+    const { local, remote } = raw.bookmarkHolds;
+    if (!Array.isArray(local) || !Array.isArray(remote) || !local.every(id => typeof id === "string") || !remote.every(id => typeof id === "string" && !RESERVED_GUIDS.has(id))) return null;
+    state.bookmarkHolds = { local, remote };
+  }
   state.spacesBindings = parseSpacesBindings(raw.spacesBindings);
   if (raw.localSpaceUuids !== undefined) {
     const entries = Object.entries(stringMap(raw.localSpaceUuids) ?? {});
@@ -351,6 +357,59 @@ function localFolders(snapshot: LocalBookmarkSnapshot) {
   return folders;
 }
 
+export function folderCycleCut(
+  state: OutboundState, parents: ReadonlyMap<string, string>, eligible: (id: string, guid: string) => boolean,
+  incoming: { id: string; guid: string; time: number; parent: string }
+) {
+  if (parents.get(incoming.id) === incoming.parent) return null;
+  const path = new Set<string>();
+  let weakest = incoming;
+  for (let id = incoming.parent; id; id = parents.get(id) ?? "") {
+    if (id === incoming.id) return weakest.id;
+    if (path.has(id)) throw new Error("Invalid local bookmark folder hierarchy");
+    path.add(id);
+    const guid = state.guidByLocalId[id];
+    const time = state.dirty[id]?.changedAtMs;
+    if (!guid || time === undefined || !eligible(id, guid)) continue;
+    const parent = parents.get(id) ?? "";
+    if (state.remoteRaw[guid]?.cleartext.parentid === (parent ? state.guidByLocalId[parent] : MOBILE_ROOT_ID)) continue;
+    if (time < weakest.time || (time === weakest.time && guid < weakest.guid)) weakest = { id, guid, time, parent };
+  }
+  return null;
+}
+
+export function bookmarkHolds(state: OutboundState, snapshot: LocalBookmarkSnapshot, extraLocal: string[] = [], extraRemote: string[] = []) {
+  const local = new Set([...(state.bookmarkHolds?.local ?? []), ...extraLocal]);
+  const remote = new Set([...(state.bookmarkHolds?.remote ?? []), ...extraRemote]);
+  if (!local.size && !remote.size) return { local, remote };
+  const localChildren = indexChildren([
+    ...snapshot.bookmarkFolders.map(f => ({ id: f.id, parent: f.parentFolderId })),
+    ...snapshot.bookmarks.map(b => ({ id: b.id, parent: b.folderId })),
+  ], item => item.parent);
+  const remoteChildren = indexChildren(Object.entries(state.remoteRaw), ([, entry]) => typeof entry.cleartext.parentid === "string" ? entry.cleartext.parentid : undefined);
+  const deleted = new Map(Object.entries(state.pendingDeletes).map(([id, entry]) => [entry.guid, id]));
+  const queue: [boolean, string][] = [...Array.from(local, (id): [boolean, string] => [true, id]), ...Array.from(remote, (id): [boolean, string] => [false, id])];
+  const add = (isLocal: boolean, id?: string) => {
+    const ids = isLocal ? local : remote;
+    if (!id || ids.has(id) || (!isLocal && RESERVED_GUIDS.has(id))) return;
+    ids.add(id);
+    queue.push([isLocal, id]);
+  };
+  for (const [isLocal, id] of queue) {
+    if (isLocal) {
+      for (const child of localChildren.get(id) ?? []) add(true, child.id);
+      add(false, state.guidByLocalId[id]);
+      add(false, state.pendingDeletes[id]?.guid);
+    } else {
+      for (const [guid] of remoteChildren.get(id) ?? []) add(false, guid);
+      add(true, state.localIdByGuid[id]);
+      add(true, deleted.get(id));
+    }
+  }
+  state.bookmarkHolds = { local: [...local], remote: [...remote] };
+  return { local, remote };
+}
+
 export function reconcileLocalToRemote(
   state: OutboundState,
   snapshot: LocalBookmarkSnapshot
@@ -378,29 +437,33 @@ export function reconcileLocalToRemote(
     ...local.map(f => ({ id: f.id, parent: f.parentFolderId ?? "", title: f.title })),
     ...snapshot.bookmarks.map(b => ({ id: b.id, parent: b.folderId ?? "", title: b.title, url: b.url })),
   ]);
-  const mapped = new Map(Object.entries(state.guidByLocalId));
-  const claims = new Set<string>();
-  const bindings: [string, string, boolean][] = [];
-  const match = (id: string, parent: string, type: string, value: string, title: string) => {
-    if (mapped.has(id)) return;
-    const parentGuid = parent ? mapped.get(parent) : MOBILE_ROOT_ID;
-    if (!parentGuid) return;
-    const siblings = candidates.get(key(parentGuid, type, value));
-    if (!siblings?.length) return;
-    const matches = siblings.length > 1 ? siblings.filter(([guid]) => remoteSignatures.get(guid) === localSignatures.get(id)) : siblings;
-    if (matches.length !== 1 || claims.has(matches[0]![0])) throw new Error("Ambiguous Firefox bookmark identity after reconnect");
-    const [guid, entry] = matches[0]!;
-    if (state.localIdByGuid[guid]) return;
-    claims.add(guid);
-    mapped.set(id, guid);
-    bindings.push([id, guid, entry.cleartext.title === title]);
-  };
-  for (const f of local) match(f.id, f.parentFolderId ?? "", "folder", f.title, f.title);
-  for (const b of snapshot.bookmarks) match(b.id, b.folderId ?? "", "bookmark", b.url, b.title);
-  for (const [id, guid, identical] of bindings) {
-    assignGuidMapping(state, id, guid);
-    if (identical) delete state.dirty[id];
+  const groups = indexChildren([
+    ...local.map(f => ({ id: f.id, parent: f.parentFolderId ?? "", type: "folder", value: f.title, title: f.title })),
+    ...snapshot.bookmarks.map(b => ({ id: b.id, parent: b.folderId ?? "", type: "bookmark", value: b.url, title: b.title })),
+  ], item => key(item.parent, item.type, item.value));
+  const held = bookmarkHolds(state, snapshot);
+  for (const group of groups.values()) {
+    const { parent, type, value } = group[0]!;
+    const parentGuid = parent ? state.guidByLocalId[parent] : MOBILE_ROOT_ID;
+    if (!parentGuid) continue;
+    const locals = group.filter(item => !state.guidByLocalId[item.id] && !held.local.has(item.id));
+    const siblings = (candidates.get(key(parentGuid, type, value)) ?? []).filter(([guid]) => !state.localIdByGuid[guid] && !held.remote.has(guid));
+    if (!locals.length || !siblings.length) continue;
+    const localBySignature = indexChildren(locals, item => String(localSignatures.get(item.id)));
+    const remoteBySignature = indexChildren(siblings, ([guid]) => String(remoteSignatures.get(guid)));
+    for (const item of locals) {
+      const signature = String(localSignatures.get(item.id));
+      const matches = locals.length === 1 && siblings.length === 1 ? siblings :
+        locals.length === siblings.length && localBySignature.get(signature)?.length === 1 ? remoteBySignature.get(signature) : undefined;
+      if (matches?.length !== 1) continue;
+      const [guid, entry] = matches[0]!;
+      assignGuidMapping(state, item.id, guid);
+      if (entry.cleartext.title === item.title) delete state.dirty[item.id];
+    }
+    for (const { id } of locals) if (!state.guidByLocalId[id]) held.local.add(id);
+    for (const [guid] of siblings) if (!state.localIdByGuid[guid]) held.remote.add(guid);
   }
+  bookmarkHolds(state, snapshot, [...held.local], [...held.remote]);
 }
 
 /** Post-POST bookkeeping: only the ids the server accepted are cleared;
@@ -414,6 +477,7 @@ export function ackSuccess(
   uploaded?: UploadRecord[]
 ): void {
   const success = new Set(guids);
+  const incomplete = new Set(uploaded?.filter(record => record.deferredChildren).map(record => record.guid));
   const deletedFolders = Object.values(state.pendingDeletes).filter(entry => success.has(entry.guid) && state.remoteRaw[entry.guid]?.cleartext.type === "folder");
   if (deletedFolders.length) {
     const mobile = new Set(mobileEntries(state, true).map(([guid]) => guid));
@@ -427,7 +491,7 @@ export function ackSuccess(
   }
   for (const localId of Object.keys(state.dirty)) {
     const guid = state.guidByLocalId[localId];
-    if (guid && success.has(guid)) delete state.dirty[localId];
+    if (guid && success.has(guid) && !incomplete.has(guid)) delete state.dirty[localId];
   }
   for (const localId of Object.keys(state.pendingDeletes)) {
     const guid = state.pendingDeletes[localId]?.guid;
@@ -542,6 +606,7 @@ export interface UploadRecord {
   /** Cleartext payload — encryption into a BSO is T-1/T-3's job. */
   cleartext: Record<string, unknown>;
   isTombstone: boolean;
+  deferredChildren?: boolean;
   /** Recommended envelope sortindex (folder 1000000, bookmark/tombstone 0). */
   sortindex: number;
 }
@@ -573,21 +638,30 @@ export async function buildUploadSet(
   for (const [guid, { cleartext }] of Object.entries(state.remoteRaw)) {
     if (typeof cleartext.parentid === "string" && !mobile.has(guid)) protectedGuids.add(guid);
   }
+  const held = bookmarkHolds(state, snapshot);
   const folders: LocalBookmarkFolder[] = [];
   const blocked = new Set<string>();
   for (const folder of localFolders(snapshot)) {
-    if (isProtected(folder.id) || blocked.has(folder.parentFolderId ?? "")) blocked.add(folder.id);
+    if (held.local.has(folder.id) || isProtected(folder.id) || blocked.has(folder.parentFolderId ?? "")) blocked.add(folder.id);
     else folders.push(folder);
   }
   const foldersByParent = indexChildren(folders, f => f.parentFolderId ?? "");
   const folderById = new Map(folders.map((folder) => [folder.id, folder]));
   const rootBookmarks: LocalBookmark[] = [];
   const byFolder = new Map<string, LocalBookmark[]>();
-  const tombstonedGuids = new Set(
-    Object.values(state.pendingDeletes).map((entry) => entry.guid)
-  );
+  const tombstonedGuids = new Set(Object.values(state.pendingDeletes).map(entry => entry.guid));
+  const withheld = new Set(held.remote);
+  if (withheld.size && tombstonedGuids.size) {
+    const parents = indexChildren([...tombstonedGuids].flatMap(parent => (remoteChildrenOf(state, parent) ?? []).map(child => ({ child, parent }))), link => link.child);
+    for (const guid of withheld) {
+      const parent = state.remoteRaw[guid]?.cleartext.parentid;
+      if (typeof parent === "string" && tombstonedGuids.has(parent)) withheld.add(parent);
+      for (const link of parents.get(guid) ?? []) withheld.add(link.parent);
+    }
+  }
+  for (const guid of withheld) tombstonedGuids.delete(guid);
   for (const bookmark of snapshot.bookmarks) {
-    if (typeof bookmark?.id !== "string" || isProtected(bookmark.id)) continue;
+    if (typeof bookmark?.id !== "string" || held.local.has(bookmark.id) || isProtected(bookmark.id)) continue;
     const folderId = bookmark.folderId ?? "";
     if (blocked.has(folderId)) continue;
     if (folderId && folderById.has(folderId)) {
@@ -613,7 +687,7 @@ export async function buildUploadSet(
       continue;
     }
     let guid = await options.pool.nextGuid();
-    while (state.localIdByGuid[guid] || state.remoteRaw[guid] || tombstonedGuids.has(guid)) guid = await options.pool.nextGuid();
+    while (state.localIdByGuid[guid] || state.remoteRaw[guid] || tombstonedGuids.has(guid) || withheld.has(guid) || state.removedMobileParents?.includes(guid)) guid = await options.pool.nextGuid();
     assignGuidMapping(state, item.id, guid);
     guidOf.set(item.id, guid);
     newlyIssued.add(item.id);
@@ -623,7 +697,7 @@ export async function buildUploadSet(
   const records: UploadRecord[] = [];
 
   const mobileRemoteChildren = remoteChildrenOf(state, MOBILE_ROOT_ID);
-  const mobileChildren = assembleChildren(state, guidOf, tombstonedGuids, mobileRemoteChildren, [
+  const mobileChildren = assembleChildren(state, guidOf, tombstonedGuids, withheld, mobileRemoteChildren, [
     ...rootBookmarks,
     ...(foldersByParent.get("") ?? []),
   ]);
@@ -650,16 +724,37 @@ export async function buildUploadSet(
     });
   }
 
+  const unsettled = new Set<string>();
   for (const folder of folders) {
     const guid = guidOf.get(folder.id)!;
+    const parent = folder.parentFolderId ?? "";
+    const parentGuid = parent ? guidOf.get(parent)! : MOBILE_ROOT_ID;
+    const oldParent = state.remoteRaw[guid]?.cleartext.parentid;
+    const moving = typeof oldParent === "string" && oldParent !== parentGuid;
+    if (moving || unsettled.has(parent)) unsettled.add(folder.id);
+    if (moving && unsettled.has(parent)) {
+      markDirty(state, folder.id, state.dirty[folder.id]?.changedAtMs ?? state.remoteRaw[guid]!.modifiedMs);
+      continue;
+    }
     const remoteChildren = remoteChildrenOf(state, guid);
+    const listed = new Set(remoteChildren);
+    let deferredChildren = false;
     const children = assembleChildren(
       state,
       guidOf,
       tombstonedGuids,
+      withheld,
       remoteChildren,
       [...(byFolder.get(folder.id) ?? []), ...(foldersByParent.get(folder.id) ?? [])]
-    );
+    ).filter(child => {
+      if (listed.has(child) || !remoteListsDescendant(state, child, guid)) return true;
+      deferredChildren = true;
+      return false;
+    });
+    if (deferredChildren) {
+      if (!state.dirty[folder.id]) markDirty(state, folder.id, state.remoteRaw[guid]?.modifiedMs ?? nowMs);
+      if (oldParent === parentGuid && state.remoteRaw[guid]?.cleartext.title === folder.title && sameChildren(children, remoteChildren)) continue;
+    }
     const include =
       newlyIssued.has(folder.id) ||
       state.remoteRaw[guid] === undefined || // no server record — must upload
@@ -669,11 +764,12 @@ export async function buildUploadSet(
     const base = remoteCleartextOf(state, guid);
     records.push({
       localId: folder.id,
+      ...(deferredChildren ? { deferredChildren } : {}),
       guid,
       cleartext: {
         ...base,
         id: guid,
-        parentid: folder.parentFolderId ? guidOf.get(folder.parentFolderId)! : MOBILE_ROOT_ID,
+        parentid: parentGuid,
         parentName: folder.parentFolderId ? folderById.get(folder.parentFolderId)!.title : MOBILE_ROOT_ID,
         type: "folder",
         title: folder.title,
@@ -723,13 +819,17 @@ export async function buildUploadSet(
   // Cleartext is exactly {id, deleted: true} — no base merge (D5).
   const remoteByParent = indexChildren(Object.entries(state.remoteRaw), ([, entry]) => typeof entry.cleartext.parentid === "string" ? entry.cleartext.parentid : undefined);
   for (const [localId, entry] of Object.entries(state.pendingDeletes)) {
+    if (withheld.has(entry.guid) || protectedGuids.has(entry.guid) || RESERVED_GUIDS.has(entry.guid)) continue;
     if (state.remoteRaw[entry.guid]?.cleartext.type === "folder") {
       const children = [...(remoteChildrenOf(state, entry.guid) ?? []), ...(remoteByParent.get(entry.guid) ?? []).map(([guid]) => guid)];
-      if (children.some(guid => !tombstonedGuids.has(guid) && !guidOf.has(state.localIdByGuid[guid] ?? ""))) {
+      if (children.some(guid => {
+        const actualParent = state.remoteRaw[guid]?.cleartext.parentid;
+        if (protectedGuids.has(guid) && actualParent !== entry.guid && hasReadOnlyAncestor(state, guid)) return false;
+        return !tombstonedGuids.has(guid) && !guidOf.has(state.localIdByGuid[guid] ?? "");
+      })) {
         throw new Error("Cannot delete a Firefox folder with unrepresented children");
       }
     }
-    if (protectedGuids.has(entry.guid) || RESERVED_GUIDS.has(entry.guid)) continue;
     records.push({
       localId,
       guid: entry.guid,
@@ -740,6 +840,27 @@ export async function buildUploadSet(
   }
 
   return records;
+}
+
+function remoteListsDescendant(state: OutboundState, root: string, target: string) {
+  const pending = new Set(remoteChildrenOf(state, root));
+  for (const id of pending) {
+    if (id === target) return true;
+    for (const child of remoteChildrenOf(state, id) ?? []) pending.add(child);
+  }
+  return false;
+}
+
+function hasReadOnlyAncestor(state: OutboundState, guid: string) {
+  const seen = new Set([guid]);
+  let parent = state.remoteRaw[guid]?.cleartext.parentid;
+  while (typeof parent === "string" && !seen.has(parent)) {
+    if (READ_ONLY_ROOTS.has(parent)) return true;
+    if (state.remoteRaw[parent]?.cleartext.type !== "folder") return false;
+    seen.add(parent);
+    parent = state.remoteRaw[parent]?.cleartext.parentid;
+  }
+  return false;
 }
 
 function byFolderAll(byFolder: Map<string, LocalBookmark[]>): LocalBookmark[] {
@@ -756,6 +877,7 @@ function assembleChildren(
   state: OutboundState,
   guidOf: Map<string, string>,
   tombstonedGuids: Set<string>,
+  held: Set<string>,
   remoteChildren: string[] | null,
   localItems: { id: string }[]
 ): string[] {
@@ -766,7 +888,10 @@ function assembleChildren(
     for (const childGuid of remoteChildren) {
       if (seen.has(childGuid)) continue;
       const localId = state.localIdByGuid[childGuid];
-      if (localId !== undefined) {
+      if (held.has(childGuid)) {
+        result.push(childGuid);
+        seen.add(childGuid);
+      } else if (localId !== undefined) {
         // Belongs here only if the local item still lives in this container
         // under this GUID; otherwise it was deleted, moved out, or protected.
         if (members.has(localId) && guidOf.get(localId) === childGuid) {
@@ -829,21 +954,11 @@ function resolveDateAdded(
 function collectProtectedGuids(tree: SyncTree | null): Set<string> {
   const protectedGuids = new Set<string>();
   if (!tree) return protectedGuids;
-  const protectedRoots = new Set<string>([
-    WIRE_ROOT_GUIDS.menu,
-    WIRE_ROOT_GUIDS.toolbar,
-    WIRE_ROOT_GUIDS.unfiled,
-    ROOT_GUIDS.menu,
-    ROOT_GUIDS.toolbar,
-    ROOT_GUIDS.unfiled,
-  ]);
-  const visit = (node: SyncNode): void => {
+  const queue = tree.roots.filter(root => READ_ONLY_ROOTS.has(root.guid));
+  for (const node of queue) {
+    if (protectedGuids.has(node.guid)) continue;
     protectedGuids.add(node.guid);
-    node.children?.forEach(visit);
-  };
-  for (const root of tree.roots) {
-    if (root.guid === UNRESOLVED_PARENT_GUID) continue;
-    if (protectedRoots.has(root.guid)) visit(root);
+    for (const child of node.children ?? []) queue.push(child);
   }
   return protectedGuids;
 }

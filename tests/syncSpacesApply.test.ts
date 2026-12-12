@@ -9,6 +9,8 @@ import {
   uniqueWorkspaceName,
   type SpacesApplyHost,
 } from "../src/domains/sync/lib/spacesApply";
+import { outboundBookmarkChanges } from "../src/domains/sync/lib/changeDetector";
+import { localBookmarkSnapshot } from "../src/domains/sync/lib/localBookmarkAdapter";
 import type { SyncedSpacesTree } from "../src/domains/sync/lib/model";
 
 function bookmarkHost(get: () => Snapshot, set: (next: Snapshot) => Snapshot): Pick<SpacesApplyHost, "syncPutFolder" | "syncPutBookmark" | "syncRemoveFolder" | "syncRemoveBookmark"> {
@@ -145,9 +147,40 @@ describe("applySyncedSpacesTree", () => {
     expect(snap.bookmarks).toEqual([{ id: first.bookmarkByRemote.page!, workspaceId, title: page.title, url: page.url, folderId: first.folderByRemote["child-b"]! }]);
     const conflict = tree("a");
     conflict.spaces.push({ uuid: "other", name: "Visible", children: conflict.spaces[0]!.children.splice(1) });
-    const before = snap;
-    await expect(applySyncedSpacesTree(conflict, host, second)).rejects.toThrow("owner");
-    expect(snap).toBe(before);
+    const moved = second.folderByRemote.b!;
+    let previous = second;
+    for (const published of [undefined, undefined, { visible: "other" }]) {
+      const next = await applySyncedSpacesTree(conflict, host, previous, published);
+      previous = next;
+      expect(next.folderByRemote.b).toBe(moved);
+      expect(snap.bookmarkFolders?.find(f => f.id === moved)?.workspaceId).toBe(workspaceId);
+      expect(snap.bookmarks?.find(b => b.id === second.bookmarkByRemote.page)?.folderId).toBe(second.folderByRemote["child-a"]);
+      expect(snap.bookmarkFolders?.some(f => f.workspaceId === "visible")).toBe(false);
+    }
+  });
+
+  for (const discard of [false, true]) test(`Zen folder removals only dirty surviving promoted items (discard: ${discard})`, async () => {
+    const workspaceId = discard ? "dupe" : "base";
+    const row = (id: string, parentFolderId = "") => ({ id, title: id, workspaceId, parentFolderId });
+    let snap: Snapshot = { version: 1, revision: 0, activeWorkspaceId: "base", activeTabId: "", keyBindings: [],
+      workspaces: [{ id: "base", name: "Work" }, { id: "dupe", name: discard ? "Work 2" : "Other" }], tabs: [],
+      bookmarkFolders: [row("p"), row("c", "p"), ...(discard ? [] : [row("survivor", "p")])], bookmarks: [] };
+    const dirty = new Set<string>();
+    const unexpected = () => { throw Error("Unexpected command"); };
+    const host: SpacesApplyHost = { getSnapshot: () => snap, ...bookmarkHost(() => snap, next => snap = next),
+      syncRemoveFolder: async ({ itemId }) => {
+        const next = { ...snap, bookmarkFolders: snap.bookmarkFolders!.filter(f => f.id !== itemId).map(f => f.parentFolderId === itemId ? { ...f, parentFolderId: "" } : f) };
+        const diff = outboundBookmarkChanges(localBookmarkSnapshot(snap), localBookmarkSnapshot(next), true);
+        expect(diff.deleted).toEqual([]);
+        diff.changed.forEach(id => dirty.add(id));
+        return snap = next;
+      }, removeWorkspace: async id => snap = { ...snap, workspaces: snap.workspaces.filter(w => w.id !== id) },
+      activateWorkspace: unexpected, createWorkspace: unexpected, renameWorkspace: unexpected, moveWorkspace: unexpected,
+      createTab: unexpected, closeTab: unexpected, renameTab: unexpected, setPinned: unexpected, setFavorite: unexpected };
+    const bindings = await applySyncedSpacesTree({ essentials: [], spaces: [{ uuid: "s", name: "Work", children: [] }] }, host,
+      { ...emptySpacesBindings(), folderByRemote: { parent: "p", child: "c" } });
+    expect(bindings.folderByRemote).toEqual({});
+    expect([...dirty]).toEqual(discard ? [] : ["survivor"]);
   });
 
   test("creates workspaces, favorites, folders and pinned tabs", async () => {

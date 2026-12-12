@@ -182,6 +182,7 @@ export interface SyncHttpError extends Error {
 /** Local bookmark (native domain.rs Bookmark). */
 export interface LocalBookmark {
   id: string;
+  workspaceId?: string;
   title: string;
   url: string;
   /** "" (absent in legacy snapshots) = root level; otherwise a folder id. */
@@ -190,6 +191,7 @@ export interface LocalBookmark {
 
 export interface LocalBookmarkFolder {
   id: string;
+  workspaceId?: string;
   title: string;
   parentFolderId?: string;
 }

@@ -83,6 +83,8 @@ import {
   markDirty,
   noteRemoteRecord,
   mobileEntries,
+  bookmarkHolds,
+  folderCycleCut,
   rememberRemovedParent,
   RESERVED_GUIDS,
   reconcileLocalToRemote,
@@ -1395,19 +1397,28 @@ export class SyncStore {
     }
     const deleted = new Set(tombstones.map(record => record.guid));
     const mobile = mobileEntries(this.outbound);
-    const rank = new Map(mobile.map(([guid], index) => [guid, index]));
+    const deletionScope = this.outbound.removedMobileParents?.length ? mobileEntries(this.outbound, true) : mobile;
+    const rank = new Map(deletionScope.map(([guid], index) => [guid, index]));
     tombstones.sort((a, b) => (rank.get(b.guid) ?? -1) - (rank.get(a.guid) ?? -1));
-    const mobileFolders = new Set(mobile.filter(([, entry]) => entry.cleartext.type === "folder").map(([guid]) => guid));
+    const mobileFolders = new Set(deletionScope.filter(([, entry]) => entry.cleartext.type === "folder").map(([guid]) => guid));
     const ordered = mobile.filter(([guid, { cleartext }]) => {
       if (deleted.has(cleartext.parentid as string)) deleted.add(guid);
       return !deleted.has(guid);
     });
     const pending = new Map(Object.entries(this.outbound.pendingDeletes).map(([id, entry]) => [entry.guid, { id, ...entry }]));
+    const snapshot = adapter?.getLocalSnapshot();
+    let held = snapshot ? bookmarkHolds(this.outbound, snapshot) : { local: new Set<string>(), remote: new Set<string>() };
+    const parents = new Map(snapshot?.bookmarkFolders.map(f => [f.id, f.parentFolderId ?? ""]));
+    const owners = new Map([...(snapshot?.bookmarkFolders ?? []), ...(snapshot?.bookmarks ?? [])].map(item => [item.id, item.workspaceId]));
     const live = ordered.filter(([guid]) => updated.has(guid) || !this.outbound.localIdByGuid[guid])
       .map(([guid, entry]) => ({ guid, payload: entry.cleartext as BookmarkRecord, modifiedSeconds: entry.modifiedMs / 1000 }));
     for (const { guid, payload, modifiedSeconds } of [...live, ...tombstones]) {
       if (generation !== this.generation) return ops.length;
       if (RESERVED_GUIDS.has(guid)) continue;
+      if (held.remote.has(guid)) {
+        if (payload.deleted) delete this.outbound.remoteRaw[guid];
+        continue;
+      }
       const modifiedMs = Math.round(modifiedSeconds * 1000);
       if (payload.deleted === true) {
         const localId = this.outbound.localIdByGuid[guid];
@@ -1435,15 +1446,35 @@ export class SyncStore {
       if (deletion && resolveValueConflict(deletion.changedAtMs, modifiedMs) === "local") continue;
 
       if (!adapter) continue;
-      const parent = payload.parentid === MOBILE_ROOT_ID ? "" : this.outbound.localIdByGuid[String(payload.parentid)];
+      let parent = payload.parentid === MOBILE_ROOT_ID ? "" : this.outbound.localIdByGuid[String(payload.parentid)];
       if (parent === undefined) continue;
       const localId = this.outbound.localIdByGuid[guid] ?? null;
+      if (localId && parent && owners.get(localId) && owners.get(parent) && owners.get(localId) !== owners.get(parent)) {
+        held = bookmarkHolds(this.outbound, adapter.getLocalSnapshot(), [localId], [guid]);
+        continue;
+      }
       const localChanged = localId ? this.outbound.dirty[localId]?.changedAtMs : null;
       if (resolveValueConflict(localChanged, modifiedMs) === "local") continue;
       const title = typeof payload.title === "string" ? payload.title : "";
+      let repairParent = false;
       let op: LocalApplyOp;
-      if (payload.type === "folder") op = { kind: "upsertFolder", parentFolderId: parent, localId, title, guid };
-      else if (payload.type === "bookmark" && typeof payload.bmkUri === "string") {
+      if (payload.type === "folder") {
+        const cut = localId && parent ? folderCycleCut(this.outbound, parents,
+          (id, mapped) => rank.has(mapped) && !held.local.has(id), { id: localId, guid, time: modifiedMs, parent }) : null;
+        if (cut && cut === localId) {
+          parent = "";
+          repairParent = true;
+        } else if (cut) {
+          const folder = adapter.getLocalSnapshot().bookmarkFolders.find(f => f.id === cut);
+          if (!folder) throw new Error("Missing cyclic Firefox bookmark folder");
+          const detach: LocalApplyOp = { kind: "upsertFolder", localId: cut, title: folder.title, parentFolderId: "" };
+          await adapter.applyIncoming([detach]);
+          if (generation !== this.generation) return ops.length;
+          ops.push(detach);
+          parents.set(cut, "");
+        }
+        op = { kind: "upsertFolder", parentFolderId: parent, localId, title, guid };
+      } else if (payload.type === "bookmark" && typeof payload.bmkUri === "string") {
         op = { kind: "upsertBookmark", folderId: parent, localId, title, guid, url: payload.bmkUri };
       } else continue;
       await adapter.applyIncoming([op]);
@@ -1451,11 +1482,18 @@ export class SyncStore {
       ops.push(op);
       if (deletion) delete this.outbound.pendingDeletes[deletion.id];
       const bound = this.outbound.localIdByGuid[guid];
-      if (bound) delete this.outbound.dirty[bound];
+      if (bound) {
+        if (payload.type === "folder") {
+          parents.set(bound, parent);
+          if (!owners.has(bound)) owners.set(bound, owners.get(parent) ?? adapter.getLocalSnapshot().bookmarkFolders.find(f => f.id === bound)?.workspaceId);
+        }
+        if (repairParent) markDirty(this.outbound, bound, modifiedMs);
+        else delete this.outbound.dirty[bound];
+      }
     }
 
     const scoped = new Set(ordered.map(([guid]) => guid));
-    const structureOps = this.buildStructureOps(records.filter(record => record.guid === MOBILE_ROOT_ID || scoped.has(record.guid)));
+    const structureOps = this.buildStructureOps(records.filter(record => record.guid === MOBILE_ROOT_ID || (scoped.has(record.guid) && !held.remote.has(record.guid))), held.remote);
     if (adapter && structureOps.length > 0 && generation === this.generation) {
       await adapter.applyIncoming(structureOps);
       ops.push(...structureOps);
@@ -1474,7 +1512,7 @@ export class SyncStore {
       guid: string;
       payload: BookmarkRecord;
       modifiedSeconds: number;
-    }>
+    }>, held: ReadonlySet<string>
   ): LocalApplyOp[] {
     if (!this.localAdapter) return [];
     const ops: LocalApplyOp[] = [];
@@ -1507,7 +1545,7 @@ export class SyncStore {
         const rootBookmarkIds: string[] = [];
         for (const childGuid of children) {
           const localId = this.outbound.localIdByGuid[childGuid];
-          if (!localId) continue;
+          if (!localId || held.has(childGuid)) continue;
           const cleartext = this.outbound.remoteRaw[childGuid]?.cleartext;
           if (cleartext?.type !== "bookmark" || cleartext.parentid !== guid || this.outbound.dirty[localId]) continue;
           rootBookmarkIds.push(localId);
@@ -1531,7 +1569,7 @@ export class SyncStore {
       const orderedLocalIds: string[] = [];
       for (const childGuid of children) {
         const childLocalId = this.outbound.localIdByGuid[childGuid];
-        if (!childLocalId) continue;
+        if (!childLocalId || held.has(childGuid)) continue;
         const child = this.outbound.remoteRaw[childGuid]?.cleartext;
         if (child?.type !== "bookmark" || child.parentid !== guid || this.outbound.dirty[childLocalId]) continue;
         orderedLocalIds.push(childLocalId);
