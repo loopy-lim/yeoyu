@@ -132,6 +132,8 @@ try {
       customColor: "#00ff00",
     }).sidebar
   );
+  assert.equal(choice("Midnight").props.accessibilityState.checked, true);
+  assert.equal(button("Save current theme").props.disabled, false);
   await act(() => choice("System").props.onPress());
   assert.equal(
     previewBackground(),
@@ -186,8 +188,26 @@ try {
   assert.equal(current!.savedTheme, undefined);
   await act(() => input().props.onChangeText("#abcdef"));
   await act(() => choice("Sage").props.onPress());
+  assert.equal(input().props.value, "#abcdef");
+  assert.equal(current!.customColor, "#123456");
+  assert.ok(discardColor);
+  await act(() => discardColor!());
+  discardColor = undefined;
   assert.equal(current!.customColor, "#82b478");
+  await act(() => input().props.onChangeText("#abcdef"));
+  const beforeReselect = actions.length;
+  await act(() => choice("Sage").props.onPress());
+  assert.equal(actions.length, beforeReselect);
+  assert.equal(discardColor, undefined);
+  assert.equal(input().props.value, "#abcdef");
+  await act(() => button("Discard draft").props.onPress());
+  await act(() => choice("Dark").props.onPress());
   await act(() => choice("Midnight").props.onPress());
+  assert.equal(current!.customColor, "#82b478");
+  assert.equal(current!.colorMode, "dark");
+  assert.ok(discardColor);
+  await act(() => discardColor!());
+  discardColor = undefined;
   assert.equal(current!.customColor, "#7d94d4");
   await act(() => choice("My theme").props.onPress());
   assert.equal(current!.customColor, "#123456");

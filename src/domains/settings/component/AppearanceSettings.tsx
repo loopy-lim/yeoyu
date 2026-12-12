@@ -70,9 +70,8 @@ export function AppearanceSettings({
   const { tr } = useI18n();
   const systemScheme = useColorScheme();
   const resolvedMode = resolveColorMode(ui.colorMode, systemScheme);
-  const [editorVersion, setEditorVersion] = useState(0);
-  // A new saved seed remounts the editor below, while ordinary app renders
-  // preserve the draft. Typing never changes the persisted appearance.
+  const [draft, setDraft] = useState<string | null>(null);
+  const initial = ui.customColor ?? WORKSPACE_PALETTE[0];
   const source = ui.colorSource ?? "space";
   const sourceDescriptions: Record<ColorSource, string> = {
     space: tr("color.spaceHelp", {
@@ -113,14 +112,14 @@ export function AppearanceSettings({
     current.colorSource === preset.colorSource && current.customColor === preset.customColor;
   const saved = ui.savedTheme;
   const apply = (preset: ThemePreset) => {
+    if (matches(preset)) return;
     const confirm = () => {
       onChange({ type: "applyTheme", preset });
-      setEditorVersion((version) => version + 1);
+      setDraft(null);
     };
-    const color = ui.customColor;
-    if (saved && color && color !== saved.customColor && color !== preset.customColor &&
-        color !== sage.customColor && color !== midnight.customColor) {
-      Alert.alert(tr("color.replaceColor"), tr("color.replaceColorHelp", { color }), [
+    const unsavedTheme = saved && !matches(saved) && !matches(sage) && !matches(midnight);
+    if (unsavedTheme || (draft !== null && draft !== initial)) {
+      Alert.alert(tr("color.replaceColor"), tr("color.replaceColorHelp"), [
         { text: tr("common.cancel"), style: "cancel" },
         { text: tr("color.discardColor"), style: "destructive", onPress: confirm },
       ]);
@@ -128,7 +127,7 @@ export function AppearanceSettings({
     }
     confirm();
   };
-  const canSave = hydrated && !matches(sage) && !matches(midnight) && (!saved || !matches(saved));
+  const canSave = hydrated && (!saved || !matches(saved));
   return (
     <>
       <SettingsGroup first heading={tr("color.themes")}>
@@ -213,10 +212,14 @@ export function AppearanceSettings({
         </View>
       </SettingsGroup>
       <CustomColorEditor
-        key={`${ui.customColor ?? "unset"}:${editorVersion}`}
         ui={ui}
         hydrated={hydrated}
-        onChange={onChange}
+        draft={draft ?? initial}
+        setDraft={setDraft}
+        onApply={(color) => {
+          onChange({ type: "setCustomColor", color });
+          setDraft(null);
+        }}
         resolvedMode={resolvedMode}
       />
       <SettingsGroup className={cn(c.group, c.groupUnheaded)}>
@@ -230,7 +233,7 @@ export function AppearanceSettings({
             accessibilityState={{ disabled: !hydrated }}
             onPress={() => {
               onChange({ type: "resetColors" });
-              setEditorVersion((version) => version + 1);
+              setDraft(null);
             }}
             className={cn(
               settingsClasses.action,
@@ -272,17 +275,20 @@ export function AppearanceSettings({
 function CustomColorEditor({
   ui,
   hydrated,
-  onChange,
+  draft,
+  setDraft,
+  onApply,
   resolvedMode,
 }: {
   ui: UiPreferences;
   hydrated: boolean;
-  onChange(action: UiPreferenceAction): void;
+  draft: string;
+  setDraft(value: string | null): void;
+  onApply(color: string): void;
   resolvedMode: ResolvedColorMode;
 }) {
   const initial = ui.customColor ?? WORKSPACE_PALETTE[0];
   const { tr } = useI18n();
-  const [draft, setDraft] = useState(initial);
   const color = normalizeCustomColor(draft);
   const preview = useMemo(
     () =>
@@ -340,7 +346,7 @@ function CustomColorEditor({
           maxLength={32}
           className={c.input}
           onSubmitEditing={() => {
-            if (hydrated && color) onChange({ type: "setCustomColor", color });
+            if (hydrated && color) onApply(color);
           }}
         />
         {!color && (
@@ -386,7 +392,7 @@ function CustomColorEditor({
             accessibilityRole="button"
             disabled={!hydrated || !color || applied}
             accessibilityState={{ disabled: !hydrated || !color || applied }}
-            onPress={() => color && onChange({ type: "setCustomColor", color })}
+            onPress={() => color && onApply(color)}
             className={cn(
               c.choice,
               choiceClasses({
@@ -403,7 +409,7 @@ function CustomColorEditor({
             accessibilityRole="button"
             disabled={!hydrated || draft === initial}
             accessibilityState={{ disabled: !hydrated || draft === initial }}
-            onPress={() => setDraft(initial)}
+            onPress={() => setDraft(null)}
             className={cn(
               c.choice,
               choiceClasses({ disabled: !hydrated || draft === initial })
