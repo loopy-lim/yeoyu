@@ -6,12 +6,17 @@ import { expect, test } from "bun:test";
 // touchTargets uses for component renders. The probe prints one JSON object:
 // { scenarios: [{ name, error }] } with error null when the scenario passed.
 const probe = `
-  import { mock } from 'bun:test';
+  import { expect, mock } from 'bun:test';
+  import { Button } from '@unikit-bridge/ui';
+  import { appClasses } from './src/shared/ui/constants/appStyles';
+  import { resolveTestClassNames } from './tests/uniwindTestHarness';
   import React from 'react';
   import { act, create } from 'react-test-renderer';
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const View = React.forwardRef((props, ref) => {
-    React.useImperativeHandle(ref, () => ({ measureInWindow: () => {} }));
+    React.useImperativeHandle(ref, () => ({
+      measureInWindow: (callback) => callback(0, 0, 427, 832),
+    }));
     return React.createElement('View', props, props.children);
   });
   let dismissals = 0;
@@ -32,9 +37,6 @@ const probe = `
     Path: 'Path',
     Rect: 'Rect',
     Stop: 'Stop',
-  }));
-  mock.module('@unikit-bridge/ui', () => ({
-    Button: (props) => React.createElement('UnikitButton', props),
   }));
   mock.module('./src/shared/ui/component/ChromeIcon', () => ({ ChromeIcon: 'ChromeIcon' }));
   mock.module('./src/domains/navigation/component/Favicon', () => ({ Favicon: 'Favicon' }));
@@ -66,7 +68,7 @@ const probe = `
   const button = (tree, label) => {
     const nodes = tree.root.findAll(
       (node) =>
-        typeof node.type === 'string' &&
+        (typeof node.type === 'string' || node.type === Button) &&
         typeof node.props.onPress === 'function' &&
         node.props.accessibilityLabel === label
     );
@@ -134,6 +136,21 @@ const probe = `
       assert(JSON.stringify(updates) === '[[]]', 'updates: ' + JSON.stringify(updates));
       press(button(tree, 'Done'));
       button(tree, 'Add shortcut');
+    }],
+    ['the shortcut editor makes room for 44dp actions above the keyboard', () => {
+      const tree = mountPage({ shortcuts: [], keyboardInset: 332, visibleHeight: 442 });
+      const clock = () => tree.root.findAllByProps({ className: appClasses.newTabClockTime });
+      assert(clock().length > 0, 'missing dashboard clock');
+      press(button(tree, 'Add shortcut'));
+      assert(clock().length === 0, 'clock crowds the shortcut editor');
+      for (const label of ['Cancel', 'Add shortcut']) {
+        const action = button(tree, label).findByType('button');
+        expect(resolveTestClassNames(action.props.className)).toMatchObject({
+          height: 'auto', minHeight: 44, flexGrow: 1,
+        });
+      }
+      press(button(tree, 'Cancel'));
+      assert(clock().length > 0, 'clock did not return after cancel');
     }],
     ['adding validates the address before persisting', () => {
       const updates = [];
@@ -235,7 +252,7 @@ test("new-tab dashboard scenarios pass in an isolated render process", async () 
   const results: { name: string; error: string | null }[] = JSON.parse(
     out.slice(marker + "@@RESULTS@@".length)
   ).scenarios;
-  expect(results).toHaveLength(8);
+  expect(results).toHaveLength(9);
   for (const scenario of results)
     expect(scenario.error).toBeNull();
   // A non-zero exit with results means an unhandled render error escaped.

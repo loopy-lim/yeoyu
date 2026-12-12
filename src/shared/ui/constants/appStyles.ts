@@ -109,7 +109,7 @@ export const appClasses = {
   // keep their own density; hitSlop in App.tsx widens the target past the
   // 32dp visual — vertically the toolbar row bounds the effective target.
   littleArcPromoteButton:
-    "h-[32px] px-lg rounded-control bg-accent-strong flex-row items-center gap-xs border border-accent-strong active:opacity-90",
+    "h-[32px] px-lg rounded-(--radius-control) bg-accent-strong flex-row items-center gap-xs border border-accent-strong active:bg-accent-strong active:opacity-90",
   littleArcActions: "flex-row items-center gap-lg",
   littleArcActionsCompact: "gap-sm",
   compactNavigation: "flex-1 flex-row items-center gap-md",

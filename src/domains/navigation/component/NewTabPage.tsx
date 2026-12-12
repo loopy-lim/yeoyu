@@ -196,7 +196,9 @@ export function NewTabPage({
       >
         <PaperSurface wash />
         <View className={cn(c.newTabPanel, "max-h-full min-h-0")}>
-          <DashboardClock language={language} />
+          {(!adding || newTabKeyboardInset === 0) && (
+            <DashboardClock language={language} />
+          )}
           <AddressBox
             onPaper
             engine={engine}
@@ -337,7 +339,7 @@ export function NewTabPage({
                 <View className="flex-row flex-wrap gap-md">
                   <UnikitButton
                     variant="secondary"
-                    className="grow"
+                    className={cn(c.actionButton, "grow")}
                     accessibilityLabel={tr("common.cancel")}
                     onPress={cancelAdding}
                   >
@@ -345,7 +347,7 @@ export function NewTabPage({
                   </UnikitButton>
                   <UnikitButton
                     variant="default"
-                    className="grow"
+                    className={cn(c.actionButton, "grow")}
                     disabled={!draftUrl.trim()}
                     accessibilityLabel={tr("chrome.addShortcut")}
                     onPress={submitShortcut}
