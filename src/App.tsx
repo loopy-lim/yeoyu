@@ -86,8 +86,7 @@ import {
 } from "@/domains/sync/query/syncPresentation";
 import { history } from "@/domains/navigation/lib/history";
 import {
-  SEARCH_ENGINES,
-  type SearchEngineId,
+  searchEngineOptions,
   type SuggestionSources,
 } from "@/domains/navigation/query/suggestions";
 import { CommandRegistry, type ProductCommand } from "@/domains/settings/lib/commandRegistry";
@@ -175,7 +174,7 @@ import { ThemeScope, useTierSizes } from "@/shared/ui/component/ThemeScope";
 import { withUniwind } from "uniwind";
 import { SpaceColorPicker } from "@/domains/workspaces/component/SpaceColorPicker";
 import type { SpacePalette } from "@/domains/workspaces/lib/spacePalette";
-import { initialSpacePalette, spacePaletteColor, motion as motionTokens, phoneSize, resolveTheme, size, space } from "@/shared/ui/constants/theme";
+import { editedSpaceStyle, initialSpacePalette, spacePaletteColor, motion as motionTokens, phoneSize, resolveTheme, size, space } from "@/shared/ui/constants/theme";
 import {
   compactToolbarVisibleExtensions,
   denseVerticalHitSlop,
@@ -199,6 +198,7 @@ import {
   type SidebarFolder,
 } from "@/domains/workspaces/query/sidebarPresentation";
 import { AddressBox } from "@/domains/navigation/component/AddressBox";
+import { suggestionScope } from "@/domains/navigation/query/remoteSuggestions";
 import { NewTabPage } from "@/domains/navigation/component/NewTabPage";
 import { PaperSurface } from "@/shared/ui/component/PaperSurface";
 import { SettingsGroup } from "@/domains/settings/component/kit";
@@ -564,9 +564,14 @@ function BrowserApp() {
   useEffect(() => { if (editingId && editingId !== activeWorkspace?.id) closeSpaces(); }, [editingId, activeWorkspace?.id, closeSpaces]);
   const draft = spaceSwitcher && editingId === activeWorkspace?.id ? spaceEdit?.value : undefined;
   const savedPalette = activeWorkspace && ui.spacePalettes?.[activeWorkspace.id];
+  const activeStyle = useMemo(
+    () => draft ? editedSpaceStyle(draft, savedPalette, activeWorkspace?.color) : savedPalette,
+    [draft, savedPalette, activeWorkspace?.color]
+  );
+  const hasWallpaper = !!activeStyle?.wallpaper;
   const markerColor = (w: { id: string; color?: string }) => {
-    const palette = w.id === activeWorkspace?.id && draft ? draft : ui.spacePalettes?.[w.id];
-    return palette ? spacePaletteColor(palette) : w.color;
+    const palette = w.id === activeWorkspace?.id ? activeStyle : ui.spacePalettes?.[w.id];
+    return palette && "hue" in palette ? spacePaletteColor(palette) : w.color;
   };
   const activeColor = activeWorkspace && markerColor(activeWorkspace);
   const systemColorScheme = useColorScheme();
@@ -593,8 +598,9 @@ function BrowserApp() {
     ]
   );
   const theme = useMemo(() => draft
-    ? resolveTheme({ appearance: ui.appearance, colorMode: ui.colorMode, colorSource: 'space' }, '', systemColorScheme, draft)
-    : committedTheme, [draft, committedTheme, ui.appearance, ui.colorMode, systemColorScheme]);
+    ? resolveTheme(activeStyle && "hue" in activeStyle ? { ...ui, colorSource: "space" } : ui,
+        activeWorkspace?.color, systemColorScheme, activeStyle)
+    : committedTheme, [draft, committedTheme, ui, activeWorkspace?.color, systemColorScheme, activeStyle]);
   // BrowserApp owns the provider, so useContext here would lag one render
   // behind a theme change; feed the fresh theme straight into the sheet.
   useEffect(() => {
@@ -1457,7 +1463,7 @@ function BrowserApp() {
     ? {
         workspaces: state.workspaces.map(w => ({ ...w, color: markerColor(w) })),
         onEditColor: uiHydrated && activeWorkspace ? () => {
-          setSpaceEdit({ id: activeWorkspace.id, value: savedPalette ?? initialSpacePalette(activeWorkspace.color) });
+          setSpaceEdit({ id: activeWorkspace.id, value: { ...initialSpacePalette(activeWorkspace.color), ...savedPalette } });
         } : undefined,
         activeWorkspaceId: state.activeWorkspaceId,
         counts: Object.fromEntries(
@@ -2582,6 +2588,10 @@ function BrowserApp() {
     setAppLifecycleState(AppState.currentState);
     return () => subscription.remove();
   }, []);
+  const remoteScope = suggestionScope(
+    uiHydrated && ui.remoteSuggestions && appLifecycleState === "active" && !activePrivate && !isLittleArc,
+    targetTab
+  );
   const sidebarWindow = useRef({
     acceptedCompact: compactWindow,
     recovering: false,
@@ -4277,7 +4287,7 @@ function BrowserApp() {
                   isLittleArc && { width: 0, display: "none" },
                 ]}
               >
-                {!contentFullscreen && !isLittleArc && <PaperSurface />}
+                {!contentFullscreen && !isLittleArc && <PaperSurface wash={hasWallpaper} />}
                 <SidebarLayer
                   visible={
                     sidebarMotion.expanded && !contentFullscreen && !isLittleArc
@@ -5528,6 +5538,7 @@ function BrowserApp() {
                     renderSplit?.orientation === "vertical" && c.panesVertical
                   )}
                 >
+                  {hasWallpaper && !first && !second && !gridTabs.length && <PaperSurface wash />}
                   {[first, second, ...gridTabs].filter(Boolean).map((tab, index) => {
                     const item = tab!;
                     const hiddenByFullscreen =
@@ -5759,6 +5770,7 @@ function BrowserApp() {
                                     }
                                     reducedMotion={reducedMotion}
                                     engine={ui.searchEngine}
+                                    remoteScope={!quickOpen && item.id === remoteScope ? remoteScope : undefined}
                                     siteSearches={ui.siteSearches}
                                     suggestions={suggestionSources}
                                     commands={registry.entries(language)}
@@ -6483,7 +6495,7 @@ function BrowserApp() {
                   followsSpace={!ui.colorSource || ui.colorSource === 'space'}
                   onClose={closeSpaces} onChange={(value) => setSpaceEdit(current => current?.id === activeWorkspace.id ? { ...current, value } : current)}
                   onApply={() => {
-                    updateUi({ type: 'setSpacePalette', id: activeWorkspace.id, palette: draft });
+                    updateUi({ type: 'setSpacePalette', id: activeWorkspace.id, palette: activeStyle ?? null });
                     closeSpaces();
                   }} />
               ) : spaceSwitcherProps && (spaceBottomSheet ? (
@@ -6552,6 +6564,7 @@ function BrowserApp() {
                     softInput={quickOpenSoft}
                     reducedMotion={reducedMotion}
                     engine={ui.searchEngine}
+                    remoteScope={remoteScope}
                     siteSearches={ui.siteSearches}
                     value={
                       quickOpenEdit && targetUrl !== NEW_TAB_URL
@@ -7136,8 +7149,8 @@ function BrowserApp() {
                                 {tr("browsing.searchEngineHelp")}
                               </Text>
                             </View>
-                            {(["google", "naver", "duckduckgo"] as const).map(
-                              (searchEngine, index) => {
+                            {searchEngineOptions(ui.siteSearches).map(
+                              ({ id: searchEngine, label }, index, engines) => {
                                 const selected = ui.searchEngine === searchEngine;
                                 return (
                                   <Pressable
@@ -7150,7 +7163,7 @@ function BrowserApp() {
                                     disabled={!uiHydrated}
                                     className={cn(
                                       "min-h-[46px] px-xxl py-md flex-row items-center gap-lg active:opacity-pressed",
-                                      index < 2 &&
+                                      index < engines.length - 1 &&
                                         "border-b-hairline-width border-b-hairline"
                                     )}
                                     onPress={() =>
@@ -7173,12 +7186,28 @@ function BrowserApp() {
                                       )}
                                     </View>
                                     <Text className={cn(c.optionTitle, "flex-1")}>
-                                      {SEARCH_ENGINES[searchEngine].label}
+                                      {label}
                                     </Text>
                                   </Pressable>
                                 );
                               }
                             )}
+                          </SettingsGroup>
+                          <SettingsGroup>
+                            <SettingsRow
+                              last
+                              title={tr("browsing.remoteSuggestions")}
+                              summary={tr("browsing.remoteSuggestionsHelp")}
+                            >
+                              <Switch
+                                accessibilityLabel={tr("browsing.remoteSuggestions")}
+                                disabled={!uiHydrated}
+                                value={ui.remoteSuggestions}
+                                onValueChange={(enabled) => updateUi({ type: "setRemoteSuggestions", enabled })}
+                                trackColor={{ false: theme.switchOff, true: theme.accent }}
+                                thumbColor={theme.surfaceElevated}
+                              />
+                            </SettingsRow>
                           </SettingsGroup>
                           <SiteSearchSettings
                             entries={ui.siteSearches}

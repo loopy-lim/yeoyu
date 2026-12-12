@@ -14,6 +14,12 @@ Yeoyu doesn't copy previously shared cookies into the new containers. You may ne
 
 Private tabs stay out of normal session snapshots and browsing history. Site permissions are one time only. Files you download and bookmarks you create can remain after you close the tab.
 
+## Where does text I type in the address bar go?
+
+**Settings → Browsing and search → Show online search suggestions** is off by default. When enabled, the address bar and new tab page in regular tabs send text as you type to your selected provider: Google, Naver or DuckDuckGo. This happens before you press Enter. Leave it off when typing sensitive information.
+
+Private tabs, custom engines and site search keywords don't request online suggestions. Turning suggestions off keeps local results and doesn't stop a submitted search from going to the search engine.
+
 ## How do I move to a new device?
 
 For bookmarks alone, choose **Export bookmarks as HTML**. Use a work archive to move Spaces, regular and pinned tabs, folders, bookmarks, favorites, and shortcuts.

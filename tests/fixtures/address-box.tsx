@@ -128,6 +128,71 @@ try {
     assert.equal(dismissed, false);
     await act(() => listeners.get("BrowserInputKey")?.({ key: "Escape" }));
     assert.equal(dismissed, true);
+  } else if (process.argv[2] === "remote") {
+    const { suggestionScope } = await import("../../src/domains/navigation/query/remoteSuggestions");
+    const received: string[] = [];
+    const server = Bun.serve({
+      hostname: "127.0.0.1", port: 0,
+      fetch(request) {
+        const url = new URL(request.url);
+        const q = url.searchParams.get("q");
+        received.push(`${url.pathname}:${q}`);
+        return Response.json(url.pathname === "/nx/ac"
+          ? { items: [[["Coffee shop"], ["Coffee shop"]]] }
+          : [q, [q, "Coffee shop", "Coffee SHOP", "https://example.org/"]]);
+      },
+    });
+    const original = globalThis.fetch;
+    globalThis.fetch = (async (input: string, init: RequestInit) => {
+      assert.equal(init.credentials, "omit");
+      const url = new URL(input);
+      return original(`${server.url.origin}${url.pathname}${url.search}`, init);
+    }) as typeof fetch;
+    const view = (enabled: boolean, privateTab = false, engine: "google" | "naver" | "duckduckgo" = "google") => (
+      <AddressBox autoFocus engine={engine} value="prefilled"
+        remoteScope={suggestionScope(enabled, { id: "one", private: privateTab })}
+        suggestions={{ favorites: [{ url: "https://example.com/", title: "Coffee local" }], tabs: [], bookmarks: [], history: [] }}
+        onSubmit={(url) => submissions.push(url)} />
+    );
+    const type = (value: string) => act(() => tree.root.findByType("TextInput" as React.ElementType).props.onChangeText(value));
+    const settle = () => act(async () => { await Bun.sleep(480); });
+    const rows = () => tree.root.findAllByType("Pressable" as React.ElementType);
+    try {
+      await act(() => { tree = create(view(false)); });
+      await type("disabled");
+      await settle();
+      await act(() => tree.update(view(true, true)));
+      await type("private");
+      await settle();
+      await act(() => tree.update(view(true)));
+      await settle();
+      assert.deepEqual(received, []);
+      await type("coff");
+      await type("coffee");
+      await settle();
+      assert.deepEqual(received, ["/complete/search:coffee"]);
+      assert.deepEqual(rows().map((row) => row.props.accessibilityLabel), [
+        "Go to Coffee local", "Search Google for Coffee shop", "Search Google for https://example.org/",
+      ]);
+      await act(() => rows()[2]!.props.onPress());
+      assert.deepEqual(submissions, ["https://www.google.com/search?q=https%3A%2F%2Fexample.org%2F"]);
+      await act(() => tree.update(view(true, false, "naver")));
+      await type("커피");
+      await settle();
+      assert.equal(rows()[0]?.props.accessibilityLabel, "Search Naver for Coffee shop");
+      await act(() => tree.update(view(true, false, "duckduckgo")));
+      await type("beans");
+      await settle();
+      assert.deepEqual(received, ["/complete/search:coffee", "/nx/ac:커피", "/ac/:beans"]);
+      await type("cancel");
+      await act(() => tree.update(view(false)));
+      await settle();
+      assert.equal(received.length, 3);
+      assert.equal(rows().length, 0);
+    } finally {
+      globalThis.fetch = original;
+      server.stop(true);
+    }
   } else if (process.argv[2] === "ime") {
     // Keyboard-invoked editors (softInput=false) must establish an IME
     // session so hardware Korean composition has a target; touch editors

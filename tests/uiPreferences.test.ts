@@ -125,7 +125,10 @@ test("a saved theme restores only colors, survives restart and resets separately
   expect(restored.savedTheme).toEqual({
     appearance: "warm", colorMode: "dark", colorSource: "custom", customColor: "#1177cc",
   });
-  const spacePalettes = { home: { hue: 180, saturation: 70, intensity: 40 } };
+  const spacePalettes = {
+    home: { hue: 180, saturation: 70, intensity: 40 },
+    travel: { wallpaper: "lagoon" },
+  } as const;
   const applied = reduceUiPreferences({ ...restored, appearance: "lavender", sidebarCollapsed: true, spacePalettes }, {
     type: "applyTheme", preset: restored.savedTheme!,
   });
@@ -409,6 +412,36 @@ test("preferences saved before picture-in-picture existed default automatic entr
     expect(restored.appearance).toBe("warm");
     expect(restored.fullscreen).toBe(false);
   }
+});
+
+test("a custom engine survives restart and only deleting that engine resets the default", async () => {
+  const site = { id: "docs", keyword: "d", label: "Docs", urlTemplate: "https://example.com/?q=%s" };
+  const added = reduceUiPreferences(defaultUiPreferences, {
+    type: "setSiteSearches", siteSearches: [site, { ...site, id: "other", keyword: "o" }],
+  });
+  const selected = reduceUiPreferences(added, { type: "setSearchEngine", searchEngine: "site:docs" });
+  let stored = "";
+  await saveUiPreferences(async (json) => { stored = json; }, selected);
+  const restored = await loadUiPreferences(async () => stored);
+  expect(restored.searchEngine).toBe("site:docs");
+  expect(reduceUiPreferences(restored, { type: "setSiteSearches", siteSearches: [site] }).searchEngine).toBe("site:docs");
+  expect(reduceUiPreferences(restored, { type: "setSiteSearches", siteSearches: [] }).searchEngine).toBe("google");
+  expect((await loadUiPreferences(async () => JSON.stringify({ ...selected, siteSearches: [] }))).searchEngine).toBe("google");
+});
+
+test("custom engines require one placeholder outside the HTTP(S) authority and unique ids", async () => {
+  const invalid = ["file:///search?q=%s", "https://example.com/%s?q=%s", "https://%s.example.com/",
+    "https://user:pwd@example.com/%s", "https:///bad/%s", "https://example.com/without-placeholder"];
+  const valid = { id: "safe", keyword: "x", label: "X", urlTemplate: "https://example.com/%s" };
+  const sites = [
+    ...invalid.map((urlTemplate, i) => ({ ...valid, id: `i${i}`, keyword: `k${i}`, urlTemplate })),
+    valid, { ...valid, keyword: "dup", urlTemplate: "https://example.org/%s" },
+  ];
+  const restored = await loadUiPreferences(async () => JSON.stringify({
+    ...defaultUiPreferences, searchEngine: "site:i0", siteSearches: sites,
+  }));
+  expect(restored.siteSearches).toEqual([valid]);
+  expect(restored.searchEngine).toBe("google");
 });
 
 test("site searches restore sanitized: keywords normalize, invalid and duplicate rows drop", async () => {
