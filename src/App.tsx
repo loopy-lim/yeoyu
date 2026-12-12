@@ -6011,9 +6011,10 @@ function BrowserApp() {
                           void platform.openInNewWindow?.(menuTab.id)
                             .then(() => controller.replaceWindowTab(menuTab.id, state.activeTabId))
                             .then(snapshot => {
-                              if (!snapshot) return;
+                              const split = validSplitRef.current;
+                              if (!snapshot && (!split || !paneIds(split).includes(menuTab.id))) return;
                               setSplitLayout(null);
-                              setFocused(snapshot.activeTabId ?? null);
+                              setFocused(controller.snapshot?.activeTabId ?? null);
                             })
                             .catch(error => setError(String(error)));
                         }

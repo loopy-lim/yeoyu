@@ -749,6 +749,8 @@ export class BrowserController {
       const source = snapshot.tabs.find(tab => tab.id === tabId && !tab.suspended);
       if (!source || snapshot.activeTabId !== activeId) return null;
       const excluded = new Set(this.excludedTabIds());
+      if (activeId && activeId !== tabId && !excluded.has(activeId))
+        return this.publish(snapshot, singleVisibleTab);
       const next = snapshot.tabs.find(tab => tab.id !== tabId && !excluded.has(tab.id) &&
         !tab.panel && !tab.suspended && !!tab.private === !!source.private &&
         (tab.favorite || tab.workspaceId === snapshot.activeWorkspaceId));

@@ -451,6 +451,25 @@ test("popup follows its opener's Space even if another Space is selected", async
   await controller.flush();
 });
 
+test("moving a side pane to another window keeps the active page even when an earlier tab is available", async () => {
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
+  const seed = initial();
+  seed.tabs.unshift({ ...seed.tabs[0], id: "z" });
+  const ports = fixture(seed);
+  const visible: string[] = [];
+  ports.storage.prepareTabTransition = async (_, next, after) => {
+    if (next && after) visible.push(...JSON.parse(after));
+  };
+  const controller = new BrowserController(ports.commands, ports.storage);
+  await controller.initialize();
+  controller.setTabExclusions([], ["b"]);
+  const next = await controller.replaceWindowTab("b", "a");
+  expect(next?.activeTabId).toBe("a");
+  expect(next?.revision).toBe(seed.revision);
+  expect(visible).toEqual(["a"]);
+  await controller.flush();
+});
+
 test("window replacement checks the latest archive before publishing, but explicit restore still works", async () => {
   const { BrowserController } = await import("../src/app/lib/BrowserController");
   const seed = initial();
