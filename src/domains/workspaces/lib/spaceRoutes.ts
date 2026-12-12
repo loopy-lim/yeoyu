@@ -29,12 +29,11 @@ export function orderedRoutes(rules: SpaceRoute[], spaces: readonly { id: string
 }
 
 export function routeForUrl(url: string, rules: SpaceRoute[]) {
-  if (/[\s\\\u0000-\u001f\u007f]/.test(url)) return;
   const authority = /^https?:\/\/([^/?#]+)/i.exec(url)?.[1];
-  if (!authority || authority.includes("@")) return;
+  if (!authority || /[\s\\@\u0000-\u001f\u007f]/.test(authority)) return;
   let host: string;
-  try { host = new URL(url).hostname.replace(/\.$/, ""); } catch { return; }
-  const ascii = toASCII(host, { checkBidi: true, checkJoiners: true });
+  try { host = new URL(url).hostname; } catch { return; }
+  const ascii = toASCII(host, { checkBidi: true, checkJoiners: true })?.replace(/\.$/, "");
   if (!ascii || !dnsName(ascii)) return;
   return rules.find(({ pattern }) => pattern.startsWith("*.") ? ascii.endsWith(pattern.slice(1)) : ascii === pattern)?.workspaceId;
 }

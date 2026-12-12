@@ -123,3 +123,11 @@ test("private, disconnected and cached pages do not take the click", () => {
     expect(p.sent).toBeEmpty();
   }
 });
+
+test("the page script hands over a canceled address exactly as the page serialized it", () => {
+  const p = page();
+  p.policy(false, true, [["*.example.com", true], ["xn--bcher-kva.example", true]]);
+  const taken = ["https://a.example.com/seg[0]?k=1&q=one|two#state={tab:1}", "https://a.example.com./link", "https://xn--bcher-kva.example。/p"];
+  for (const href of taken) expect(p.click(href)).toBe(true);
+  expect(p.sent).toEqual(taken.map(href => ({ url: new URL(href).href, source: "https://a.example.co.uk/home", trigger: "route" })));
+});

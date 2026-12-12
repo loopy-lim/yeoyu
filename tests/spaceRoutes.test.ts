@@ -20,6 +20,8 @@ test("the most specific live HTTP(S) hostname rule wins", () => {
     ["https://STATUS.Example.COM.:9443/p?q=1#state", "status"],
     ["http://a.b.docs.example.com/", "docs"], ["https://docs.example.com/", "work"],
     ["https://old.example.com/", "work"],
+    ["https://a.example.com/search?q=one|two#state={tab:1}", "work"],
+    ["https://a.example.com/search?q=C:\\path", "work"],
   ]) expect(routeForUrl(url, live)).toBe(target);
   for (const url of ["https://example.com", "https://notexample.com", "https://a.example.com.other/", "https://@a.example.com/",
     "https://a.example.com@other.com/", "https://n:p@a.example.com/", "https://a.example.com:65536/", "//a.example.com/",
