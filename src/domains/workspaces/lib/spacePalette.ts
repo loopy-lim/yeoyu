@@ -1,7 +1,11 @@
+export const wallpapers = ["dawn", "lagoon", "twilight"] as const;
+export type Wallpaper = (typeof wallpapers)[number];
+
 export interface SpacePalette {
   hue: number;
   saturation: number;
   intensity: number;
+  wallpaper?: Wallpaper;
 }
 
 export const hueOffsets = [0, -52, 52] as const;
@@ -45,6 +49,7 @@ export function readSpacePalettes(
       )
         return [];
       const { hue, saturation, intensity } = raw;
+      const wallpaper = wallpapers.find((name) => name === raw.wallpaper);
       if (
         ![hue, saturation, intensity].every(Number.isFinite) ||
         hue < 0 ||
@@ -62,6 +67,7 @@ export function readSpacePalettes(
             hue: wrapHue(hue),
             saturation: percent(saturation),
             intensity: percent(intensity),
+            ...(wallpaper && { wallpaper }),
           },
         ],
       ];

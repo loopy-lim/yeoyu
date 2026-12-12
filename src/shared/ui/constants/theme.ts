@@ -5,7 +5,7 @@
 
 import { resolveColorMode, type ResolvedColorMode, type UiPreferences } from "@/domains/settings/lib/uiPreferences";
 
-import { hueOffsets, percent, wrapHue, type SpacePalette } from "@/domains/workspaces/lib/spacePalette";
+import { hueOffsets, percent, wrapHue, type SpacePalette, type Wallpaper } from "@/domains/workspaces/lib/spacePalette";
 
 export type Appearance = "lavender" | "warm";
 
@@ -528,6 +528,12 @@ export const retintTheme = (base: Theme, color: string, saturationScale = 1): Th
   };
 };
 
+const wallpaperHues: Record<Wallpaper, [number, number]> = {
+  dawn: [348, 36],
+  lagoon: [165, 216],
+  twilight: [231, 309],
+};
+
 /** A color seed chooses hue/chroma while retaining the base palette's tone targets. */
 export function resolveTheme(
   preferences: Pick<UiPreferences, "appearance" | "colorMode" | "colorSource" | "customColor">,
@@ -537,11 +543,18 @@ export function resolveTheme(
 ): Theme {
   const palettes = resolveColorMode(preferences.colorMode, systemScheme) === "dark" ? darkThemes : themes;
   const base = palettes[preferences.appearance];
-  if (preferences.colorSource === "appearance") return base;
+  let theme = base;
   if (preferences.colorSource === "custom") {
     const color = preferences.customColor ?? "";
-    if (!HEX6_RE.test(color)) return base;
-    return retintTheme(base, color, hexToHsl(color)[1]);
+    if (HEX6_RE.test(color)) theme = retintTheme(base, color, hexToHsl(color)[1]);
+  } else if (preferences.colorSource !== "appearance") {
+    theme = spacePalette ? withSpacePalette(base, spacePalette) : retintTheme(base, spaceColor);
   }
-  return spacePalette ? withSpacePalette(base, spacePalette) : retintTheme(base, spaceColor);
+  if (!spacePalette?.wallpaper) return theme;
+  const [start, end] = wallpaperHues[spacePalette.wallpaper];
+  return {
+    ...theme,
+    paperEdge: tonedHex(start, 0.62, luminance(base.paperEdge)),
+    paperEnd: tonedHex(end, 0.62, luminance(base.paperEnd)),
+  };
 }

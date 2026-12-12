@@ -564,6 +564,7 @@ function BrowserApp() {
   useEffect(() => { if (editingId && editingId !== activeWorkspace?.id) closeSpaces(); }, [editingId, activeWorkspace?.id, closeSpaces]);
   const draft = spaceSwitcher && editingId === activeWorkspace?.id ? spaceEdit?.value : undefined;
   const savedPalette = activeWorkspace && ui.spacePalettes?.[activeWorkspace.id];
+  const hasWallpaper = !!(draft ?? savedPalette)?.wallpaper;
   const markerColor = (w: { id: string; color?: string }) => {
     const palette = w.id === activeWorkspace?.id && draft ? draft : ui.spacePalettes?.[w.id];
     return palette ? spacePaletteColor(palette) : w.color;
@@ -4281,7 +4282,7 @@ function BrowserApp() {
                   isLittleArc && { width: 0, display: "none" },
                 ]}
               >
-                {!contentFullscreen && !isLittleArc && <PaperSurface />}
+                {!contentFullscreen && !isLittleArc && <PaperSurface wash={hasWallpaper} />}
                 <SidebarLayer
                   visible={
                     sidebarMotion.expanded && !contentFullscreen && !isLittleArc
@@ -5532,6 +5533,7 @@ function BrowserApp() {
                     renderSplit?.orientation === "vertical" && c.panesVertical
                   )}
                 >
+                  {hasWallpaper && !first && !second && !gridTabs.length && <PaperSurface wash />}
                   {[first, second, ...gridTabs].filter(Boolean).map((tab, index) => {
                     const item = tab!;
                     const hiddenByFullscreen =

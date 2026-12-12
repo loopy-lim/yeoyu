@@ -4,6 +4,7 @@ import {
   movePalettePoint,
   palettePoint,
   readSpacePalettes,
+  wallpapers,
 } from "../src/domains/workspaces/lib/spacePalette";
 import {
   defaultUiPreferences,
@@ -46,6 +47,42 @@ test("portable appearance remaps palettes by archived Space order, never by sour
   expect(() =>
     parsePresentation(raw.replace('"intensity":64', '"intensity":110')),
   ).toThrow();
+});
+
+test("Space backgrounds survive restart and archive remapping without changing the palette", async () => {
+  const a = { ...seed, wallpaper: "dawn" as const };
+  const b = { ...seed, wallpaper: "lagoon" as const };
+  const ui = { ...defaultUiPreferences, spacePalettes: { a, b, c: seed } };
+  let saved = "";
+  await saveUiPreferences(async (value) => { saved = value; }, ui);
+  const restored = await loadUiPreferences(async () => saved);
+  expect(restored.spacePalettes).toEqual(ui.spacePalettes);
+  const archive = portablePresentation(restored, [{ id: "b" }, { id: "a" }]);
+  const { spaceTints } = parsePresentation(archive)!;
+  expect(importedSpacePalettes(spaceTints!, [{ id: "x" }, { id: "y" }])).toEqual({ x: b, y: a });
+  expect(readSpacePalettes({ a: { ...a, wallpaper: "unknown" } })).toEqual({ a: seed });
+  expect(movePalettePoint(a, 0, 1).wallpaper).toBe("dawn");
+  const reset = reduceUiPreferences(restored, { type: "setSpacePalette", id: "a", palette: seed });
+  expect(reset.spacePalettes).toEqual({ a: seed, b, c: seed });
+});
+
+test("each background changes only the paper and keeps text legible across color sources", () => {
+  for (const appearance of ["warm", "lavender"] as const)
+    for (const colorMode of ["light", "dark"] as const)
+      for (const colorSource of ["space", "appearance", "custom"] as const) {
+        const ui = { appearance, colorMode, colorSource, customColor: "#68b3ae" };
+        const original = resolveTheme(ui, "", null, seed);
+        const colors = wallpapers.map((wallpaper) => {
+          const theme = resolveTheme(ui, "", null, { ...seed, wallpaper });
+          expect({ ...theme, paperEdge: original.paperEdge, paperEnd: original.paperEnd }).toEqual(original);
+          expect(theme.paperEdge).not.toBe(theme.paperEnd);
+          expect(paletteContrastGates(wallpaper, theme).filter(
+            (g) => contrastRatio(g.fg, g.bg) < g.min,
+          )).toEqual([]);
+          return theme.paperEdge;
+        });
+        expect(new Set(colors).size).toBe(wallpapers.length);
+      }
 });
 
 test("grabbing any linked point preserves the palette; dragging rotates the three together", () => {
