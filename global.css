@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "uniwind";
+@source "./node_modules/@unikit-bridge/ui/src/components";
 
 /* src/shared/ui/constants/theme.ts remains the palette/token source. These defaults let Metro
    compile semantic utilities; ThemeScope supplies each root's resolved colors.

@@ -55,6 +55,14 @@ Create only the directories you need. TypeScript and Metro map `@/*` to `src/*`,
 
 Uniwind compiles Tailwind styles from `global.css`. Define shared variants with [CVA](../src/shared/ui/lib/variants.ts) and merge conditional classes with `cn`. Give each window and nested Space a `ThemeScope` so its colors don't affect other windows. Compute animation values, measurements, keyboard bounds, and native view properties at runtime.
 
+#### Use window colors in UniKit components
+
+Import components from `@unikit-bridge/ui`. The `@source` rule in [global.css](../global.css) includes the package's default classes. `@theme inline` maps their colors to roles in the current `ThemeScope`. For example, `<Separator />` uses the window's `cardBorder` without a `className` override. When introducing a color role, update the mapping and the [theme tests](../tests/themeScope.test.tsx) together.
+
+- Use the app's presets for each Space. UniKit 0.6.0's `UnikitThemeProvider` manages light and dark modes but doesn't accept a palette per window. Define new preset roles in the [app theme](../src/shared/ui/constants/theme.ts).
+- Start with the package's `variant` for UniKit components. For browser controls, combine local CVA variants with [cn](../src/shared/ui/lib/cn.ts). It distinguishes font sizes such as `text-input` from text colors.
+- The npm package exports every component we use. Keep a single copy. Consider maintaining a registry copy only if a required component is absent from the package.
+
 [Theme](../src/shared/ui/constants/theme.ts) · [Contrast checks](../src/shared/ui/lib/themeGates.ts) · [Motion](../src/shared/ui/lib/motion.ts) · [Swipe rules](swipe-gestures-policy.md)
 
 ### Rust and TypeScript bindings

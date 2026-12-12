@@ -55,6 +55,14 @@
 
 Uniwind가 `global.css`의 Tailwind 스타일을 컴파일합니다. 공통 모양은 [CVA](../src/shared/ui/lib/variants.ts)로 정의하고 조건별 클래스는 `cn`으로 합칩니다. 창과 Space마다 `ThemeScope`를 적용해 다른 창의 색을 바꾸지 않습니다. 애니메이션, 실측 크기, 키보드 영역과 네이티브 뷰 속성은 실행 중에 계산합니다.
 
+#### UniKit 컴포넌트에 창의 색 적용하기
+
+`@unikit-bridge/ui`에서 컴포넌트를 가져오면 [global.css](../global.css)의 `@source`가 패키지의 기본 클래스까지 수집합니다. `@theme inline`은 그 클래스가 쓰는 색을 현재 `ThemeScope`의 역할에 연결합니다. 예를 들어 `<Separator />`는 별도 `className` 없이 해당 창의 `cardBorder` 색을 씁니다. 새 색 역할이 필요하면 이 매핑과 [테마 테스트](../tests/themeScope.test.tsx)를 함께 갱신하세요.
+
+- Space별 색은 앱의 프리셋에서 결정합니다. UniKit 0.6.0의 `UnikitThemeProvider`는 밝은 모드와 어두운 모드를 관리하지만, 창별 팔레트를 받지 않습니다. 프리셋을 추가할 때는 [앱 테마](../src/shared/ui/constants/theme.ts)에서 각 역할을 정하세요.
+- UniKit 컴포넌트는 패키지의 `variant`를 먼저 사용하세요. 브라우저 전용 모양은 앱의 CVA와 [cn](../src/shared/ui/lib/cn.ts)으로 조합합니다. 이 함수는 `text-input` 같은 글자 크기와 글자색을 구별합니다.
+- 지금 쓰는 컴포넌트는 모두 npm 패키지에 있어 레지스트리 사본을 두지 않습니다. 패키지에서 제공하지 않는 항목이 필요할 때만 복사와 업데이트 비용을 검토하세요.
+
 [테마](../src/shared/ui/constants/theme.ts) · [대비 검사](../src/shared/ui/lib/themeGates.ts) · [움직임](../src/shared/ui/lib/motion.ts) · [스와이프 규칙](swipe-gestures-policy.ko.md)
 
 ### Rust와 TypeScript 연결
