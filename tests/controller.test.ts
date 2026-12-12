@@ -41,6 +41,22 @@ test("private-only navigation skips equivalent durable writes but ordinary navig
   expect(ports.writes.at(-1)?.tabs[0].url).toBe("https://ordinary.example/new");
 });
 
+test("saving a split sends pane identities and both shares, not caller-supplied page data", async () => {
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
+  const ports = fixture();
+  const controller = new BrowserController(ports.commands, ports.storage);
+  await controller.initialize();
+  const input = { workspaceId: "workspace-1", name: "Work", orientation: "vertical", paneIds: ["b", "a"], ratioMilli: 410, crossRatioMilli: 590 };
+  const received: unknown[] = [];
+  ports.commands.splitGroupSave = async value => {
+    received.push(value);
+    return { ...initial(), revision: 1 };
+  };
+  await controller.splitGroupSave(input);
+  expect(received).toEqual([input]);
+  expect(controller.getSnapshot()?.revision).toBe(1);
+});
+
 test("an uncertain import freezes mutations already waiting in the controller queue", async () => {
   const { BrowserController } = await import("../src/app/lib/BrowserController");
   const ports = fixture();
@@ -691,31 +707,7 @@ function fixture(seed: Snapshot = initial()) {
       };
       return result();
     },
-    splitGroupSave: async ({ splitGroupId, name, orientation, ratioMilli, firstTitle, firstUrl, secondTitle, secondUrl }) => {
-      const groups = state.splitGroups ?? [];
-      const next = splitGroupId
-        ? groups.map((group) =>
-            group.id === splitGroupId
-              ? { ...group, name, orientation, ratioMilli, firstTitle, firstUrl, secondTitle, secondUrl }
-              : group
-          )
-        : [
-            ...groups,
-            {
-              id: `split-${groups.length + 1}`,
-              workspaceId: state.activeWorkspaceId,
-              name,
-              orientation,
-              ratioMilli,
-              firstTitle,
-              firstUrl,
-              secondTitle,
-              secondUrl,
-            },
-          ];
-      state = { ...state, revision: state.revision + 1, splitGroups: next };
-      return result();
-    },
+    splitGroupSave: unsupported,
     splitGroupRemove: async ({ splitGroupId }) => {
       state = {
         ...state,

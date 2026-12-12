@@ -62,9 +62,6 @@ export type BookmarkFolder = {
   parentFolderId?: string;
 };
 
-/**
- * A saved two-pane arrangement. Panes are stored as home URLs, never tab IDs — tabs churn across restarts and private tabs are stripped from snapshots. Restoring creates fresh tabs and re-applies the layout.
- */
 export type SplitGroup = {
   id: string;
   workspaceId?: string;
@@ -77,6 +74,13 @@ export type SplitGroup = {
   firstUrl: string;
   secondTitle: string;
   secondUrl: string;
+  extraPanes?: SavedPane[];
+  crossRatioMilli?: number;
+};
+
+export type SavedPane = {
+  title: string;
+  url: string;
 };
 
 export type KeyBinding = {
@@ -179,10 +183,9 @@ export type SplitGroupSaveInput = {
   name: string;
   orientation: string;
   ratioMilli: number;
-  firstTitle: string;
-  firstUrl: string;
-  secondTitle: string;
-  secondUrl: string;
+  workspaceId: string;
+  paneIds: string[];
+  crossRatioMilli: number;
 };
 
 export type TabIdInput = {

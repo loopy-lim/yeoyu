@@ -112,9 +112,16 @@ pub struct BookmarkFolder {
     pub parent_folder_id: String,
 }
 
-/// A saved two-pane arrangement. Panes are stored as home URLs, never tab
-/// IDs — tabs churn across restarts and private tabs are stripped from
-/// snapshots. Restoring creates fresh tabs and re-applies the layout.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+pub struct SavedPane {
+    pub title: String,
+    pub url: String,
+}
+
+fn half_share() -> u32 {
+    500
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SplitGroup {
@@ -131,6 +138,10 @@ pub struct SplitGroup {
     pub first_url: String,
     pub second_title: String,
     pub second_url: String,
+    #[serde(default)]
+    pub extra_panes: Vec<SavedPane>,
+    #[serde(default = "half_share")]
+    pub cross_ratio_milli: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
@@ -1254,9 +1265,64 @@ impl BrowserState {
         self.commit(candidate)
     }
 
-    /// Creates or updates a saved two-pane arrangement. Creation always
-    /// binds the group to the active workspace; updates keep the original
-    /// binding and never count against the per-workspace limit.
+    pub fn save_live_split(&mut self, input: crate::SplitGroupSaveInput) -> Result<Snapshot> {
+        if input.workspace_id != self.snapshot.active_workspace_id {
+            return Err(domain_error("split group workspace changed"));
+        }
+        if let Some(id) = input.split_group_id {
+            let mut candidate = self.snapshot.clone();
+            let group = candidate
+                .split_groups
+                .iter_mut()
+                .find(|g| g.id == id && g.workspace_id == input.workspace_id)
+                .ok_or_else(|| domain_error("split group does not exist in workspace"))?;
+            group.name = input.name.trim().into();
+            return self.commit(candidate);
+        }
+        if !(2..=4).contains(&input.pane_ids.len()) {
+            return Err(domain_error("expected two to four panes"));
+        }
+        let mut panes = Vec::new();
+        for (index, id) in input.pane_ids.iter().enumerate() {
+            let tab = self
+                .snapshot
+                .tabs
+                .iter()
+                .find(|t| {
+                    t.id == *id
+                        && !t.private
+                        && !t.suspended
+                        && !t.panel
+                        && (t.favorite || t.workspace_id == input.workspace_id)
+                })
+                .filter(|_| !input.pane_ids[..index].contains(id))
+                .ok_or_else(|| domain_error("pane unavailable for saving"))?;
+            let title = [&tab.custom_title, &tab.title, &tab.url]
+                .into_iter()
+                .find(|s| !s.trim().is_empty())
+                .unwrap_or(&tab.url);
+            panes.push(SavedPane {
+                title: title.trim().into(),
+                url: tab.url.trim().into(),
+            });
+        }
+        let mut panes = panes.into_iter();
+        let first = panes.next().unwrap();
+        let second = panes.next().unwrap();
+        self.save_split_group(SplitGroupSave {
+            split_group_id: None,
+            name: input.name,
+            orientation: input.orientation,
+            ratio_milli: input.ratio_milli,
+            first_title: first.title,
+            first_url: first.url,
+            second_title: second.title,
+            second_url: second.url,
+            extra_panes: panes.collect(),
+            cross_ratio_milli: input.cross_ratio_milli,
+        })
+    }
+
     pub fn save_split_group(&mut self, input: SplitGroupSave) -> Result<Snapshot> {
         validate_split_group_fields(
             &input.name,
@@ -1282,6 +1348,8 @@ impl BrowserState {
                 .iter_mut()
                 .find(|group| group.id == *id)
                 .expect("split group existence checked above");
+            group.extra_panes = input.extra_panes;
+            group.cross_ratio_milli = input.cross_ratio_milli;
             group.name = input.name.trim().into();
             group.orientation = input.orientation;
             group.ratio_milli = input.ratio_milli;
@@ -1310,6 +1378,8 @@ impl BrowserState {
             .ok_or_else(|| domain_error("split group ID space exhausted"))?;
         let mut candidate = self.snapshot.clone();
         candidate.split_groups.push(SplitGroup {
+            extra_panes: input.extra_panes,
+            cross_ratio_milli: input.cross_ratio_milli,
             id,
             workspace_id,
             name: input.name.trim().into(),
@@ -1667,6 +1737,12 @@ pub(crate) fn validate_snapshot(snapshot: &Snapshot) -> Result<()> {
             || group.name.trim().is_empty()
             || group.first_url.trim().is_empty()
             || group.second_url.trim().is_empty()
+            || group.extra_panes.len() > 2
+            || group
+                .extra_panes
+                .iter()
+                .any(|p| p.title.trim().is_empty() || p.url.trim().is_empty())
+            || !(250..=750).contains(&group.cross_ratio_milli)
             || (group.orientation != "horizontal" && group.orientation != "vertical")
             || !(250..=750).contains(&group.ratio_milli)
             || split_group_spaces
@@ -2114,6 +2190,8 @@ pub struct SplitGroupSave {
     pub first_url: String,
     pub second_title: String,
     pub second_url: String,
+    pub extra_panes: Vec<SavedPane>,
+    pub cross_ratio_milli: u32,
 }
 
 fn validate_split_group_fields(
