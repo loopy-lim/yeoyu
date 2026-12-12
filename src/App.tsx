@@ -5070,7 +5070,10 @@ function BrowserApp() {
                       )}
                     </ScrollView>
                   )}
-                  <View className={c.tabScrollWrap}>
+                  <View
+                    className={c.tabScrollWrap}
+                    style={{ minHeight: phoneSize.railItem + space.lg }}
+                  >
                     <FlatList
                       key={state?.activeWorkspaceId}
                       data={sidebar.railTabs}

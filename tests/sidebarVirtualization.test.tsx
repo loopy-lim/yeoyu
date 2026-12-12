@@ -8,6 +8,7 @@ import { translate, type TranslationKey } from "../src/shared/i18n/lib/i18n";
 import { parse } from "@babel/parser";
 import { appClasses as c } from "../src/shared/ui/constants/appStyles";
 import { cn } from "../src/shared/ui/lib/cn";
+import { phoneSize, space } from "../src/shared/ui/constants/theme";
 const require = createRequire(import.meta.url);
 const { transformSync } = require("@babel/core");
 const source = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
@@ -122,7 +123,8 @@ function renderList(rail: boolean, grouped = false) {
     cn,
     spaceStyle: {},
     theme: {},
-    space: { lg: 8 },
+    space,
+    phoneSize,
     activeWorkspace: { name: "A" },
     activeColor: undefined,
     state: { tabs, activeWorkspaceId: "a" },
@@ -171,6 +173,12 @@ function renderList(rail: boolean, grouped = false) {
   walk(tree);
   return { nodes, tabs, sidebar, rendered: () => rendered };
 }
+
+test("the collapsed rail reserves a full tab row even when its siblings shrink", () => {
+  const { nodes } = renderList(true);
+  const wrap = nodes.find((node) => node.props.children?.type === "FlatList");
+  expect(wrap?.props.style.minHeight).toBeGreaterThanOrEqual(phoneSize.railItem + 3);
+});
 
 for (const rail of [false, true]) {
   test(`${
