@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import type { Snapshot, Tab } from "@generated/types";
 import type { BrowserController } from "@/app/lib/BrowserController";
-import type { SplitLayout } from "@/domains/workspaces/lib/splitLayout";
+import { paneIds, type SplitLayout } from "@/domains/workspaces/lib/splitLayout";
 import type { ExternalPictureInPictureState } from "@/domains/media/hooks/useExternalPictureInPicture";
 
 type Origin = {
@@ -29,7 +29,9 @@ function sameLayout(a: SplitLayout | null, b: SplitLayout | null): boolean {
       a.first === b.first &&
       a.second === b.second &&
       a.orientation === b.orientation &&
-      a.ratio === b.ratio)
+      a.ratio === b.ratio && a.crossRatio === b.crossRatio &&
+      (a.gridTail?.length ?? 0) === (b.gridTail?.length ?? 0) &&
+      (a.gridTail ?? []).every((id, i) => b.gridTail?.[i] === id))
   );
 }
 
@@ -114,7 +116,7 @@ export function useExternalPipReturnLayout({
       pending = null;
       const layout = layoutRef.current;
       if (!layout || workspaceRef.current !== before.activeWorkspaceId) return;
-      const pair = [layout.first, layout.second];
+      const pair = paneIds(layout);
       const departing = pair.filter((id) => !ids.includes(id));
       if (!departing.length) return;
       pending = {
@@ -168,8 +170,7 @@ export function useExternalPipReturnLayout({
       const layout = origin.layout;
       return layout &&
         origin.splitValid &&
-        !origin.invalid.has(layout.first) &&
-        !origin.invalid.has(layout.second)
+        paneIds(layout).every(id => !origin.invalid.has(id))
         ? layout
         : null;
     };
@@ -242,7 +243,7 @@ export function useExternalPipReturnLayout({
           tabId,
           (after) => {
             const layout = plan(origin, token, after);
-            return layout ? [layout.first, layout.second] : [tabId];
+            return layout ? paneIds(layout) : [tabId];
           },
           (before) => plan(origin, token, before) !== undefined,
           (snapshot) => {

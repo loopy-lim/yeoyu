@@ -6,5 +6,5 @@
 // DO NOT EDIT — changes will be overwritten and fail codegen --check.
 // ────────────────────────────────────────────────────────────
 
-export const GENERATED_CONTRACT_HASH = 'b305fe36d8cdb5166d7d25f3dff1a364ee046ca73eb744248cc0dba87235c851';
+export const GENERATED_CONTRACT_HASH = '711184b0e950830e102595a6aeefee49f74f7b0b80ec1e7104711d77c185e904';
 export const SCHEMA_VERSION = 1;
