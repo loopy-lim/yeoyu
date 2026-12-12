@@ -103,6 +103,10 @@ import {
   normalizeBoostHost,
   type PermissionKind,
 } from "@/domains/settings/lib/uiPreferences";
+import { GridDividers } from "@/domains/workspaces/component/GridDividers";
+import { gridPaneStyle } from "@/domains/workspaces/lib/gridGeometry";
+import { restoreSavedSplit } from "@/domains/workspaces/lib/savedSplit";
+import { paneIds } from "@/domains/workspaces/lib/splitLayout";
 import { detachGridPane, gridLayoutFor } from "@/domains/workspaces/lib/gridTabs";
 import { littleArcOrphaned } from "@/domains/windows/lib/littleArcLifecycle";
 import { permissionKindsFromEvent } from "@/domains/permissions/lib/permissions";
@@ -115,7 +119,7 @@ import {
   subscribeSitePermissionChanges,
 } from "@/domains/permissions/lib/browserPermissionRuntime";
 import { type PermissionChoice } from "@/domains/permissions/lib/permissionRequests";
-import type { KeyBinding, SplitGroup } from "@generated/types";
+import type { KeyBinding, SplitGroup, SplitGroupSaveInput } from "@generated/types";
 import { DragSource } from "@/domains/workspaces/component/DragSource";
 import {
   SidebarLayer,
@@ -460,7 +464,7 @@ function BrowserApp() {
   );
   const [selectionMoveMenu, setSelectionMoveMenu] = useState(false);
   const pendingSplitSave =
-    useRef<{ splitGroupId: string | null; firstUrl: string; firstTitle: string; secondUrl: string; secondTitle: string; orientation: string; ratio: number } | null>(
+    useRef<Omit<SplitGroupSaveInput, "name"> | null>(
       null
     );
   const openTabMenu = (id: string, x: number, y: number) => {
@@ -835,10 +839,8 @@ function BrowserApp() {
     const first = state?.tabs.find(
       (tab) => tab.id === liveCandidateSplit.first
     );
-    const second = state?.tabs.find(
-      (tab) => tab.id === liveCandidateSplit.second
-    );
-    return !!first && !!second && !!first.private === !!second.private
+    const available = activatableTabs(state?.tabs, state?.activeWorkspaceId);
+    return first && paneIds(liveCandidateSplit).every(id => available.some(tab => tab.id === id && !!tab.private === !!first.private))
       ? liveCandidateSplit
       : null;
   })();
@@ -888,16 +890,13 @@ function BrowserApp() {
   const liveSecond = liveRenderSplit
     ? state?.tabs.find((t) => t.id === liveRenderSplit.second)
     : undefined;
-  const gridTabs = validSplit?.gridTail && liveRenderSplit?.first === validSplit.first && liveRenderSplit.second === validSplit.second
-    ? activatableTabs(state?.tabs, state?.activeWorkspaceId).filter(tab => validSplit.gridTail!.includes(tab.id) && !!tab.private === !!liveFirst?.private)
-    : [];
-  const gridActive = gridTabs.length > 0;
-  const livePaneIds = [liveFirst?.id, liveSecond?.id, ...gridTabs.map(tab => tab.id)];
+  const liveGridTabs = (validSplit?.gridTail ?? []).flatMap(id => state?.tabs.find(tab => tab.id === id) ?? []);
+  const livePaneIds = [liveFirst?.id, liveSecond?.id, ...liveGridTabs.map(tab => tab.id)];
   const liveTarget =
     focused && livePaneIds.includes(focused) ? focused : liveFirst?.id;
   const fullscreenPaneIds = useMemo(
-    () => (validSplit ? [validSplit.first, validSplit.second, ...gridTabs.map(tab => tab.id)] : [active?.id]),
-    [validSplit?.first, validSplit?.second, gridTabs.map(tab => tab.id).join(","), active?.id]
+    () => (validSplit ? paneIds(validSplit) : [active?.id]),
+    [validSplit?.first, validSplit?.second, validSplit?.gridTail, active?.id]
   );
   const fullscreen = useContentFullscreen({
     navigation,
@@ -1087,11 +1086,12 @@ function BrowserApp() {
     onError: setError,
   });
   const pipVisible = pip.state.active || pip.state.transitioning;
-  const { first, second, target, renderSplit, fullscreenTabId } = usePipLayout(
+  const { first, second, gridTabs, target, renderSplit, fullscreenTabId } = usePipLayout(
     {
       first: liveFirst,
       second: liveSecond,
       target: fullscreen.tabId ?? liveTarget,
+      gridTabs: liveGridTabs,
       renderSplit: liveRenderSplit,
       fullscreenTabId: fullscreen.tabId,
     },
@@ -1101,6 +1101,7 @@ function BrowserApp() {
   // also uses those final dimensions in its first commit.
   const fixedSplitGeometry =
     pipVisible || splitRestoreToken !== undefined || splitMotion.settled;
+  const gridActive = gridTabs.length > 0;
   const contentFullscreen = !!fullscreenTabId;
   const isLittleArc = Boolean(
     littleArcTabId &&
@@ -1127,7 +1128,7 @@ function BrowserApp() {
       updateUi({ type: "setLittleArcActiveTab", id: null });
     }
   }, [littleArcTabId, target, state?.tabs, pipVisible, updateUi]);
-  const splitPaneIds = [first?.id, second?.id];
+  const splitPaneIds = [first?.id, second?.id, ...gridTabs.map(tab => tab.id)];
   const sidebar = useMemo(
     () =>
       sidebarPresentation({
@@ -1224,11 +1225,11 @@ function BrowserApp() {
     haptic("tick");
     const leaveSplit =
       !validSplit ||
-      ![validSplit.first, validSplit.second].includes(id) ||
+      !paneIds(validSplit).includes(id) ||
       (!!fullscreen.tabId && fullscreen.tabId !== id);
     run(
       controller
-        .activate(id, leaveSplit ? [id] : [validSplit.first, validSplit.second])
+        .activate(id, leaveSplit ? [id] : paneIds(validSplit))
         .then(() => {
           if (leaveSplit) setSplitLayout(null);
           setFocused(id);
@@ -1317,47 +1318,23 @@ function BrowserApp() {
     if (activePrivate) createPrivateTabAndShow(url);
     else createTabAndShow(url);
   };
-  // Restoring a saved split group recreates both panes as fresh tabs (the
-  // group stores home URLs, not tab IDs) and re-applies the layout.
   const openSplitGroup = (group: SplitGroup) => {
     setSplitGroupDialog(null);
-    run(
-      controller
-        .createTab(group.firstUrl, group.workspaceId)
-        .then((firstSnapshot) => {
-          const firstId = firstSnapshot.activeTabId;
-          if (!firstId) throw Error("created tab is missing");
-          return controller
-            .createTab(group.secondUrl, group.workspaceId)
-            .then((secondSnapshot) => {
-              const secondId = secondSnapshot.activeTabId;
-              if (!secondId) throw Error("created tab is missing");
-              return controller
-                .activate(firstId, [firstId, secondId])
-                .then(() => {
-                  setSplitLayout({
-                    first: firstId,
-                    second: secondId,
-                    orientation:
-                      group.orientation === "vertical" ? "vertical" : "horizontal",
-                    ratio: group.ratioMilli / 1000,
-                  });
-                  setFocused(firstId);
-                });
-            });
-        })
-    );
+    run(restoreSavedSplit(group, (url, space) => controller.createTab(url, space), (id, ids) => controller.activate(id, ids)).then(layout => {
+      setSplitLayout(layout);
+      setFocused(layout.first);
+    }));
   };
   // Rename reuses the save dialog: the upsert keeps the group's Space binding.
   const openSplitGroupRename = (group: SplitGroup) => {
+    if (!state) return;
     pendingSplitSave.current = {
       splitGroupId: group.id,
-      firstUrl: group.firstUrl,
-      firstTitle: group.firstTitle,
-      secondUrl: group.secondUrl,
-      secondTitle: group.secondTitle,
+      workspaceId: group.workspaceId ?? state.activeWorkspaceId,
+      paneIds: [],
       orientation: group.orientation,
-      ratio: group.ratioMilli / 1000,
+      ratioMilli: group.ratioMilli,
+      crossRatioMilli: group.crossRatioMilli ?? 500,
     };
     setSplitGroupName(group.name);
     setSplitGroupDialog("save");
@@ -1367,18 +1344,8 @@ function BrowserApp() {
     const name = splitGroupName.trim();
     if (!pending || !name) return;
     setSplitGroupDialog(null);
-    run(
-      controller.splitGroupSave({
-        splitGroupId: pending.splitGroupId,
-        name,
-        orientation: pending.orientation,
-        ratioMilli: Math.round(pending.ratio * 1000),
-        firstTitle: pending.firstTitle,
-        firstUrl: pending.firstUrl,
-        secondTitle: pending.secondTitle,
-        secondUrl: pending.secondUrl,
-      })
-    );
+    pendingSplitSave.current = null;
+    run(controller.splitGroupSave({ ...pending, name }));
   };
   const confirmTabRename = () => {
     if (!renameTab) return;
@@ -1715,7 +1682,7 @@ function BrowserApp() {
     // space empties; panes follow the published activeTabId.
     run(
       controller.close(tabId).then(() => {
-        if (validSplit && [validSplit.first, validSplit.second].includes(tabId))
+        if (validSplit && paneIds(validSplit).includes(tabId))
           setSplitLayout(null);
       })
     );
@@ -2020,7 +1987,7 @@ function BrowserApp() {
     if (!state || !targetTab || isLittleArc || contentFullscreen) return;
     const layout = gridLayoutFor(state.tabs, state.activeWorkspaceId, targetTab.id, windowedTabs);
     if (!layout) return;
-    run(controller.activate(layout.first, [layout.first, layout.second, ...(layout.gridTail ?? [])]).then(() => {
+    run(controller.activate(layout.first, paneIds(layout)).then(() => {
       setSplitLayout(layout);
       setFocused(layout.first);
     }));
@@ -2030,10 +1997,8 @@ function BrowserApp() {
     registry.register(`browser.split.${orientation}`, () => {
       if (isLittleArc || !targetTab) return;
       if (validSplit) {
-        const first = gridTabs.some(tab => tab.id === targetTab.id) ? targetTab.id : validSplit.first;
-        const second = validSplit.second;
-        run(controller.activate(targetTab.id, [first, second]).then(() => {
-          setSplitLayout({ first, second, ratio: validSplit.ratio, orientation });
+        run(controller.activate(targetTab.id, paneIds(validSplit)).then(() => {
+          setSplitLayout({ ...validSplit, orientation });
           setFocused(targetTab.id);
         }));
         return;
@@ -2054,23 +2019,20 @@ function BrowserApp() {
     if (validSplit) toggleSplit();
   });
   registry.register("browser.splitGroup.save", () => {
-    if (gridActive) { flashNotice(tr("chrome.gridSaveUnavailable")); return; }
     const split = validSplit;
-    const tabs = state?.tabs ?? [];
-    const first = split && tabs.find((tab) => tab.id === split.first);
-    const second = split && tabs.find((tab) => tab.id === split.second);
-    if (!split || !first || !second) {
+    const first = state?.tabs.find(tab => tab.id === split?.first);
+    if (!state || !split || !first) {
       flashNotice(tr("splitGroup.none"));
       return;
     }
+    if (first.private) { flashNotice(tr("splitGroup.private")); return; }
     pendingSplitSave.current = {
       splitGroupId: null,
-      firstUrl: first.url,
-      firstTitle: tabLabel(first) || first.url,
-      secondUrl: second.url,
-      secondTitle: tabLabel(second) || second.url,
+      workspaceId: state.activeWorkspaceId,
+      paneIds: paneIds(split),
       orientation: split.orientation,
-      ratio: split.ratio,
+      ratioMilli: Math.round(split.ratio * 1000),
+      crossRatioMilli: Math.round((split.crossRatio ?? 0.5) * 1000),
     };
     setSplitGroupName(tabLabel(first) || first.url);
     setSplitGroupDialog("save");
@@ -3925,8 +3887,8 @@ function BrowserApp() {
         ...(gridActive && validSplit && target ? [{
           id: "detach-grid-pane", label: tr("chrome.detachGridPane"), icon: "split" as const,
           onPress: () => {
-            const next = detachGridPane([validSplit.first, validSplit.second, ...gridTabs.map(tab => tab.id)], target);
-            if (next) run(controller.activate(next.first, [next.first, next.second, ...(next.gridTail ?? [])]).then(() => {
+            const next = detachGridPane(validSplit, target);
+            if (next) run(controller.activate(next.first, paneIds(next)).then(() => {
               setSplitLayout(next);
               setFocused(next.first);
             }));
@@ -5700,7 +5662,7 @@ function BrowserApp() {
                             fullscreen: contentFullscreen,
                             hidden: hiddenByFullscreen,
                           })}
-                          style={gridActive && !contentFullscreen ? { position: "absolute", left: index % 2 ? "50%" : 0, top: index >= 2 ? "50%" : 0, width: "50%", height: "50%" } : [{ flex: ratio }]}
+                          style={gridActive && renderSplit && !contentFullscreen ? gridPaneStyle(renderSplit, index) : [{ flex: ratio }]}
                         >
                           {renderSplit && (
                             <AnimatedView
@@ -5811,6 +5773,12 @@ function BrowserApp() {
                       </React.Fragment>
                     );
                   })}
+                  {gridActive && validSplit && !contentFullscreen && !pipVisible && <GridDividers
+                    key={JSON.stringify([validSplit.orientation, ...paneIds(validSplit)])}
+                    layout={validSplit}
+                    labels={validSplit.orientation === "horizontal" ? [tr("splitGroup.columnWidth"), tr("splitGroup.rowHeight")] : [tr("splitGroup.rowHeight"), tr("splitGroup.columnWidth")]}
+                    onResize={(key, value) => setSplitLayout(current => current && current.first === validSplit.first && current.second === validSplit.second && current.gridTail === validSplit.gridTail && current.orientation === validSplit.orientation ? { ...current, [key]: value } : current)}
+                  />}
                   {drag?.zone && (
                     <View
                       pointerEvents="none"
@@ -6118,7 +6086,7 @@ function BrowserApp() {
                     onClose={() => setSidebarMenu(null)}
                     pages={sidebar.split.pages.map((page, index) => ({
                       ...page,
-                      detail: tr(
+                      detail: sidebar.split!.pages.length > 2 ? page.url : tr(
                         sidebar.split!.orientation === "horizontal"
                           ? index
                             ? "side.right"

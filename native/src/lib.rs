@@ -172,10 +172,9 @@ pub struct SplitGroupSaveInput {
     pub orientation: String,
     // First pane share in thousandths, 250..=750.
     pub ratio_milli: u32,
-    pub first_title: String,
-    pub first_url: String,
-    pub second_title: String,
-    pub second_url: String,
+    pub workspace_id: String,
+    pub pane_ids: Vec<String>,
+    pub cross_ratio_milli: u32,
 }
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
@@ -422,16 +421,7 @@ pub fn bookmark_set_folder(input: BookmarkSetFolderInput) -> Result<Snapshot> {
 }
 #[command]
 pub fn split_group_save(input: SplitGroupSaveInput) -> Result<Snapshot> {
-    lock_state()?.save_split_group(domain::SplitGroupSave {
-        split_group_id: input.split_group_id,
-        name: input.name,
-        orientation: input.orientation,
-        ratio_milli: input.ratio_milli,
-        first_title: input.first_title,
-        first_url: input.first_url,
-        second_title: input.second_title,
-        second_url: input.second_url,
-    })
+    lock_state()?.save_live_split(input)
 }
 #[command]
 pub fn split_group_remove(input: SplitGroupIdInput) -> Result<Snapshot> {

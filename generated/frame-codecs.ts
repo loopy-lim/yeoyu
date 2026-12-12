@@ -167,7 +167,7 @@ function _pcDecodeF32(buf: Uint8Array, offset: number): { value: number; bytesRe
 
 import { createComplexCodec } from '@unikit-bridge/rustra/types';
 import type { FrameCodec, UnikitError, ComplexSchema } from '@unikit-bridge/rustra/types';
-import type { Bookmark, BookmarkCreateInput, BookmarkFolder, BookmarkFolderCreateInput, BookmarkFolderIdInput, BookmarkFolderRenameInput, BookmarkFolderSetParentInput, BookmarkIdInput, BookmarkMoveInput, BookmarkOpenInput, BookmarkSetFolderInput, BookmarkUpdateInput, BrowserSnapshotInput, KeyBinding, KeymapSetInput, Snapshot, SnapshotRestoreInput, SplitGroup, SplitGroupIdInput, SplitGroupSaveInput, Tab, TabCloseInput, TabCreateInput, TabFavoriteInput, TabIdInput, TabMoveInput, TabNavigatedInput, TabOpenExternalInput, TabPinnedInput, TabRenameInput, TabWorkspaceInput, WorkArchiveExportInput, WorkArchiveExportOutput, WorkArchiveImportInput, WorkArchivePrepareInput, WorkArchivePreview, WorkArchivePreviewInput, Workspace, WorkspaceCreateInput, WorkspaceIdInput, WorkspaceMoveInput, WorkspaceRenameInput } from './types.js';
+import type { Bookmark, BookmarkCreateInput, BookmarkFolder, BookmarkFolderCreateInput, BookmarkFolderIdInput, BookmarkFolderRenameInput, BookmarkFolderSetParentInput, BookmarkIdInput, BookmarkMoveInput, BookmarkOpenInput, BookmarkSetFolderInput, BookmarkUpdateInput, BrowserSnapshotInput, KeyBinding, KeymapSetInput, SavedPane, Snapshot, SnapshotRestoreInput, SplitGroup, SplitGroupIdInput, SplitGroupSaveInput, Tab, TabCloseInput, TabCreateInput, TabFavoriteInput, TabIdInput, TabMoveInput, TabNavigatedInput, TabOpenExternalInput, TabPinnedInput, TabRenameInput, TabWorkspaceInput, WorkArchiveExportInput, WorkArchiveExportOutput, WorkArchiveImportInput, WorkArchivePrepareInput, WorkArchivePreview, WorkArchivePreviewInput, Workspace, WorkspaceCreateInput, WorkspaceIdInput, WorkspaceMoveInput, WorkspaceRenameInput } from './types.js';
 
 export const bookmarkCreateCodec: FrameCodec<BookmarkCreateInput, Snapshot> = {
   commandId: 23,
@@ -485,6 +485,31 @@ export const bookmarkCreateCodec: FrameCodec<BookmarkCreateInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -870,6 +895,31 @@ export const bookmarkFolderCreateCodec: FrameCodec<BookmarkFolderCreateInput, Sn
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -1249,6 +1299,31 @@ export const bookmarkFolderRemoveCodec: FrameCodec<BookmarkFolderIdInput, Snapsh
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -1634,6 +1709,31 @@ export const bookmarkFolderRenameCodec: FrameCodec<BookmarkFolderRenameInput, Sn
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -2017,6 +2117,31 @@ export const bookmarkFolderSetParentCodec: FrameCodec<BookmarkFolderSetParentInp
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -2398,6 +2523,31 @@ export const bookmarkMoveCodec: FrameCodec<BookmarkMoveInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -2785,6 +2935,31 @@ export const bookmarkOpenCodec: FrameCodec<BookmarkOpenInput, Snapshot> = {
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -3164,6 +3339,31 @@ export const bookmarkRemoveCodec: FrameCodec<BookmarkIdInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -3547,6 +3747,31 @@ export const bookmarkSetFolderCodec: FrameCodec<BookmarkSetFolderInput, Snapshot
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -3934,6 +4159,31 @@ export const bookmarkUpdateCodec: FrameCodec<BookmarkUpdateInput, Snapshot> = {
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -4310,6 +4560,31 @@ export const browserSnapshotCodec: FrameCodec<BrowserSnapshotInput, Snapshot> = 
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -4785,6 +5060,31 @@ export const keymapSetCodec: FrameCodec<KeymapSetInput, Snapshot> = {
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -5164,6 +5464,31 @@ export const snapshotRestoreCodec: FrameCodec<SnapshotRestoreInput, Snapshot> = 
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -5547,6 +5872,31 @@ export const splitGroupRemoveCodec: FrameCodec<SplitGroupIdInput, Snapshot> = {
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -5636,10 +5986,15 @@ export const splitGroupSaveCodec: FrameCodec<SplitGroupSaveInput, Snapshot> = {
     parts.push(_pcEncodeString(args.name));
     parts.push(_pcEncodeString(args.orientation));
     parts.push(_pcEncodeVarint(args.ratioMilli));
-    parts.push(_pcEncodeString(args.firstTitle));
-    parts.push(_pcEncodeString(args.firstUrl));
-    parts.push(_pcEncodeString(args.secondTitle));
-    parts.push(_pcEncodeString(args.secondUrl));
+    parts.push(_pcEncodeString(args.workspaceId));
+    {
+      const _arr = args.paneIds;
+      parts.push(_pcEncodeVarint(_arr.length));
+      for (let _i = 0; _i < _arr.length; _i++) {
+        parts.push(_pcEncodeString(_arr[_i]!));
+      }
+    }
+    parts.push(_pcEncodeVarint(args.crossRatioMilli));
     return _pcConcatUint8Arrays(parts).buffer as ArrayBuffer;
   },
 
@@ -5925,6 +6280,31 @@ export const splitGroupSaveCodec: FrameCodec<SplitGroupSaveInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -6308,6 +6688,31 @@ export const tabActivateCodec: FrameCodec<TabIdInput, Snapshot> = {
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -6680,6 +7085,31 @@ export const tabCloseCodec: FrameCodec<TabCloseInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -7068,6 +7498,31 @@ export const tabCreateCodec: FrameCodec<TabCreateInput, Snapshot> = {
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -7449,6 +7904,31 @@ export const tabMoveCodec: FrameCodec<TabMoveInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -7836,6 +8316,31 @@ export const tabNavigatedCodec: FrameCodec<TabNavigatedInput, Snapshot> = {
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -8217,6 +8722,31 @@ export const tabOpenExternalCodec: FrameCodec<TabOpenExternalInput, Snapshot> = 
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -8602,6 +9132,31 @@ export const tabRenameCodec: FrameCodec<TabRenameInput, Snapshot> = {
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -8981,6 +9536,31 @@ export const tabResetCodec: FrameCodec<TabIdInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -9366,6 +9946,31 @@ export const tabSetFavoriteCodec: FrameCodec<TabFavoriteInput, Snapshot> = {
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -9749,6 +10354,31 @@ export const tabSetPinnedCodec: FrameCodec<TabPinnedInput, Snapshot> = {
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -10130,6 +10760,31 @@ export const tabSetWorkspaceCodec: FrameCodec<TabWorkspaceInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -10579,6 +11234,31 @@ export const workArchiveImportCodec: FrameCodec<WorkArchiveImportInput, Snapshot
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -10962,6 +11642,31 @@ export const workArchivePrepareCodec: FrameCodec<WorkArchivePrepareInput, Snapsh
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -11456,6 +12161,31 @@ export const workspaceActivateCodec: FrameCodec<WorkspaceIdInput, Snapshot> = {
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -11835,6 +12565,31 @@ export const workspaceCreateCodec: FrameCodec<WorkspaceCreateInput, Snapshot> = 
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -12220,6 +12975,31 @@ export const workspaceMoveCodec: FrameCodec<WorkspaceMoveInput, Snapshot> = {
           _obj.secondUrl = _v.value;
           offset += _v.bytesRead;
         }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
+          offset += _v.bytesRead;
+        }
         _arr[_i] = _obj;
       }
       result.splitGroups = _arr;
@@ -12599,6 +13379,31 @@ export const workspaceRemoveCodec: FrameCodec<WorkspaceIdInput, Snapshot> = {
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
@@ -12982,6 +13787,31 @@ export const workspaceRenameCodec: FrameCodec<WorkspaceRenameInput, Snapshot> = 
         {
           const _v = _pcDecodeString(u8, offset);
           _obj.secondUrl = _v.value;
+          offset += _v.bytesRead;
+        }
+        {
+          const _len = _pcDecodeVarint(u8, offset);
+          offset += _len.bytesRead;
+          const _arr: SavedPane[] = new Array(_len.value);
+          for (let _i = 0; _i < _len.value; _i++) {
+            const _obj: SavedPane = {} as SavedPane;
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.title = _v.value;
+              offset += _v.bytesRead;
+            }
+            {
+              const _v = _pcDecodeString(u8, offset);
+              _obj.url = _v.value;
+              offset += _v.bytesRead;
+            }
+            _arr[_i] = _obj;
+          }
+          _obj.extraPanes = _arr;
+        }
+        {
+          const _v = _pcDecodeVarint(u8, offset);
+          _obj.crossRatioMilli = _v.value;
           offset += _v.bytesRead;
         }
         _arr[_i] = _obj;
