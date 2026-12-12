@@ -2,7 +2,7 @@ import { mock } from "bun:test";
 import assert from "node:assert/strict";
 import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import type { Snapshot, TabOpenExternalInput } from "@generated/types";
+import type { Snapshot, TabCloseInput, TabOpenExternalInput } from "@generated/types";
 import { defaultUiPreferences } from "../../src/domains/settings/lib/uiPreferences";
 import "../uniwindTestHarness";
 
@@ -58,9 +58,10 @@ const runtime = {
 mock.module("@generated/react-native", () => ({
   unikit: { ready: async () => {} },
   snapshotRestore: async ({ json }: { json: string }) => JSON.parse(json),
-  tabClose: async ({ tabId }: { tabId: string }) => {
+  tabClose: async ({ tabId, returnToTabId }: TabCloseInput) => {
     assert.equal(tabId, "warm");
-    snapshot = { ...snapshot, activeTabId: "cold", tabs: snapshot.tabs.filter(tab => tab.id !== tabId) };
+    assert.equal(returnToTabId, "cold");
+    snapshot = { ...snapshot, activeTabId: returnToTabId, tabs: snapshot.tabs.filter(tab => tab.id !== tabId) };
     return snapshot;
   },
   tabOpenExternal: async ({ requestId, url, workspaceId }: TabOpenExternalInput) => {

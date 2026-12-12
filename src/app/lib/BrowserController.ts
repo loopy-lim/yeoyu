@@ -659,14 +659,16 @@ export class BrowserController {
   openExternal(requestId: string, url: string) {
     let routed = false;
     let replay = false;
+    let returnToTabId: string | undefined;
     return this.mutate(() => {
       if (!this.commands.tabOpenExternal)
         throw new Error("Rebuild the browser to open external links");
       const workspaceId = this.routeDestination(url) ?? null;
       routed = workspaceId !== null;
       replay = this.snapshot!.lastExternalRequestId === requestId;
+      returnToTabId = this.snapshot!.activeTabId ?? undefined;
       return this.commands.tabOpenExternal({ requestId, url, workspaceId });
-    }, singleVisibleTab).then(snapshot => ({ snapshot, routed, replay }));
+    }, singleVisibleTab).then(snapshot => ({ snapshot, routed, replay, returnToTabId }));
   }
   /** Gecko must adopt the Rust ID before React can mount a surface for it.
    * The supplied URI is metadata; only Gecko loads the popup browsing context. */

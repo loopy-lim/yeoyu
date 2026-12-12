@@ -527,12 +527,12 @@ function BrowserApp() {
       return next;
     });
   const { ui, updateUi, uiHydrated, readFailed, setReadFailed, externalLinks } =
-    useBrowserPreferences((id, overlay) => {
+    useBrowserPreferences((id, overlay, returnToTabId) => {
       setLinkPreview(null);
       setSplitLayout(null);
       setFocused(id);
       setLittleArcTabId(overlay);
-      isExternalLaunchRef.current = overlay !== null;
+      externalLaunchRef.current = overlay ? { tabId: overlay, returnToTabId } : null;
     });
   const [toolbarPeek, setToolbarPeek] = useState(false);
   const [deviceLocale, setDeviceLocale] = useState("en");
@@ -908,7 +908,7 @@ function BrowserApp() {
     noticeTimer.current = setTimeout(() => setNotice(""), 4000);
   };
   const [littleArcTabId, setLittleArcTabId] = useState<string | null>(null);
-  const isExternalLaunchRef = useRef(false);
+  const externalLaunchRef = useRef<{ tabId: string; returnToTabId?: string } | null>(null);
   const [linkPreview, setLinkPreview] = useState<{ source: string; preview: string } | null>(null);
   const littleArcTranslateY = useRef(new Animated.Value(0)).current;
   const littleArcOpacity = useRef(new Animated.Value(1)).current;
@@ -994,7 +994,7 @@ function BrowserApp() {
       const id = snapshot.activeTabId ?? null;
       const previewId = mode === "preview" ? id : null;
       setLinkPreview(previewId ? { source: sourceId, preview: previewId } : null);
-      isExternalLaunchRef.current = false;
+      externalLaunchRef.current = null;
       setLittleArcTabId(previewId);
       updateUi({ type: "setLittleArcActiveTab", id: previewId });
       setSplitLayout(mode === "split" && id && snapshot.tabs.some(tab => tab.id === sourceId && !tab.suspended)
@@ -1726,12 +1726,12 @@ function BrowserApp() {
   const menuTab = ctxMenuTabId
     ? state?.tabs.find((t) => t.id === ctxMenuTabId) ?? null
     : null;
-  const closeTab = (tabId: string) => {
+  const closeTab = (tabId: string, returnToTabId?: string) => {
     closedTabs.remember(state?.tabs.find((tab) => tab.id === tabId));
     // The domain seeds the active space's replacement atomically when the
     // space empties; panes follow the published activeTabId.
     run(
-      controller.close(tabId).then(() => {
+      controller.close(tabId, returnToTabId).then(() => {
         if (validSplit && paneIds(validSplit).includes(tabId))
           setSplitLayout(null);
       })
@@ -1784,7 +1784,7 @@ function BrowserApp() {
 
   const promoteLittleArc = useCallback(() => {
     const spaceName = activeWorkspace?.name || tr("chrome.thisSpace");
-    isExternalLaunchRef.current = false;
+    externalLaunchRef.current = null;
     littleArcTranslateY.setValue(0);
     littleArcOpacity.setValue(1);
     littleArcHeaderCollapsed.setValue(0);
@@ -1804,8 +1804,8 @@ function BrowserApp() {
   ]);
   const closeLittleArc = useCallback(() => {
     const id = littleArcTabId;
-    const wasExternal = isExternalLaunchRef.current;
-    isExternalLaunchRef.current = false;
+    const launch = externalLaunchRef.current?.tabId === id ? externalLaunchRef.current : null;
+    externalLaunchRef.current = null;
     if (id && linkPreview?.preview === id) {
       run(controller.close(id, linkPreview.source).then(snapshot => {
         setLinkPreview(null);
@@ -1834,8 +1834,8 @@ function BrowserApp() {
       setLittleArcHeaderHidden(false);
       setLittleArcTabId(null);
       updateUi({ type: "setLittleArcActiveTab", id: null });
-      if (id) closeTab(id);
-      if (wasExternal) {
+      if (id) closeTab(id, launch?.returnToTabId);
+      if (launch) {
         platform.minimizeToCaller?.().then((handled) => {
           if (!handled && Platform.OS === "android") {
             BackHandler.exitApp();

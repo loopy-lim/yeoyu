@@ -32,7 +32,7 @@ export function useBrowserWorkflows(options: {
   onError(message: string): void;
   onNotice(message: string): void;
   externalLinksReady: boolean;
-  onExternalTab(snapshot: Snapshot, routed: boolean): void;
+  onExternalTab(snapshot: Snapshot, routed: boolean, returnToTabId?: string): void;
   onContentTab(snapshot: Snapshot, sourceId: string, mode: "tab" | "split" | "preview"): void;
   canPreviewTab?(tabId: string): boolean;
   /** A page left for another app; temporary surfaces (Little Arc) can dismiss themselves. */
@@ -57,8 +57,8 @@ export function useBrowserWorkflows(options: {
   const [links] = useState(() => new ExternalLinkDrain({
     pending: async () => parseExternalLinks(await platform.pendingExternalLinks()),
     open: async (url, id) => {
-      const { snapshot, routed, replay } = await controller.openExternal(id, url);
-      if (!replay) callbacks.current.onExternalTab(snapshot, routed);
+      const { snapshot, routed, replay, returnToTabId } = await controller.openExternal(id, url);
+      if (!replay) callbacks.current.onExternalTab(snapshot, routed, returnToTabId);
     },
     flush: () => controller.flush(),
     acknowledge: (id) => platform.acknowledgeExternalLink(id),
