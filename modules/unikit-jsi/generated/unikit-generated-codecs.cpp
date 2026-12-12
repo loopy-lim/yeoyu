@@ -23,7 +23,7 @@ using namespace facebook::jsi;
 namespace jsi = facebook::jsi;
 namespace rc = unikit_bridge::codec;
 namespace unikit_bridge::generated {
-const char* compiled_contract_hash() { return "622fc415ed18d201003e85eb7a7645682d68cb925065426b45ce079638353b6d"; }
+const char* compiled_contract_hash() { return "b305fe36d8cdb5166d7d25f3dff1a364ee046ca73eb744248cc0dba87235c851"; }
 }
 
 // Each invocation owns its captured map values until canonical encoding finishes.
@@ -170,7 +170,7 @@ std::shared_ptr<const BoundCodecContext> make_bound_codec_context(Runtime& rt, u
     case 36: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"tabId", "title"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
     case 32: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"tabId"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
     case 12: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"tabId", "favorite"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
-    case 13: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"tabId", "pinned"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
+    case 13: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"tabId", "pinned", "folderId"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
     case 15: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"tabId", "workspaceId"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
     case 2: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"presentation"}, {"json"}));
     case 5: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"json", "includeFavorites", "restoreKeymap", "expectedRevision"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
@@ -3974,22 +3974,16 @@ static jsi::Value decode_tabSetFavorite(jsi::Runtime& rt, rc::Reader& r) {
 static void encode_body_tabSetPinned(jsi::Runtime& rt, const jsi::Object& argsObj, rc::Writer& w, const jsi::PropNameID* _properties) {
   const auto& _prop_0 = _properties[0];
   const auto& _prop_1 = _properties[1];
+  const auto& _prop_2 = _properties[2];
   { auto _v = argsObj.getProperty(rt, _prop_0).getString(rt).utf8(rt); w.push_string(_v); }
   { auto _v = argsObj.getProperty(rt, _prop_1).getBool(); w.push_bool(_v); }
+  { auto _option_value = argsObj.getProperty(rt, _prop_2); if (_option_value.isNull() || _option_value.isUndefined()) { w.push_u8(0); } else { w.push_u8(1); { auto _v = _option_value.getString(rt).utf8(rt); w.push_string(_v); } } }
 }
 static void encode_tabSetPinned(jsi::Runtime& rt, const jsi::Value& args, rc::Writer& w) {
   w.push_u8(13); w.push_u8(0); // cmd_id = 13 LE
   auto argsObj = args.asObject(rt);
-  const std::array<jsi::PropNameID, 2> _properties{jsi::PropNameID::forAscii(rt, "tabId"), jsi::PropNameID::forAscii(rt, "pinned")};
+  const std::array<jsi::PropNameID, 3> _properties{jsi::PropNameID::forAscii(rt, "tabId"), jsi::PropNameID::forAscii(rt, "pinned"), jsi::PropNameID::forAscii(rt, "folderId")};
   encode_body_tabSetPinned(rt, argsObj, w, _properties.data());
-}
-
-// (Tier 1 positional) 개별 인자 → 직접 인코딩. argsObj 경유 대비 JSI 프로퍼티 조회 2회 제거.
-static void encode_pos_tabSetPinned(jsi::Runtime& rt, const jsi::Value* argv, size_t argc, rc::Writer& w) {
-  if (argc != 2) throw jsi::JSError(rt, "unikit: tabSetPinned expects 2 positional argument(s), got " + std::to_string(argc));
-  w.push_u8(13); w.push_u8(0); // cmd_id = 13 LE
-  { auto _s = argv[0].asString(rt).utf8(rt); w.push_string(_s); }
-  w.push_bool(argv[1].asBool());
 }
 
 static jsi::Value decode_body_tabSetPinned(jsi::Runtime& rt, jsi::Object& resultObj, rc::Reader& r, const jsi::PropNameID* _properties) {
@@ -5972,7 +5966,6 @@ bool has_pos_codec(uint16_t cmd_id) {
   if (cmd_id == 36) return true;
   if (cmd_id == 32) return true;
   if (cmd_id == 12) return true;
-  if (cmd_id == 13) return true;
   if (cmd_id == 15) return true;
   if (cmd_id == 4) return true;
   if (cmd_id == 3) return true;
@@ -6006,7 +5999,6 @@ void encode_pos_by_id(jsi::Runtime& rt, uint16_t cmd_id, const jsi::Value* argv,
     case 36: encode_pos_tabRename(rt, argv, argc, w); return;
     case 32: encode_pos_tabReset(rt, argv, argc, w); return;
     case 12: encode_pos_tabSetFavorite(rt, argv, argc, w); return;
-    case 13: encode_pos_tabSetPinned(rt, argv, argc, w); return;
     case 15: encode_pos_tabSetWorkspace(rt, argv, argc, w); return;
     case 4: encode_pos_workArchivePrepare(rt, argv, argc, w); return;
     case 3: encode_pos_workArchivePreview(rt, argv, argc, w); return;

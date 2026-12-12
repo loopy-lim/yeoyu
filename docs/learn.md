@@ -44,6 +44,8 @@ A Space is a collection of related tabs. Press and hold a regular tab in the sid
 
 On a phone, tap **Open tabs** in the sidebar or collapsed rail, then tap a card to switch tabs. Each card previews the title, site and Space. Tap × on a card to close just that tab. Private tabs have their own overview. The overview doesn't capture or store page screenshots.
 
+In the expanded sidebar, hold a tab briefly and drag it onto a folder or a Space dot at the bottom. Dropping a regular tab in a folder pins it as a bookmark. Moving it to another Space moves the bookmark too, leaving the original folder behind. On a phone, hold and release the tab without dragging, then choose **Pin in folder** or **Move to**. Private tabs can’t be saved to folders.
+
 Switch to another Space and check the sidebar. The favorite is still there. The tab pinned in the original Space isn't.
 
 To spot your travel Space by its background, open the Space list, choose **Edit this space’s colors → Space background → Lagoon**, then tap **Apply**. The gradient appears on new tabs, the empty canvas and the sidebar. You can give another Space a different background. Select **Default** to return just this Space’s background to its usual colors.

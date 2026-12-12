@@ -318,6 +318,8 @@ function dropBoundary(active: boolean, tabs?: unknown[]) {
   const favorite = mock(() => Promise.resolve());
   const moveTab = mock(() => Promise.resolve());
   const moveIndex = mock(() => null as number | null);
+  const pinToFolder = mock(() => Promise.resolve());
+  const setTabWorkspace = mock(() => Promise.resolve({ activeTabId: "a" }));
   const dragFrames = new FrameCoalescer<{ x: number; y: number }>(() => {}, {
     request: () => 1,
     cancel: () => {},
@@ -351,10 +353,15 @@ function dropBoundary(active: boolean, tabs?: unknown[]) {
         { id: "a", workspaceId: "w", favorite: false, pinned: false },
       ],
       activeWorkspaceId: "w",
+      workspaces: [{ id: "w", name: "First" }, { id: "w2", name: "Second" }],
+      bookmarkFolders: [{ id: "child", workspaceId: "w", title: "Nested" }],
     },
+    setExpandedFolders() {},
+    setFocused() {},
+    setSplitLayout() {},
     sidebarDropChange: () => "favorite",
     haptic() {},
-    controller: { setFavorite: favorite, moveTab },
+    controller: { setFavorite: favorite, moveTab, pinToFolder, setTabWorkspace },
     favoriteMoveIndex: () => null,
     sidebarTabMoveIndex: moveIndex,
     run() {},
@@ -375,6 +382,8 @@ function dropBoundary(active: boolean, tabs?: unknown[]) {
     callbacks,
     favorite,
     moveTab,
+    pinToFolder,
+    setTabWorkspace,
     moveIndex,
     box,
     getPreview: () => preview,
@@ -444,6 +453,51 @@ test("actual App queued drag preview observes sidebar deactivation before its fr
   d.sidebarDropActive.current = false;
   d.flushDragFrame();
   expect(d.getPreview().reorderIndex).toBeNull();
+});
+
+test("a folder inside the pin section owns the drop instead of reordering the tab", () => {
+  const d = dropBoundary(true);
+  d.tabListBounds.current = d.box;
+  d.pinnedSectionBounds.current = d.box;
+  d.sidebarRowBounds.current.set("folder:child", d.box);
+  d.finishDrag(20, 20);
+  expect(d.pinToFolder).toHaveBeenCalledWith("a", "child");
+  expect(d.favorite).not.toHaveBeenCalled();
+  expect(d.moveIndex).not.toHaveBeenCalled();
+});
+
+test("missing a folder never unpins and deletes a bound bookmark", () => {
+  const d = dropBoundary(true, [
+    { id: "a", workspaceId: "w", pinned: true, bookmarkId: "saved" },
+  ]);
+  d.tabListBounds.current = d.box;
+  d.ordinarySectionBounds.current = d.box;
+  d.finishDrag(20, 20);
+  expect(d.favorite).not.toHaveBeenCalled();
+  expect(d.moveIndex).not.toHaveBeenCalled();
+});
+
+test("folders do not save a private tab or fall through to a pin action", () => {
+  const d = dropBoundary(true, [{ id: "a", workspaceId: "w", private: true }]);
+  d.tabListBounds.current = d.box;
+  d.pinnedSectionBounds.current = d.box;
+  d.sidebarRowBounds.current.set("folder:child", d.box);
+  d.finishDrag(20, 20);
+  expect(d.pinToFolder).not.toHaveBeenCalled();
+  expect(d.favorite).not.toHaveBeenCalled();
+});
+
+test("a Space chip only accepts releases inside the visible scroll window", () => {
+  const d = dropBoundary(true);
+  d.sidebarRowBounds.current.set("space:w2", d.box);
+  d.sidebarRowBounds.current.set("space-strip", { ...d.box, x: 50, width: 50 });
+  d.finishDrag(20, 20);
+  expect(d.setTabWorkspace).not.toHaveBeenCalled();
+  d.finishDrag(60, 20);
+  expect(d.setTabWorkspace).toHaveBeenCalledWith("a", "w2");
+  d.sidebarDropActive.current = false;
+  d.finishDrag(60, 20);
+  expect(d.setTabWorkspace).toHaveBeenCalledTimes(1);
 });
 
 test("actual App keeps drop zones dark while the drag carries a panel", () => {
