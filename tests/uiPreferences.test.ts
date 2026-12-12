@@ -23,16 +23,6 @@ test("an unreadable settings store must not hydrate and overwrite saved preferen
   expect(writes).toEqual([]);
 });
 
-test("hiding navigation survives reopening without collapsing the sidebar", async () => {
-  const hidden = reduceUiPreferences(defaultUiPreferences, { type: "toggleToolbar" });
-  const restored = reduceUiPreferences(hidden, { type: "showToolbar" });
-  expect(restored.toolbarHidden).toBe(false);
-  expect(reduceUiPreferences(restored, { type: "showToolbar" })).toBe(restored);
-  expect(hidden.sidebarCollapsed).toBe(false);
-  expect((await loadUiPreferences(async () => JSON.stringify(hidden))).toolbarHidden).toBe(true);
-  expect(reduceUiPreferences(hidden, { type: "toggleSidebar" }).toolbarHidden).toBe(true);
-});
-
 test("toolbar keeps hidden buttons in order across restart and resets independently of colors", async () => {
   const toolbar = [...defaultUiPreferences.toolbar].reverse().map((item) => ({ ...item, visible: item.id !== "forward" }));
   const custom = reduceUiPreferences(defaultUiPreferences, { type: "setToolbar", toolbar });
@@ -51,6 +41,16 @@ test("toolbar keeps hidden buttons in order across restart and resets independen
     expect(loaded.toolbar).toEqual(defaultUiPreferences.toolbar);
     expect(loaded.sidebarWidth).toBe(288);
   }
+});
+
+test("hiding navigation survives reopening without collapsing the sidebar", async () => {
+  const hidden = reduceUiPreferences(defaultUiPreferences, { type: "toggleToolbar" });
+  const restored = reduceUiPreferences(hidden, { type: "showToolbar" });
+  expect(restored.toolbarHidden).toBe(false);
+  expect(reduceUiPreferences(restored, { type: "showToolbar" })).toBe(restored);
+  expect(hidden.sidebarCollapsed).toBe(false);
+  expect((await loadUiPreferences(async () => JSON.stringify(hidden))).toolbarHidden).toBe(true);
+  expect(reduceUiPreferences(hidden, { type: "toggleSidebar" }).toolbarHidden).toBe(true);
 });
 
 test("sidebar toggle collapses and expands from the current preference", () => {

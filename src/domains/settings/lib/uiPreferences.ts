@@ -209,9 +209,9 @@ export const defaultFramePadding: FramePadding = {
 export interface UiPreferences {
   sidebarCollapsed: boolean;
   toolbarHidden?: boolean;
-  toolbar: ToolbarLayout;
   // Expanded sidebar width in dp; user-draggable (Arc's resizable sidebar).
   sidebarWidth: number;
+  toolbar: ToolbarLayout;
   appearance: Appearance;
   language?: LanguagePreference;
   // Optional for legacy callers and archives; missing means follow the system.
@@ -247,8 +247,8 @@ export type UiPreferenceAction =
   | { type: "setSidebarCollapsed"; collapsed: boolean }
   | { type: "toggleToolbar" }
   | { type: "showToolbar" }
-  | { type: "setToolbar"; toolbar: ToolbarLayout }
   | { type: "setSidebarWidth"; width: number }
+  | { type: "setToolbar"; toolbar: ToolbarLayout }
   | { type: "setAppearance"; appearance: Appearance }
   | { type: "setLanguage"; language: LanguagePreference }
   | { type: "setColorMode"; colorMode: ColorMode }
@@ -272,8 +272,8 @@ export type UiPreferenceAction =
 export const defaultUiPreferences: UiPreferences = {
   sidebarCollapsed: false,
   toolbarHidden: false,
-  toolbar: defaultToolbar,
   sidebarWidth: 240,
+  toolbar: defaultToolbar,
   appearance: "lavender",
   language: "system",
   colorMode: "system",
@@ -409,12 +409,12 @@ export function reduceUiPreferences(
       sidebarCollapsed: !preferences.sidebarCollapsed,
     };
   }
-  if (action.type === "setToolbar") return { ...preferences, toolbar: readToolbar(action.toolbar) };
   if (action.type === "showToolbar") return preferences.toolbarHidden ? { ...preferences, toolbarHidden: false } : preferences;
   if (action.type === "toggleToolbar") return { ...preferences, toolbarHidden: !preferences.toolbarHidden };
   if (action.type === "setSidebarCollapsed") {
     return { ...preferences, sidebarCollapsed: action.collapsed };
   }
+  if (action.type === "setToolbar") return { ...preferences, toolbar: readToolbar(action.toolbar) };
   if (action.type === "setSidebarWidth") {
     if (!Number.isFinite(action.width)) return preferences;
     return {
@@ -591,7 +591,6 @@ export async function loadUiPreferences(
       return {
         ...existing,
         toolbarHidden: prefs.toolbarHidden === true,
-        toolbar: readToolbar(prefs.toolbar),
         colorMode: normalizeColorMode(prefs.colorMode),
         language: normalizeLanguage(prefs.language),
         ...(spacePalettes ? { spacePalettes } : {}),
@@ -609,6 +608,7 @@ export async function loadUiPreferences(
         newTabShortcuts: sanitizeNewTabShortcuts(prefs.newTabShortcuts),
         framePx: sanitizeFramePadding(prefs.framePx),
         sidebarWidth: sanitizeSidebarWidth(prefs.sidebarWidth),
+        toolbar: readToolbar(prefs.toolbar),
         sidebarPanelId:
           typeof prefs.sidebarPanelId === "string" && prefs.sidebarPanelId
             ? prefs.sidebarPanelId
