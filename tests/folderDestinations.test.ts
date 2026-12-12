@@ -17,6 +17,11 @@ test("revealing a destination opens collapsed ancestors even if the child is alr
   expect(expandFolderPath(current, [{ id: "a", title: "Bad", parentFolderId: "a" }], "a")).toEqual(current);
 });
 
+test("move destinations follow the tree after reparenting older folders", () => {
+  const reordered = [folders[2]!, folders[0]!, folders[4]!, folders[3]!, folders[1]!];
+  expect(folderDestinations(reordered).map(item => item.id)).toEqual(["a", "x", "y", "b", "z"]);
+});
+
 test("a move excludes the current parent, itself and all descendants", () => {
   expect(folderDestinations(folders, "x")).toEqual([
     { id: "b", path: "Personal" },

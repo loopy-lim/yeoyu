@@ -11,6 +11,7 @@ export interface SidebarSplit {
 export interface SidebarFolder {
   folder: BookmarkFolder;
   bookmarks: Bookmark[];
+  pageCount: number;
   visibleBookmarks: Bookmark[];
   containsFocused: boolean;
   children: SidebarFolder[];
@@ -52,6 +53,7 @@ function buildFolderTree(
     return {
       folder,
       bookmarks,
+      pageCount: children.reduce((total, child) => total + child.pageCount, bookmarks.length),
       visibleBookmarks: bookmarks.filter(visibleBookmark),
       containsFocused,
       children,
@@ -71,16 +73,6 @@ export function findSidebarFolder(
     if (nested) return nested;
   }
   return undefined;
-}
-
-/** Hide empty same-title roots when a populated copy is already shown. */
-function dedupeRootFoldersByTitle(
-  folders: readonly SidebarFolder[]
-): SidebarFolder[] {
-  const populated = (item: SidebarFolder) => item.bookmarks.length + item.children.length > 0;
-  const key = (item: SidebarFolder) => item.folder.title.trim().toLowerCase();
-  const populatedNames = new Set(folders.filter(populated).map(key));
-  return folders.filter((item) => populated(item) || !populatedNames.has(key(item)));
 }
 
 export function sidebarPresentation(input: {
@@ -143,15 +135,13 @@ export function sidebarPresentation(input: {
     );
   };
   const groupedTabs = new Set<string>();
-  const folders = dedupeRootFoldersByTitle(
-    buildFolderTree(
-      spaceFolders,
-      spaceBookmarks,
-      owners,
-      focusedId,
-      visibleBookmark,
-      groupedTabs
-    )
+  const folders = buildFolderTree(
+    spaceFolders,
+    spaceBookmarks,
+    owners,
+    focusedId,
+    visibleBookmark,
+    groupedTabs
   );
   const remaining = content.filter((tab) => !paired.has(tab.id));
   const local = remaining.filter(

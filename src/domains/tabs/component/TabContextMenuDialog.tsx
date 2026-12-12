@@ -136,6 +136,7 @@ export function TabContextMenuDialog({
       items.push({
         id: `folder-${folder.id}`,
         label: tr("dialog.pinToFolder", { folder: folder.title }),
+        wrapLabel: true,
         icon: "folder",
         onPress: () => onMoveToFolder(folder.id),
       });

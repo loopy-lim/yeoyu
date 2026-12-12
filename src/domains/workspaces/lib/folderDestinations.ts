@@ -19,17 +19,30 @@ export function expandFolderPath(current: ReadonlySet<string>, folders: readonly
 }
 
 export function folderDestinations(folders: readonly BookmarkFolder[], movingId?: string) {
-  const byId = new Map(folders.map(folder => [folder.id, folder]));
-  const parent = movingId ? byId.get(movingId)?.parentFolderId : undefined;
+  const parent = folders.find(folder => folder.id === movingId)?.parentFolderId;
+  const children = new Map<string, BookmarkFolder[]>();
+  for (const folder of folders) {
+    const key = folder.parentFolderId ?? "";
+    const siblings = children.get(key);
+    if (siblings) siblings.push(folder);
+    else children.set(key, [folder]);
+  }
   const labels = new Set<string>();
-  return folders.flatMap(folder => {
-    if (folder.id === parent) return [];
-    const chain = folderPath(byId, folder.id);
-    if (!chain.length || chain.some(item => item.id === movingId)) return [];
-    const base = chain.map(item => item.title).join(" / ");
+  const result: { id: string; path: string }[] = [];
+  const stack = (children.get("") ?? []).map(folder => ({ folder, prefix: "" })).reverse();
+  const seen = new Set<string>();
+  while (stack.length) {
+    const { folder, prefix } = stack.pop()!;
+    if (folder.id === movingId || seen.has(folder.id)) continue;
+    seen.add(folder.id);
+    const base = prefix + folder.title;
     let path = base;
     for (let index = 2; labels.has(path); index++) path = `${base} (${index})`;
     labels.add(path);
-    return [{ id: folder.id, path }];
-  });
+    if (folder.id !== parent) result.push({ id: folder.id, path });
+    for (const child of (children.get(folder.id) ?? []).reverse()) {
+      stack.push({ folder: child, prefix: `${path} / ` });
+    }
+  }
+  return result;
 }

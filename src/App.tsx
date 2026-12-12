@@ -3801,7 +3801,7 @@ function BrowserApp() {
     <View key={item.folder.id}>
       <SidebarFolderItem
         title={item.folder.title}
-        count={item.bookmarks.length}
+        count={item.pageCount}
         open={
           sidebarMenu?.kind === "folderPages" &&
           sidebarMenu.id === item.folder.id
@@ -3837,7 +3837,8 @@ function BrowserApp() {
         <View ref={dropRow(`folder:${folder.id}`)} collapsable={false}>
         <SidebarFolderItem
           title={folder.title}
-          count={bookmarks.length}
+          depth={depth}
+          count={item.pageCount}
           open={open}
           containsFocused={containsFocused}
           onPress={() => toggleFolder(folder.id)}
@@ -4088,6 +4089,7 @@ function BrowserApp() {
         .map((folder) => ({
           id: `move-${folder.id}`,
           label: tr("chrome.moveToFolder", { folder: folder.path }),
+          wrapLabel: true,
           icon: "folder",
           onPress: () =>
             run(controller.bookmarkSetFolder(bookmark.id, folder.id).then(snapshot => {
@@ -4209,6 +4211,7 @@ function BrowserApp() {
       ...destinations.map(({ id, path }) => ({
         id: `parent-${id}`,
         label: id ? tr("chrome.moveToFolder", { folder: path }) : tr("chrome.moveFolderRoot"),
+        wrapLabel: true,
         icon: "folder" as const,
         onPress: () => run(controller.bookmarkFolderSetParent(folder.id, id).then(snapshot => {
           if (id) setExpandedFolders(current => expandFolderPath(current, snapshot.bookmarkFolders ?? [], id));
