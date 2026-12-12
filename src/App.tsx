@@ -75,6 +75,7 @@ import { retainLiveTabs, updateSitePreference } from "@/app/lib/browserWorkflows
 import { NavigationEventOrder } from "@/domains/navigation/lib/navigationEvents";
 import { NEW_TAB_URL } from "@/domains/tabs/constants/tabDefaults";
 import { useClosedTabs } from "@/domains/tabs/hooks/useClosedTabs";
+import { TabOverview } from "@/domains/tabs/component/TabOverview";
 import { favicons } from "@/domains/navigation/lib/favicons";
 import { platform } from "@/shared/platform/lib/platform";
 import { SyncSettingsSection } from "@/domains/sync/component/SyncSettingsSection";
@@ -171,6 +172,7 @@ import { controlVariants, rowVariants } from "@/shared/ui/lib/variants";
 import { ThemeScope, useTierSizes } from "@/shared/ui/component/ThemeScope";
 import { withUniwind } from "uniwind";
 import { SpaceColorPicker } from "@/domains/workspaces/component/SpaceColorPicker";
+import { RailList } from "@/domains/workspaces/component/RailList";
 import type { SpacePalette } from "@/domains/workspaces/lib/spacePalette";
 import { TOUCH_TARGET, editedSpaceStyle, initialSpacePalette, spacePaletteColor, motion as motionTokens, phoneSize, resolveTheme, size, space } from "@/shared/ui/constants/theme";
 import {
@@ -429,6 +431,7 @@ function BrowserApp() {
   const [quickOpenSoft, setQuickOpenSoft] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [spaceSwitcher, setSpaceSwitcher] = useState(false);
+  const [tabSwitcher, setTabSwitcher] = useState(false);
   const [ctxMenuTabId, setCtxMenuTabId] = useState<string | null>(null);
   const [ctxMenuAnchor, setCtxMenuAnchor] = useState<MenuAnchor | undefined>();
   const [sidebarMenu, setSidebarMenu] = useState<{
@@ -1044,6 +1047,7 @@ function BrowserApp() {
     settings ||
     keys ||
     spaceSwitcher ||
+    tabSwitcher ||
     historyOpen ||
     boostsOpen ||
     !!ctxMenuTabId ||
@@ -2453,6 +2457,9 @@ function BrowserApp() {
     windowWidth,
   ]);
   const compactWindow = windowWidth < 840;
+  useEffect(() => {
+    if (!compactWindow || isLittleArc || contentFullscreen) setTabSwitcher(false);
+  }, [compactWindow, isLittleArc, contentFullscreen]);
   // Issue #19: only the compact tier re-layouts — wider windows resolve to
   // "top" no matter what the stored phone preference says, so the tablet
   // path keeps today's structure.
@@ -2779,6 +2786,7 @@ function BrowserApp() {
     const modals: [boolean, () => void][] = [
       [!!permissionRequest, () => decidePermission("dismiss")],
       [quickOpen, closeQuickOpen],
+      [tabSwitcher, () => setTabSwitcher(false)],
       [!!findTab, closeFind],
       [!!ctxMenuTabId, () => setCtxMenuTabId(null)],
       [!!sidebarMenu, () => setSidebarMenu(null)],
@@ -2881,6 +2889,7 @@ function BrowserApp() {
     splitPickerTabId,
     newFolderOpen,
     spaceSwitcher,
+    tabSwitcher,
     closeSpaces,
     historyOpen,
     palette,
@@ -4281,6 +4290,17 @@ function BrowserApp() {
                     },
                   ]}
                 >
+                  {compactWindow && (
+                    <SidebarPressable
+                      accessibilityRole="button"
+                      accessibilityLabel={tr("chrome.openTabs")}
+                      className={cn(c.newTab, "mb-md active:bg-field-on-chrome")}
+                      onPress={() => setTabSwitcher(true)}
+                    >
+                      <ChromeIcon name="tabs" />
+                      <Text className={c.newTabText}>{tr("chrome.openTabs")}</Text>
+                    </SidebarPressable>
+                  )}
                   <View className={c.sidebarTop}>
                     <View style={ui.toolbarHidden ? { display: "none" } : undefined}>
                     <View className={c.navigationRow}>
@@ -4959,72 +4979,89 @@ function BrowserApp() {
                       disabled={!uiHydrated}
                     />
                   </View>
-                  {sidebar.looseBookmarks.length > 0 && (
-                    <View className="items-center gap-[3px] pt-xs">
-                      {sidebar.looseBookmarks.map((bookmark) => {
-                        const tab = bookmarkTabs.get(bookmark.id);
-                        if (tab && (tab.favorite || !tab.pinned)) return null;
-                        const isActive =
-                          !!tab && !tab.suspended && splitPaneIds.includes(tab.id);
-                        const title = bookmark.title || bookmark.url;
-                        return (
-                          <ContextPressable
-                            key={bookmark.id}
-                            accessibilityRole="button"
-                            accessibilityLabel={tr("chrome.pinnedTabLabel", {
-                              name: title,
-                            })}
-                            accessibilityState={{ selected: isActive }}
-                            hitSlop={denseVerticalHitSlop()}
-                            className={cn(
-                              c.railItem,
-                              isActive && c.railTabActive,
-                              "active:bg-field-on-chrome"
-                            )}
-                            onPress={() =>
-                              tab ? revealTab(tab.id) : openBookmark(bookmark)
-                            }
-                            contextOpen={
-                              sidebarMenu?.kind === "bookmark" &&
-                              sidebarMenu.id === bookmark.id
-                            }
-                            onContextMenu={(x, y) =>
-                              setSidebarMenu({
-                                kind: "bookmark",
-                                id: bookmark.id,
-                                anchor: { x, y },
-                              })
-                            }
-                          >
-                            <View className={c.railIcon}>
-                              {tab && playing.includes(tab.id) ? (
-                                <ChromeIcon
-                                  className={cn("size-[14px]")}
-                                  name="play"
-                                />
-                              ) : (
-                                <Favicon
-                                  url={tab?.url || bookmark.url}
-                                  fallback="globe"
-                                  size={16}
-                                  radius={4}
-                                />
-                              )}
-                            </View>
-                          </ContextPressable>
-                        );
-                      })}
-                      {(!!sidebar.split ||
-                        sidebar.favorites.length > 0 ||
-                        sidebar.folders.length > 0 ||
-                        sidebar.railTabs.length > 0) && (
-                        <UnikitSeparator className="w-[24px] self-center bg-hairline-on-chrome my-xs" />
-                      )}
+                  {compactWindow && (
+                    <View className="items-center">
+                      <IconButton label={tr("chrome.openTabs")} icon="tabs" onPress={() => setTabSwitcher(true)} />
                     </View>
                   )}
                   <View className={c.tabScrollWrap}>
-                    <FlatList
+                    <RailList
                       key={state?.activeWorkspaceId}
+                      bookmarks={
+                        sidebar.looseBookmarks.length > 0 && (
+                          <View className="items-center gap-[3px] pt-xs">
+                            {sidebar.looseBookmarks.map((bookmark) => {
+                              const tab = bookmarkTabs.get(bookmark.id);
+                              if (tab && (tab.favorite || !tab.pinned))
+                                return null;
+                              const isActive =
+                                !!tab &&
+                                !tab.suspended &&
+                                splitPaneIds.includes(tab.id);
+                              const title = bookmark.title || bookmark.url;
+                              return (
+                                <ContextPressable
+                                  key={bookmark.id}
+                                  accessibilityRole="button"
+                                  accessibilityLabel={tr(
+                                    "chrome.pinnedTabLabel",
+                                    {
+                                      name: title,
+                                    }
+                                  )}
+                                  accessibilityState={{
+                                    selected: isActive,
+                                  }}
+                                  hitSlop={denseVerticalHitSlop()}
+                                  className={cn(
+                                    c.railItem,
+                                    isActive && c.railTabActive,
+                                    "active:bg-field-on-chrome"
+                                  )}
+                                  onPress={() =>
+                                    tab
+                                      ? revealTab(tab.id)
+                                      : openBookmark(bookmark)
+                                  }
+                                  contextOpen={
+                                    sidebarMenu?.kind === "bookmark" &&
+                                    sidebarMenu.id === bookmark.id
+                                  }
+                                  onContextMenu={(x, y) =>
+                                    setSidebarMenu({
+                                      kind: "bookmark",
+                                      id: bookmark.id,
+                                      anchor: { x, y },
+                                    })
+                                  }
+                                >
+                                  <View className={c.railIcon}>
+                                    {tab && playing.includes(tab.id) ? (
+                                      <ChromeIcon
+                                        className={cn("size-[14px]")}
+                                        name="play"
+                                      />
+                                    ) : (
+                                      <Favicon
+                                        url={tab?.url || bookmark.url}
+                                        fallback="globe"
+                                        size={16}
+                                        radius={4}
+                                      />
+                                    )}
+                                  </View>
+                                </ContextPressable>
+                              );
+                            })}
+                            {(!!sidebar.split ||
+                              sidebar.favorites.length > 0 ||
+                              sidebar.folders.length > 0 ||
+                              sidebar.railTabs.length > 0) && (
+                              <UnikitSeparator className="w-[24px] self-center bg-hairline-on-chrome my-xs" />
+                            )}
+                          </View>
+                        )
+                      }
                       data={sidebar.railTabs}
                       keyExtractor={(tab) => tab.id}
                       renderItem={({ item: t }) => (
@@ -5071,10 +5108,8 @@ function BrowserApp() {
                       maxToRenderPerBatch={8}
                       windowSize={3}
                       removeClippedSubviews={false}
-                      className={c.tabScroll}
-                      contentContainerClassName={c.railContent}
                       showsVerticalScrollIndicator={false}
-                      ListHeaderComponent={
+                      header={
                         <View className={c.railHeader}>
                           {sidebar.split && (
                             <SplitSidebarItem
@@ -5088,9 +5123,12 @@ function BrowserApp() {
                             <DragSource
                               reducedMotion={reducedMotion}
                               key={tab.id}
-                              accessibilityLabel={tr("chrome.favoriteLabel", {
-                                name: tabLabel(tab),
-                              })}
+                              accessibilityLabel={tr(
+                                "chrome.favoriteLabel",
+                                {
+                                  name: tabLabel(tab),
+                                }
+                              )}
                               hitSlop={denseVerticalHitSlop()}
                               className={cn(
                                 c.railItem,
@@ -5105,7 +5143,9 @@ function BrowserApp() {
                               onDragMove={moveDrag}
                               onDragRelease={finishDrag}
                               onDragCancel={cancelDrag}
-                              onLongPress={(x, y) => openTabMenu(tab.id, x, y)}
+                              onLongPress={(x, y) =>
+                                openTabMenu(tab.id, x, y)
+                              }
                             >
                               <View className={c.railIcon}>
                                 {playing.includes(tab.id) ? (
@@ -5133,64 +5173,69 @@ function BrowserApp() {
                           {sidebar.folders.map(renderRailFolder)}
                         </View>
                       }
-                    />
-                  </View>
-                  <UnikitSeparator className="w-[24px] self-center bg-hairline-on-chrome my-xs" />
-                  <View className={c.sidebarBottomCollapsed}>
-                    {/* Rail-bottom Spaces button rides the icon-button token
-                        (issue #24): a 24dp chip missed the target floor in
-                        the rail's primary phone-tier control cluster. */}
-                    <SidebarPressable
-                      accessibilityRole="button"
-                      accessibilityLabel={tr("chrome.openSpaces")}
-                      hitSlop={iconButtonHitSlop(compactWindow)}
-                      className={cn(
-                        controlVariants({ size: "icon" }),
-                        c.iconButton,
-                        c.spaceChipActive
-                      )}
-                      onPress={() => setSpaceSwitcher(true)}
-                    >
-                      <View
-                        className={cn(
-                          "size-[8px] rounded-full",
-                          !activeColor && "bg-ink"
-                        )}
-                        style={
-                          activeColor
-                            ? { backgroundColor: activeColor }
-                            : undefined
-                        }
-                      />
-                    </SidebarPressable>
-                    <IconButton
-                      label={tr("chrome.androidHome")}
-                      icon="home"
-                      onPress={goHome}
-                    />
-                    <IconButton
-                      label={tr("chrome.settings")}
-                      icon="settings"
-                      onPress={() => setSettings(true)}
-                    />
-                    <SidebarPressable
-                      accessibilityRole="button"
-                      accessibilityLabel={tr("chrome.newTab")}
-                      hitSlop={iconButtonHitSlop(compactWindow)}
-                      className={cn(controlVariants({ size: "icon" }), c.iconButton)}
-                      onPress={() => openQuickOpen("touch")}
-                      onLongPress={(event) =>
-                        setSidebarMenu({
-                          kind: "create",
-                          anchor: {
-                            x: event.nativeEvent.pageX,
-                            y: event.nativeEvent.pageY,
-                          },
-                        })
+                      actions={
+                        <View className={c.sidebarBottomCollapsed}>
+                          <UnikitSeparator className="w-[24px] self-center bg-hairline-on-chrome my-xs" />
+                          <SidebarPressable
+                            accessibilityRole="button"
+                            accessibilityLabel={tr("chrome.openSpaces")}
+                            hitSlop={iconButtonHitSlop(compactWindow)}
+                            className={cn(
+                              controlVariants({ size: "icon" }),
+                              c.iconButton,
+                              c.spaceChipActive
+                            )}
+                            onPress={() => setSpaceSwitcher(true)}
+                          >
+                            <View
+                              className={cn(
+                                "size-[8px] rounded-full",
+                                !activeColor && "bg-ink"
+                              )}
+                              style={
+                                activeColor
+                                  ? { backgroundColor: activeColor }
+                                  : undefined
+                              }
+                            />
+                          </SidebarPressable>
+                          <IconButton
+                            label={tr("chrome.androidHome")}
+                            icon="home"
+                            onPress={goHome}
+                          />
+                          <IconButton
+                            label={tr("chrome.settings")}
+                            icon="settings"
+                            onPress={() => setSettings(true)}
+                          />
+                          <SidebarPressable
+                            accessibilityRole="button"
+                            accessibilityLabel={tr("chrome.newTab")}
+                            hitSlop={iconButtonHitSlop(compactWindow)}
+                            className={cn(
+                              controlVariants({ size: "icon" }),
+                              c.iconButton
+                            )}
+                            onPress={() => openQuickOpen("touch")}
+                            onLongPress={(event) =>
+                              setSidebarMenu({
+                                kind: "create",
+                                anchor: {
+                                  x: event.nativeEvent.pageX,
+                                  y: event.nativeEvent.pageY,
+                                },
+                              })
+                            }
+                          >
+                            <ChromeIcon
+                              className="size-[16px]"
+                              name="plus"
+                            />
+                          </SidebarPressable>
+                        </View>
                       }
-                    >
-                      <ChromeIcon className="size-[16px]" name="plus" />
-                    </SidebarPressable>
+                    />
                   </View>
                 </SidebarLayer>
                 {!ui.sidebarCollapsed && (
@@ -6473,6 +6518,32 @@ function BrowserApp() {
                 ) : (
                   <SpaceSwitcherDialog {...spaceSwitcherProps} />
                 ))}
+            </OverlaySheet>
+            <OverlaySheet
+              open={tabSwitcher}
+              position="bottom"
+              onClose={() => setTabSwitcher(false)}
+              bottomInset={keyboardInset}
+              reducedMotion={reducedMotion}
+            >
+              <DialogCard variant="sheet" className="max-h-[82%]">
+                <DialogHeader
+                  title={<Text className={cn(c.dialogTitle, "flex-1")}>
+                    {tr(activePrivate ? "chrome.privateTabs" : "chrome.openTabs")}
+                  </Text>}
+                  closeLabel={tr("chrome.closeTabSwitcher")}
+                  onClose={() => setTabSwitcher(false)}
+                />
+                <TabOverview
+                  tabs={state?.tabs ?? []}
+                  workspaces={state?.workspaces ?? []}
+                  privateMode={activePrivate}
+                  activeId={target}
+                  label={tabLabel}
+                  onSelect={(id) => { setTabSwitcher(false); revealTab(id); }}
+                  onCloseTab={(id) => { setTabSwitcher(false); closeTab(id); }}
+                />
+              </DialogCard>
             </OverlaySheet>
             <OverlaySheet
               open={!!historyOpen}

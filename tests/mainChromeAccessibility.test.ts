@@ -47,6 +47,7 @@ const modalStates = [
   "settings",
   "keys",
   "spaceSwitcher",
+  "tabSwitcher",
   "historyOpen",
   "boostsOpen",
   "ctxMenuTabId",
@@ -92,6 +93,26 @@ test.each([...modalStates, "permissionRequest"])(
     });
   }
 );
+
+test("Back closes the tab switcher before the underlying find bar", () => {
+  const closeTop = new Function(
+    ...modalStates, "permissionRequest", "closeQuickOpen", "closeSpaces",
+    "findTab", "closeFind", "setTabSwitcher",
+    `const modals = ${declarations.get("modals")}; return (${declarations.get("closeTopModal")})();`
+  );
+  let switcher = true;
+  let find: string | null = "tab-a";
+  const back = () => closeTop(
+    ...modalStates.map((key) => key === "tabSwitcher" && switcher),
+    null, undefined, undefined, find, () => { find = null; },
+    (open: boolean) => { switcher = open; }
+  );
+  expect(back()).toBe(true);
+  expect({ switcher, find }).toEqual({ switcher: false, find: "tab-a" });
+  expect(back()).toBe(true);
+  expect(find).toBeNull();
+  expect(back()).toBe(false);
+});
 
 test("find stays nonmodal and closing a sheet restores background accessibility", () => {
   expect(bodyProps("findTab")).toEqual({ hidden: false, importance: "auto" });
