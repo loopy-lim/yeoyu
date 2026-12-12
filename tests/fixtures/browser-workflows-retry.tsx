@@ -72,6 +72,7 @@ mock.module("react-native", () => ({
   NativeEventEmitter: class { addListener = subscription; },
   Alert: {}, StyleSheet: { flatten: (styles: object[]) => Object.assign({}, ...styles) },
   BackHandler: { addEventListener: subscription },
+  Keyboard: { dismiss() {} },
   AccessibilityInfo: { isReduceMotionEnabled: async () => true, addEventListener: subscription },
   Platform: { OS: "android" }, PixelRatio: { get: () => 1 },
   useColorScheme: () => "light", useWindowDimensions: () => ({ width: 360, height: 800 }),

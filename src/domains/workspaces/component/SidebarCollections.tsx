@@ -69,7 +69,7 @@ const collectionClasses = {
   folderGlyph: "size-[20px] items-center justify-center",
   folderDot: "size-[5px] rounded-full bg-accent-strong",
   countBadge:
-    "h-[18px] px-[6px] py-0 rounded-full bg-field-on-chrome border-transparent",
+    "h-[18px] px-[6px] py-0 rounded-full bg-field-on-chrome border-transparent native:self-center",
   countText: "text-ink-faint text-micro font-semibold tabular-nums",
   railCount:
     "absolute right-[1px] bottom-[1px] bg-surface-elevated border border-tile-border rounded-[4px] px-[3px]",
