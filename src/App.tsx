@@ -2816,12 +2816,12 @@ function BrowserApp() {
     const modals: [boolean, () => void][] = [
       [!!permissionRequest, () => decidePermission("dismiss")],
       [quickOpen, closeQuickOpen],
+      [tabSwitcher, () => setTabSwitcher(false)],
       [!!findTab, closeFind],
       [!!ctxMenuTabId, () => setCtxMenuTabId(null)],
       [!!sidebarMenu, () => setSidebarMenu(null)],
       [!!splitPickerTabId, () => setSplitPickerTabId(null)],
       [newFolderOpen, () => setNewFolderOpen(false)],
-      [tabSwitcher, () => setTabSwitcher(false)],
       [spaceSwitcher, closeSpaces],
       [
         historyOpen,
