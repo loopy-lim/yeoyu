@@ -1103,7 +1103,8 @@ function BrowserApp() {
   }, [littleArcTabId, target, state?.tabs, pipVisible, updateUi]);
   const splitPaneIds = [first?.id, second?.id];
   const { open: openTabs, archived } = useTabArchive({
-    state, days: ui.tabArchiveDays, config: windowTabsLoaded ? browser.config : null, split: validSplit,
+    controller, state, days: ui.tabArchiveDays, config: windowTabsLoaded ? browser.config : null,
+    panes: validSplit ? fullscreenPaneIds : null, onError: setError,
     target, preview: linkPreview?.source, windowed: windowedTabs, playing, selected: selectedTabIds,
   });
   const suggestionSources = useMemo<SuggestionSources>(
@@ -5958,34 +5959,30 @@ function BrowserApp() {
                     // take its place, so the main browser never shows a stolen pane.
                     menuTab &&
                     !menuTab.suspended &&
-                    (menuTab.id !== target ||
+                    (!fullscreenPaneIds.includes(menuTab.id) ||
                       activatableTabs(
                         openTabs,
                         menuTab.favorite
                           ? state.activeWorkspaceId
                           : menuTab.workspaceId
-                      ).some((t) => t.id !== menuTab.id))
+                      ).some((t) => t.id !== menuTab.id && !!t.private === !!menuTab.private && !windowedTabs.includes(t.id)))
                       ? () => {
                           if (!menuTab) return;
                           setCtxMenuTabId(null);
-                          if (menuTab.id !== target) {
+                          if (!fullscreenPaneIds.includes(menuTab.id)) {
                             void platform
                               .openInNewWindow?.(menuTab.id)
                               .catch(() => {});
                             return;
                           }
-                          const workspaceId = menuTab.favorite
-                            ? state.activeWorkspaceId
-                            : menuTab.workspaceId;
-                          const replacement = activatableTabs(
-                            openTabs,
-                            workspaceId
-                          ).find((t) => t.id !== menuTab.id);
-                          if (!replacement) return;
-                          void platform
-                            .openInNewWindow?.(menuTab.id)
-                            .then(() => switchTab(replacement.id))
-                            .catch(() => {});
+                          void platform.openInNewWindow?.(menuTab.id)
+                            .then(() => controller.replaceWindowTab(menuTab.id, state.activeTabId))
+                            .then(snapshot => {
+                              if (!snapshot) return;
+                              setSplitLayout(null);
+                              setFocused(snapshot.activeTabId ?? null);
+                            })
+                            .catch(error => setError(String(error)));
                         }
                       : undefined
                   }
@@ -6453,15 +6450,9 @@ function BrowserApp() {
             >
               <DialogCard variant={compactWindow ? "sheet" : "dialog"}
                 className={windowHeight < 360 ? "max-h-[98%] py-xs gap-xs" : "max-h-[82%]"}>
-                <DialogHeader
-                  title={<Text className={cn(c.dialogTitle, "flex-1")}>
-                    {tr(activePrivate ? "chrome.privateTabs" : "chrome.openTabs")}
-                  </Text>}
-                  closeLabel={tr("chrome.closeTabSwitcher")}
-                  onClose={() => setTabSwitcher(false)}
-                />
                 <TabOverview
                   key={`${tabSwitcher}:${activePrivate}`}
+                  onClose={() => setTabSwitcher(false)}
                   tabs={openTabs}
                   archived={ui.tabArchiveDays ? archived : undefined}
                   view={ui.tabView}
@@ -7706,7 +7697,7 @@ function BrowserApp() {
                       title: tr("category.advanced"),
                       description: tr("category.advancedDetail"),
                       keywords:
-                        "memory keep alive release tabs boosts css commands keyboard shortcuts 메모리 탭 단축키 키보드",
+                        "memory keep alive release tabs archive inactive boosts css commands keyboard shortcuts 메모리 탭 자동 보관 보관함 아카이브 단축키 키보드",
                       content: (
                         <>
                           <BrowserToolsPanel

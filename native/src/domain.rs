@@ -360,6 +360,14 @@ impl BrowserState {
     /// split groups onto a surviving neighbor. The last Space cannot go;
     /// favorites keep their global rows but re-home onto the destination.
     pub fn remove_workspace(&mut self, workspace_id: &str) -> Result<Snapshot> {
+        self.remove_workspace_excluding(workspace_id, &[])
+    }
+
+    pub fn remove_workspace_excluding(
+        &mut self,
+        workspace_id: &str,
+        excluded: &[String],
+    ) -> Result<Snapshot> {
         if self.snapshot.workspaces.len() <= 1 {
             return Err(domain_error("the last workspace cannot be deleted"));
         }
@@ -402,23 +410,7 @@ impl BrowserState {
         repair_last_active(&mut candidate);
         let mut next_tab_id = None;
         if was_active {
-            let remembered = candidate
-                .workspaces
-                .iter()
-                .find(|workspace| workspace.id == destination_id)
-                .and_then(|workspace| workspace.last_active_tab_id.clone())
-                .filter(|id| {
-                    candidate
-                        .tabs
-                        .iter()
-                        .any(|tab| tab.id == *id && tab_available_in(tab, &destination_id))
-                });
-            let fallback = candidate
-                .tabs
-                .iter()
-                .find(|tab| tab.workspace_id == destination_id && !tab.suspended && !tab.panel)
-                .map(|tab| tab.id.clone());
-            let active_id = match remembered.or(fallback) {
+            let active_id = match workspace_destination(&candidate, &destination_id, excluded) {
                 Some(id) => id,
                 None => {
                     // Destination has no open tab after migration; seed one so
@@ -587,6 +579,14 @@ impl BrowserState {
     }
 
     pub fn activate_workspace(&mut self, workspace_id: &str) -> Result<Snapshot> {
+        self.activate_workspace_excluding(workspace_id, &[])
+    }
+
+    pub fn activate_workspace_excluding(
+        &mut self,
+        workspace_id: &str,
+        excluded: &[String],
+    ) -> Result<Snapshot> {
         if !self
             .snapshot
             .workspaces
@@ -608,24 +608,7 @@ impl BrowserState {
             // Arc reopens a space where the user left off: prefer the space's
             // remembered tab, then its first tab; a tabless space seeds a
             // fresh new tab (never an empty canvas).
-            let remembered = candidate
-                .workspaces
-                .iter()
-                .find(|workspace| workspace.id == workspace_id)
-                .and_then(|workspace| workspace.last_active_tab_id.as_deref())
-                .and_then(|id| {
-                    candidate
-                        .tabs
-                        .iter()
-                        .find(|tab| tab.id == id && tab_available_in(tab, workspace_id))
-                })
-                .map(|tab| tab.id.clone());
-            let fallback = candidate
-                .tabs
-                .iter()
-                .find(|tab| tab.workspace_id == workspace_id && !tab.suspended && !tab.panel)
-                .map(|tab| tab.id.clone());
-            match remembered.or(fallback) {
+            match workspace_destination(&candidate, workspace_id, excluded) {
                 Some(id) => {
                     set_last_active(&mut candidate, workspace_id, Some(&id));
                     candidate.active_tab_id = Some(id);
@@ -771,6 +754,15 @@ impl BrowserState {
         tab_id: &str,
         return_to_tab_id: Option<&str>,
     ) -> Result<Snapshot> {
+        self.close_tab_excluding(tab_id, return_to_tab_id, &[])
+    }
+
+    pub fn close_tab_excluding(
+        &mut self,
+        tab_id: &str,
+        return_to_tab_id: Option<&str>,
+        excluded: &[String],
+    ) -> Result<Snapshot> {
         let index = self
             .snapshot
             .tabs
@@ -780,10 +772,6 @@ impl BrowserState {
         let closing = &self.snapshot.tabs[index];
         let was_active = self.snapshot.active_tab_id.as_deref() == Some(tab_id);
         let workspace_id = self.snapshot.active_workspace_id.clone();
-        let position = self.snapshot.tabs[..index]
-            .iter()
-            .filter(|tab| tab_available_in(tab, &workspace_id))
-            .count();
         let mut candidate = self.snapshot.clone();
         if closing.favorite || closing.pinned {
             let tab = &mut candidate.tabs[index];
@@ -795,11 +783,11 @@ impl BrowserState {
         }
         repair_last_active(&mut candidate);
         if was_active {
-            let remaining: Vec<&Tab> = candidate
-                .tabs
-                .iter()
-                .filter(|tab| tab_available_in(tab, &workspace_id))
-                .collect();
+            let excluded: HashSet<_> = excluded.iter().collect();
+            let available =
+                |tab: &&Tab| tab_available_in(tab, &workspace_id) && !excluded.contains(&tab.id);
+            let position = self.snapshot.tabs[..index].iter().filter(available).count();
+            let remaining: Vec<&Tab> = candidate.tabs.iter().filter(available).collect();
             let survivor = remaining
                 .iter()
                 .find(|tab| {
@@ -1425,14 +1413,25 @@ impl BrowserState {
         self.commit(candidate)
     }
 
+    pub fn tabs_hidden(&mut self, tab_ids: &[String]) -> Result<Snapshot> {
+        let ids: HashSet<_> = tab_ids.iter().collect();
+        let mut candidate = self.snapshot.clone();
+        let now = now_ms();
+        for tab in &mut candidate.tabs {
+            if ids.contains(&tab.id)
+                && tracks_inactivity(tab)
+                && Some(&tab.id) != candidate.active_tab_id.as_ref()
+            {
+                tab.updated_at = now;
+            }
+        }
+        self.commit(candidate)
+    }
+
     fn commit(&mut self, mut candidate: Snapshot) -> Result<Snapshot> {
         if candidate.active_tab_id != self.snapshot.active_tab_id
             && let Some(previous) = candidate.tabs.iter_mut().find(|tab| {
-                Some(&tab.id) == self.snapshot.active_tab_id.as_ref()
-                    && !tab.private
-                    && !tab.suspended
-                    && !tab.pinned
-                    && !tab.favorite
+                Some(&tab.id) == self.snapshot.active_tab_id.as_ref() && tracks_inactivity(tab)
             })
         {
             previous.updated_at = now_ms();
@@ -1731,6 +1730,38 @@ fn set_last_active(candidate: &mut Snapshot, workspace_id: &str, tab_id: Option<
     {
         workspace.last_active_tab_id = tab_id.map(str::to_owned);
     }
+}
+
+fn tracks_inactivity(tab: &Tab) -> bool {
+    !tab.private
+        && !tab.suspended
+        && !tab.pinned
+        && !tab.favorite
+        && !tab.panel
+        && tab.bookmark_id.is_empty()
+}
+
+fn workspace_destination(
+    snapshot: &Snapshot,
+    workspace_id: &str,
+    excluded: &[String],
+) -> Option<String> {
+    let excluded: HashSet<_> = excluded.iter().collect();
+    let remembered = snapshot
+        .workspaces
+        .iter()
+        .find(|space| space.id == workspace_id)?
+        .last_active_tab_id
+        .as_ref();
+    let mut available = snapshot
+        .tabs
+        .iter()
+        .filter(|tab| tab_available_in(tab, workspace_id) && !excluded.contains(&tab.id));
+    available
+        .clone()
+        .find(|tab| Some(&tab.id) == remembered)
+        .or_else(|| available.find(|tab| tab.workspace_id == workspace_id))
+        .map(|tab| tab.id.clone())
 }
 
 fn tab_available_in(tab: &Tab, workspace_id: &str) -> bool {

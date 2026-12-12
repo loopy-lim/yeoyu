@@ -3,6 +3,20 @@ import type { Tab } from "@generated/types";
 import { partitionTabs } from "../src/domains/tabs/lib/tabArchive";
 import { defaultUiPreferences, loadUiPreferences, reduceUiPreferences } from "../src/domains/settings/lib/uiPreferences";
 
+test.each(["panes", "fallback"])("archive lifecycle: %s", mode => {
+  const result = Bun.spawnSync([process.execPath, "tests/fixtures/tab-archive-lifecycle.tsx", mode], {
+    cwd: `${import.meta.dir}/..`, stdout: "pipe", stderr: "pipe",
+  });
+  if (result.exitCode) throw Error(result.stderr.toString());
+});
+
+test("the memory settings category is searchable by archive in both languages", async () => {
+  const app = await Bun.file(`${import.meta.dir}/../src/App.tsx`).text();
+  const keywords = app.match(/id: "advanced",[^}]*?keywords:\s*"([^"]+)"/)?.[1];
+  expect(keywords).toContain("archive");
+  expect(keywords).toContain("보관");
+});
+
 const now = 1_800_000_000_000;
 const week = 7 * 86_400_000;
 const tab: Tab = {

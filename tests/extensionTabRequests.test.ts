@@ -44,6 +44,7 @@ async function fixture(seed = initial()) {
       domain = { ...domain, revision: domain.revision + 1, activeTabId: tabId };
       return domain;
     },
+    tabsHidden: unsupported,
     tabClose: async ({ tabId }) => {
       events.push(`close:${tabId}`);
       const tabs = domain.tabs.filter((tab) => tab.id !== tabId);
@@ -86,6 +87,14 @@ async function fixture(seed = initial()) {
   controller.subscribe(() => events.push(`publish:${controller.snapshot?.activeTabId}`));
   return { controller, storage, events, writes, transitions };
 }
+
+test("a stale OS focus event cannot revive an archived tab", async () => {
+  const { controller, events, transitions } = await fixture();
+  controller.setTabExclusions([controller.snapshot!.tabs[1]], []);
+  await focusBrowserWindow(controller, "b", () => events.push("focus:b"));
+  expect(events).toEqual([]);
+  expect(transitions).toEqual([]);
+});
 
 const actions: Array<"close" | "activate"> = ["close", "activate"];
 test.each(actions)("a denied %s claim cannot mutate, publish or persist the target tab", async (action) => {

@@ -50,7 +50,7 @@ A Space is a collection of related tabs. Press and hold a regular tab in the sid
 
 Tap **Open tabs** in the sidebar or collapsed rail. Choose **List** or **Grid**, then tap a title to switch tabs or × to close just that tab. The overview shows the title, site and Space without taking screenshots. Private tabs have their own overview.
 
-In **Settings → Advanced → Memory**, choose 1, 7 or 30 days to archive unused pages. This is off by default. Open **Open tabs → Archived** and select a page to return to the same tab in its Space. Turning archiving off returns all tabs to the list. Archiving only changes which list shows a page. It doesn't close the tab or discard its session. Sites marked to stay in memory are excluded.
+In **Settings → Advanced → Memory**, choose 1, 7 or 30 days to archive unused pages. This is off by default. For split and grid panes, the countdown starts when the page leaves the layout. Closing tabs or switching Spaces won’t reopen archived pages. Open **Open tabs → Archived** and select a page to return to the same tab in its Space. Turning archiving off returns all tabs to the list. Archiving only changes which list shows a page. It doesn't close the tab or discard its session. Sites marked to stay in memory are excluded.
 
 Switch to another Space and check the sidebar. The favorite is still there. The tab pinned in the original Space isn't.
 

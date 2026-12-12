@@ -6,11 +6,13 @@ import { favicons } from "@/domains/navigation/lib/favicons";
 import { sidebarAddressLabel } from "@/domains/workspaces/lib/sidebarModel";
 import { useI18n } from "@/shared/i18n/component/i18nContext";
 import { ChromeIcon } from "@/shared/ui/component/ChromeIcon";
+import { DialogHeader } from "@/shared/ui/component/DialogHeader";
+import { appClasses } from "@/shared/ui/constants/appStyles";
 import { dialogControls } from "@/shared/ui/constants/dialogControls";
 import { cn } from "@/shared/ui/lib/cn";
 
 export function TabOverview({
-  tabs, archived, view, onView, workspaces, activeId, privateMode, label, onSelect, onCloseTab,
+  tabs, archived, view, onView, workspaces, activeId, privateMode, label, onSelect, onCloseTab, onClose,
 }: {
   tabs: readonly Tab[];
   archived?: readonly Tab[];
@@ -22,6 +24,7 @@ export function TabOverview({
   label(tab: Tab): string;
   onSelect(id: string): void;
   onCloseTab(id: string): void;
+  onClose(): void;
 }) {
   const { tr } = useI18n();
   const [showArchive, setShowArchive] = useState(false);
@@ -30,23 +33,34 @@ export function TabOverview({
   const open = (restoring ? archive : tabs).filter((tab) => !tab.panel && !tab.suspended && !!tab.private === privateMode);
   const grid = view === "grid";
   const names = new Map(workspaces.map((space) => [space.id, space.name]));
-  const archiveToggle = restoring ? tr("chrome.openTabs") : tr("tabs.archived", { count: archive?.length ?? 0 });
+  const archiveTitle = tr("tabs.archived", { count: archive?.length ?? 0 });
+  const openTitle = tr(privateMode ? "chrome.privateTabs" : "chrome.openTabs");
+  const archiveToggle = restoring ? openTitle : archiveTitle;
   const controls = (
     <View className="flex-row flex-wrap gap-xs pb-sm">
-      {(["list", "grid"] as const).map(mode => (
-        <Pressable key={mode} accessibilityRole="radio" accessibilityState={{ checked: mode === view }}
-          accessibilityLabel={tr(mode === "grid" ? "tabs.grid" : "tabs.list")} onPress={() => onView(mode)}
-          className={cn("min-h-[44px] justify-center rounded-control border px-lg", mode === view ? "bg-sunken-strong border-accent-strong" : "border-hairline")}>
-          <Text className={dialogControls.rowTitle}>{tr(mode === "grid" ? "tabs.grid" : "tabs.list")}</Text>
-        </Pressable>
-      ))}
+      <View accessibilityRole="radiogroup" accessibilityLabel={tr("tabs.view")} className="flex-row flex-wrap gap-xs">
+        {(["list", "grid"] as const).map(mode => (
+          <Pressable key={mode} accessibilityRole="radio" accessibilityState={{ checked: mode === view }}
+            accessibilityLabel={tr(mode === "grid" ? "tabs.grid" : "tabs.list")} onPress={() => onView(mode)}
+            className={cn("min-h-[44px] justify-center rounded-control border px-lg", mode === view ? "bg-sunken-strong border-accent-strong" : "border-hairline")}>
+            <Text className={dialogControls.rowTitle}>{tr(mode === "grid" ? "tabs.grid" : "tabs.list")}</Text>
+          </Pressable>
+        ))}
+      </View>
       {archive && <Pressable accessibilityRole="button" accessibilityLabel={archiveToggle} onPress={() => setShowArchive(!restoring)}
         className="min-h-[44px] justify-center rounded-control px-lg active:bg-field-on-chrome">
         <Text className={dialogControls.rowTitle}>{archiveToggle}</Text>
       </Pressable>}
     </View>
   );
-  return (
+  return <>
+    <DialogHeader
+      title={<Text accessibilityRole="header" accessibilityLiveRegion="polite" className={cn(appClasses.dialogTitle, "flex-1")}>
+        {restoring ? archiveTitle : openTitle}
+      </Text>}
+      closeLabel={tr("chrome.closeTabSwitcher")}
+      onClose={onClose}
+    />
     <FlatList
       key={`${view}:${restoring}`}
       ListHeaderComponent={controls}
@@ -97,5 +111,5 @@ export function TabOverview({
         );
       }}
     />
-  );
+  </>;
 }

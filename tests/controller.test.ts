@@ -435,6 +435,41 @@ test("popup follows its opener's Space even if another Space is selected", async
   await controller.flush();
 });
 
+test("window replacement checks the latest archive before publishing, but explicit restore still works", async () => {
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
+  const seed = initial();
+  seed.tabs.push({ ...seed.tabs[0], id: "private", private: true }, { ...seed.tabs[0], id: "window" });
+  const ports = fixture(seed);
+  const controller = new BrowserController(ports.commands, ports.storage);
+  await controller.initialize();
+  const seen: (string | null | undefined)[] = [];
+  controller.subscribe(() => seen.push(controller.snapshot?.activeTabId));
+  const pending = controller.replaceWindowTab("a", "a");
+  controller.setTabExclusions([seed.tabs[1]], ["window"]);
+  const replaced = await pending;
+  expect(replaced?.tabs.at(-1)?.url).toBe("about:blank");
+  expect(seen).toEqual([replaced?.tabs.at(-1)?.id]);
+  expect(await controller.replaceWindowTab("a", "a")).toBeNull();
+  expect(seen).toHaveLength(1);
+  await controller.activate("b");
+  expect(seen.at(-1)).toBe("b");
+  await controller.flush();
+});
+
+test("bookmark URL adoption does not rewrite an archived tab", async () => {
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
+  const seed = initial();
+  seed.activeTabId = "b";
+  const ports = fixture(seed);
+  const controller = new BrowserController(ports.commands, ports.storage);
+  await controller.initialize();
+  controller.setTabExclusions([seed.tabs[0]], []);
+  const opened = await controller.openBookmark("bookmark-a");
+  expect(opened.activeTabId).not.toBe("a");
+  expect(opened.tabs[0]).toEqual(seed.tabs[0]);
+  await controller.flush();
+});
+
 function fixture(seed: Snapshot = initial()) {
   let state: FixtureSnapshot = { ...seed, bookmarks: seed.bookmarks ?? [] };
   const writes: Snapshot[] = [];
@@ -702,6 +737,7 @@ function fixture(seed: Snapshot = initial()) {
       return result();
     },
     keymapSet: unsupported,
+    tabsHidden: unsupported,
     tabClose: async ({ tabId }) => {
       requireTab(tabId);
       state = {

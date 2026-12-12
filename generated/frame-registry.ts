@@ -6,7 +6,7 @@
 // DO NOT EDIT — changes will be overwritten and fail codegen --check.
 // ────────────────────────────────────────────────────────────
 
-import { bookmarkCreateCodec, bookmarkFolderCreateCodec, bookmarkFolderRemoveCodec, bookmarkFolderRenameCodec, bookmarkFolderSetParentCodec, bookmarkMoveCodec, bookmarkOpenCodec, bookmarkRemoveCodec, bookmarkSetFolderCodec, bookmarkUpdateCodec, browserSnapshotCodec, keymapDefaultsCodec, keymapSetCodec, snapshotRestoreCodec, splitGroupRemoveCodec, splitGroupSaveCodec, tabActivateCodec, tabCloseCodec, tabCreateCodec, tabMoveCodec, tabNavigatedCodec, tabOpenExternalCodec, tabRenameCodec, tabResetCodec, tabSetFavoriteCodec, tabSetPinnedCodec, tabSetWorkspaceCodec, workArchiveExportCodec, workArchiveImportCodec, workArchivePrepareCodec, workArchivePreviewCodec, workspaceActivateCodec, workspaceCreateCodec, workspaceMoveCodec, workspaceRemoveCodec, workspaceRenameCodec } from './frame-codecs.js';
+import { bookmarkCreateCodec, bookmarkFolderCreateCodec, bookmarkFolderRemoveCodec, bookmarkFolderRenameCodec, bookmarkFolderSetParentCodec, bookmarkMoveCodec, bookmarkOpenCodec, bookmarkRemoveCodec, bookmarkSetFolderCodec, bookmarkUpdateCodec, browserSnapshotCodec, keymapDefaultsCodec, keymapSetCodec, snapshotRestoreCodec, splitGroupRemoveCodec, splitGroupSaveCodec, tabActivateCodec, tabCloseComplexCodec, tabCreateCodec, tabMoveCodec, tabNavigatedCodec, tabOpenExternalCodec, tabRenameCodec, tabResetCodec, tabSetFavoriteCodec, tabSetPinnedCodec, tabSetWorkspaceCodec, tabsHiddenCodec, workArchiveExportCodec, workArchiveImportCodec, workArchivePrepareCodec, workArchivePreviewCodec, workspaceActivateComplexCodec, workspaceCreateCodec, workspaceMoveCodec, workspaceRemoveComplexCodec, workspaceRenameCodec } from './frame-codecs.js';
 
 export const frameRegistry = new Map<string, import('@unikit-bridge/rustra/types').FrameCodec<any, any>>([
   // route: postcard
@@ -43,8 +43,8 @@ export const frameRegistry = new Map<string, import('@unikit-bridge/rustra/types
   ['splitGroupSave', splitGroupSaveCodec],
   // route: postcard
   ['tabActivate', tabActivateCodec],
-  // route: postcard
-  ['tabClose', tabCloseCodec],
+  // route: complex
+  ['tabClose', tabCloseComplexCodec],
   // route: postcard
   ['tabCreate', tabCreateCodec],
   // route: postcard
@@ -64,6 +64,8 @@ export const frameRegistry = new Map<string, import('@unikit-bridge/rustra/types
   // route: postcard
   ['tabSetWorkspace', tabSetWorkspaceCodec],
   // route: postcard
+  ['tabsHidden', tabsHiddenCodec],
+  // route: postcard
   ['workArchiveExport', workArchiveExportCodec],
   // route: postcard
   ['workArchiveImport', workArchiveImportCodec],
@@ -71,14 +73,14 @@ export const frameRegistry = new Map<string, import('@unikit-bridge/rustra/types
   ['workArchivePrepare', workArchivePrepareCodec],
   // route: postcard
   ['workArchivePreview', workArchivePreviewCodec],
-  // route: postcard
-  ['workspaceActivate', workspaceActivateCodec],
+  // route: complex
+  ['workspaceActivate', workspaceActivateComplexCodec],
   // route: postcard
   ['workspaceCreate', workspaceCreateCodec],
   // route: postcard
   ['workspaceMove', workspaceMoveCodec],
-  // route: postcard
-  ['workspaceRemove', workspaceRemoveCodec],
+  // route: complex
+  ['workspaceRemove', workspaceRemoveComplexCodec],
   // route: postcard
   ['workspaceRename', workspaceRenameCodec],
 ]);

@@ -27,7 +27,7 @@ const tabs = [
 ];
 const actions: string[] = [];
 const scene = (privateMode: boolean, view: "grid" | "list" = "grid") => (
-  <TabOverview tabs={tabs} view={view} onView={mode => actions.push(mode)}
+  <TabOverview tabs={tabs} view={view} onView={mode => actions.push(mode)} onClose={() => actions.push("dismiss")}
     archived={[{ ...base, id: "archive", title: "Saved" }]} workspaces={[{ id: "1", name: "Home" }, { id: "2", name: "Work" }]}
     activeId="second" privateMode={privateMode} label={(tab) => tab.title}
     onSelect={(id) => actions.push(`select:${id}`)} onCloseTab={(id) => actions.push(`close:${id}`)} />
@@ -40,7 +40,7 @@ console.error = (...args: unknown[]) => {
 };
 try {
   await act(() => { tree = create(scene(false)); });
-  const rows = () => buttons().filter(b => b.props.accessibilityLabel?.match(/^(Tab|Close|Restore) /));
+  const rows = () => buttons().filter(b => b.props.accessibilityLabel?.match(/^(Tab|Close|Restore) .* · /));
   assert.deepEqual(rows().map((button) => button.props.accessibilityLabel), [
     "Tab News · example.com · Home", "Close News · example.com · Home",
     "Tab News · example.com · Work", "Close News · example.com · Work",
@@ -57,11 +57,17 @@ try {
   assert.equal(rows().length, 4);
   const archiveButton = () => buttons().find(b => b.props.accessibilityLabel === "Archived (1)");
   await act(() => archiveButton()!.props.onPress());
+  const heading = () => tree.root.findByProps({ accessibilityRole: "header" }).props.children;
+  assert.equal(heading(), "Archived (1)");
+  const choices = tree.root.findByProps({ accessibilityRole: "radiogroup" });
+  assert.equal(choices.props.accessibilityLabel, "Tab view");
+  assert.deepEqual(choices.findAllByProps({ accessibilityRole: "radio" }).map(r => r.props.accessibilityState.checked), [true, false]);
   assert.deepEqual(rows().map(b => b.props.accessibilityLabel), ["Restore Saved · example.com · Home"]);
   rows()[0]!.props.onPress();
   assert.equal(actions.at(-1), "select:archive");
   await act(() => tree.update(scene(true)));
   assert.equal(archiveButton(), undefined);
+  assert.notEqual(heading(), "Archived (1)");
   assert.deepEqual(rows().map((button) => button.props.accessibilityLabel), [
     "Tab Private page · example.com · Private", "Close Private page · example.com · Private",
   ]);
