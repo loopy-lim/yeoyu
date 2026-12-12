@@ -1,4 +1,4 @@
-import type { Tab } from "@generated/types";
+import type { Tab } from "@/shared/core/types";
 import { activatableTabs } from "./sidebarModel";
 import { paneIds, type SplitLayout } from "./splitLayout";
 import { NEW_TAB_URL } from "@/domains/tabs/constants/tabDefaults";

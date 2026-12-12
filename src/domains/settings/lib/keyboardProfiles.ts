@@ -1,5 +1,5 @@
 import { parseKeymap } from "@/domains/settings/lib/keyboardEditor";
-import type { KeyBinding } from "@generated/types";
+import type { KeyBinding } from "@/shared/core/types";
 /** Optional user preset for devices whose OS reserves Meta chords. Rust validates/saves it. */
 export function withCtrlAlternatives(bindings: KeyBinding[]): KeyBinding[] {
   const result = [...bindings];

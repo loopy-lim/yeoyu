@@ -1,4 +1,4 @@
-import type { BookmarkFolder } from "@generated/types";
+import type { BookmarkFolder } from "@/shared/core/types";
 
 function folderPath(byId: ReadonlyMap<string, BookmarkFolder>, id: string) {
   const path: BookmarkFolder[] = [];

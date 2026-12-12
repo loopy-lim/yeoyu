@@ -1,16 +1,13 @@
 {
-  "extends": "@react-native/typescript-config",
+  "extends": "./.nsh/tsconfig.json",
   "compilerOptions": {
-    // The RN preset assumes Jest globals; the test suite runs on Bun instead.
-    "types": ["bun", "uniwind/types"],
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "paths": {
-      "@/*": ["./src/*"],
-      "@modules/*": ["./modules/*"],
-      "@generated/*": ["./generated/*"],
-      "@styles/global.css": ["./global.css"]
+      "nsh": ["./.nsh/types/nsh/index.d.ts"],
+      "nsh/*": ["./.nsh/types/nsh/*.d.ts"],
+      "*": ["./.nsh/types/*.d.ts", "./node_modules/*"],
+      "@/*": ["./src/*"]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["**/node_modules", "**/Pods", "native/generated", ".deps"]
+  "include": ["App.tsx", "src/**/*.ts", "src/**/*.tsx", "nsh-tests/**/*.ts", "nsh-tests/**/*.tsx"],
+  "exclude": ["**/node_modules", ".deps", "android", "target", ".nsh/out", "site"]
 }

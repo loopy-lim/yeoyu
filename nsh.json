@@ -1,0 +1,55 @@
+{
+  "name": "Yeoyu",
+  "id": "ll3.kr.yeoyu",
+  "version": "1.0.0",
+  "build": 1,
+  "nsh": ">=0.9.0",
+  "entry": "App.tsx",
+  "theme": "nsh-theme.json",
+  "locales": ["ko", "en"],
+  "resolve": {
+    "alias": {
+      "@": "./src"
+    }
+  },
+  "capabilities": {
+    "network": { "hosts": ["*"] },
+    "clipboard": true,
+    "statusBar": true,
+    "application": true,
+    "openUrl": { "schemes": ["http", "https", "mailto", "tel"] },
+    "host": ["yeoyu.*", "runtime.*", "data.*", "extensions.*"]
+  },
+  "tailwind": {
+    "radius": {
+      "chip": 5,
+      "control": 9,
+      "field": 11,
+      "tile": 12,
+      "card": 16,
+      "dialog": 18
+    },
+    "fontSize": {
+      "micro": 10,
+      "small": 11,
+      "body": 13,
+      "body-plus": 14,
+      "input": 14,
+      "input-plus": 15,
+      "icon-size": 18,
+      "title": 20
+    },
+    "shadow": {
+      "drag-ghost": "0px 2px 6px rgba(44, 44, 52, 0.12)",
+      "mini": "0px 2px 8px rgba(44, 44, 52, 0.10)",
+      "dialog": "0px 4px 12px rgba(44, 44, 52, 0.12)",
+      "action-menu": "0px 2px 8px rgba(44, 44, 52, 0.10)",
+      "find-bar": "0px 2px 6px rgba(44, 44, 52, 0.10)"
+    }
+  },
+  "dependencies": {
+    "yeoyu-native": {
+      "path": "ext/yeoyu-native"
+    }
+  }
+}
