@@ -51,6 +51,14 @@
 
 필요한 폴더만 만드세요. TypeScript와 Metro의 별칭은 `@/*` → `src/*`, `@modules/*` → `modules/*`, `@generated/*` → `generated/*`, `@styles/global.css` → `global.css`입니다. [tsconfig.json](../tsconfig.json)과 [metro.config.js](../metro.config.js)를 함께 수정하세요. Metro는 생성된 `.js` 경로를 TypeScript 원본에 연결합니다.
 
+### 주소창에서 첫 제안을 자동으로 선택하지 않는 이유
+
+빠른 열기에서 `page`를 입력하면 이미 열린 탭이 제안될 수 있습니다. 이때 `Enter`는 `page`를 검색하고, `↓`로 탭을 고른 뒤 `Enter`를 누르면 그 탭으로 이동합니다. 사이트 검색 키워드 뒤의 `Tab`은 입력을 이어 가고, `Esc`는 빠른 열기를 닫습니다.
+
+그래서 [AddressBox](../src/domains/navigation/component/AddressBox.tsx)를 유지합니다. `@unikit-bridge/ui` 0.6.0의 `Command`는 선택이 없을 때 첫 항목을 활성화하고 `Esc`로 필터를 지웁니다. `Combobox`의 단일 선택은 항목을 확정하고 목록을 닫습니다. 두 경우 모두 주소창의 키 처리와 선택 상태를 다시 구현해야 합니다.
+
+입력 포커스와 한글 조합 세션은 네이티브 `TextInput`이 맡습니다. 결과를 바꿀 때는 방향키로 고른 행이 화면에 보이고 보조 기술에 선택 상태와 이름이 전달되는지 확인하세요. [키보드 회귀 테스트](../tests/addressBox.test.ts)는 `bun test tests/addressBox.test.ts`로 실행합니다.
+
 ### 화면 스타일
 
 Uniwind가 `global.css`의 Tailwind 스타일을 컴파일합니다. 공통 모양은 [CVA](../src/shared/ui/lib/variants.ts)로 정의하고 조건별 클래스는 `cn`으로 합칩니다. 창과 Space마다 `ThemeScope`를 적용해 다른 창의 색을 바꾸지 않습니다. 애니메이션, 실측 크기, 키보드 영역과 네이티브 뷰 속성은 실행 중에 계산합니다.

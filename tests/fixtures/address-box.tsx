@@ -86,7 +86,49 @@ const scene = (presentation?: number, autoFocus = false, softInput?: boolean) =>
   />
 );
 try {
-  if (process.argv[2] === "ime") {
+  if (process.argv[2] === "quick-open") {
+    const opened: string[] = [];
+    let dismissed = false;
+    await act(() => {
+      tree = create(
+        <AddressBox
+          autoFocus
+          engine="google"
+          value="page"
+          suggestions={{
+            favorites: [],
+            bookmarks: [],
+            history: [],
+            tabs: [{ id: "match", title: "Page one", url: "https://example.com/" }],
+          }}
+          siteSearches={[
+            { id: "docs", keyword: "docs", label: "Docs", urlTemplate: "https://example.com/?q=%s" },
+          ]}
+          onSubmit={(url) => submissions.push(url)}
+          onOpenTab={(id) => opened.push(id)}
+          onDismiss={() => { dismissed = true; }}
+        />
+      );
+    });
+    const input = tree.root.findByType("TextInput" as React.ElementType);
+    const row = tree.root.findByType("Pressable" as React.ElementType);
+    assert.match(row.props.accessibilityLabel, /Page one/);
+    assert.equal(row.props.accessibilityState.selected, false);
+    await act(() => input.props.onSubmitEditing());
+    assert.deepEqual(submissions, ["https://www.google.com/search?q=page"]);
+    assert.deepEqual(opened, []);
+    await act(() => listeners.get("BrowserInputKey")?.({ key: "ArrowDown" }));
+    assert.equal(row.props.accessibilityState.selected, true);
+    await act(() => input.props.onSubmitEditing());
+    assert.deepEqual(opened, ["match"]);
+    await act(() => input.props.onChangeText("docs"));
+    await act(() => listeners.get("BrowserInputKey")?.({ key: "Tab" }));
+    assert.equal(input.props.value, "docs ");
+    assert.equal(submissions.length, 1);
+    assert.equal(dismissed, false);
+    await act(() => listeners.get("BrowserInputKey")?.({ key: "Escape" }));
+    assert.equal(dismissed, true);
+  } else if (process.argv[2] === "ime") {
     // Keyboard-invoked editors (softInput=false) must establish an IME
     // session so hardware Korean composition has a target; touch editors
     // rely on the standard focus flow and must not double-request.
