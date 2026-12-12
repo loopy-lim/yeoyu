@@ -4,7 +4,7 @@ import { bookmarkTabsForSpace, libraryItemsForSpace } from "@/domains/workspaces
 
 export interface SidebarSplit {
   key: string;
-  pages: [Tab, Tab];
+  pages: [Tab, Tab, ...Tab[]];
   focusedId: string;
   orientation: SplitLayout["orientation"];
 }
@@ -114,16 +114,19 @@ export function sidebarPresentation(input: {
   const second = available.find(
     (tab) => tab.id === layout?.second && !tab.suspended
   );
+  const tail = (layout?.gridTail ?? []).flatMap(id => available.find(tab => tab.id === id && !tab.suspended && !!tab.private === !!first?.private) ?? []);
+  const pages = first && second ? [first, second, ...tail] : [];
   const split: SidebarSplit | null =
     layout &&
     first &&
     second &&
+    tail.length === (layout.gridTail?.length ?? 0) &&
     first.id !== second.id &&
     !!first.private === !!second.private
       ? {
-          key: JSON.stringify([first.id, second.id]),
-          pages: [first, second],
-          focusedId: focusedId === second.id ? second.id : first.id,
+          key: JSON.stringify(pages.map(tab => tab.id)),
+          pages: [first, second, ...tail],
+          focusedId: pages.find(tab => tab.id === focusedId)?.id ?? first.id,
           orientation: layout.orientation,
         }
       : null;

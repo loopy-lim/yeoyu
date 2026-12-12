@@ -1,12 +1,13 @@
 import type { Tab } from "@generated/types";
 import { activatableTabs } from "./sidebarModel";
-import type { SplitLayout } from "./splitLayout";
+import { paneIds, type SplitLayout } from "./splitLayout";
 import { NEW_TAB_URL } from "@/domains/tabs/constants/tabDefaults";
 
-export function detachGridPane(panes: readonly string[], focused: string): SplitLayout | null {
+export function detachGridPane(layout: SplitLayout, focused: string): SplitLayout | null {
+  const panes = paneIds(layout);
   if (panes.length < 3 || !panes.includes(focused)) return null;
   const [first, second, ...gridTail] = panes.filter(id => id !== focused);
-  return { first, second, gridTail, orientation: "horizontal", ratio: 0.5 };
+  return { ...layout, first, second, gridTail };
 }
 
 export function gridLayoutFor(tabs: readonly Tab[], space: string, focus: string, windowed: readonly string[]): SplitLayout | null {

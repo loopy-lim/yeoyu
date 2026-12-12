@@ -25,7 +25,7 @@ Already have both pages open? Press and hold the first tab in the sidebar and ch
 3. Enter `Trip planning` and choose **Save**.
 4. Press `Ctrl+Alt+U` to leave Split View. Both tabs stay open.
 
-**Can't save?** Use two regular tabs. If you're looking at a grid of three or four pages, press `Ctrl+Alt+H` to switch to two panes and try again.
+For three or four regular tabs, choose **Arrange up to four tabs in a grid**, drag either divider, then save the group the same way. Private tabs cannot be saved in a group.
 
 ## 3. Open the layout again
 

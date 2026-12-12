@@ -3,9 +3,11 @@ import type { Tab } from "@generated/types";
 import { detachGridPane, gridLayoutFor } from "../src/domains/workspaces/lib/gridTabs";
 
 test("detach keeps the other panes in order, including the transition to two panes", () => {
-  expect(detachGridPane(["a", "b", "c", "d"], "a")).toMatchObject({ first: "b", second: "c", gridTail: ["d"] });
-  expect(detachGridPane(["b", "c", "d"], "d")).toMatchObject({ first: "b", second: "c", gridTail: [] });
-  expect(detachGridPane(["b", "c", "d"], "x")).toBeNull();
+  const four = { first: "a", second: "b", gridTail: ["c", "d"], orientation: "vertical" as const, ratio: 0.65, crossRatio: 0.3 };
+  const three = { ...four, first: "b", second: "c", gridTail: ["d"] };
+  expect(detachGridPane(four, "a")).toEqual(three);
+  expect(detachGridPane(three, "d")).toEqual({ ...three, gridTail: [] });
+  expect(detachGridPane(three, "x")).toBeNull();
 });
 
 function tab(id: string, overrides: Partial<Tab> = {}): Tab {

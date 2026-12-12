@@ -1946,6 +1946,8 @@ fn split_save(
     ratio_milli: u32,
 ) -> yeoyu_core::domain::SplitGroupSave {
     yeoyu_core::domain::SplitGroupSave {
+        extra_panes: Vec::new(),
+        cross_ratio_milli: 500,
         split_group_id: None,
         name: name.into(),
         orientation: orientation.into(),
@@ -1955,6 +1957,68 @@ fn split_save(
         second_title: "Second".into(),
         second_url: "https://second.example".into(),
     }
+}
+
+#[test]
+fn live_grid_save_checks_every_pane_and_round_trips_geometry() {
+    let mut state = BrowserState::default();
+    let space = "workspace-1";
+    let mut ids = Vec::new();
+    for path in ["a", "b", "c", "d"] {
+        ids.push(
+            state
+                .create_tab(space, &format!("https://example.com/{path}"))
+                .unwrap()
+                .active_tab_id
+                .unwrap(),
+        );
+    }
+    let private = state
+        .create_private_tab(space, "https://example.com/private")
+        .unwrap()
+        .active_tab_id
+        .unwrap();
+    let save = |pane_ids| yeoyu_core::SplitGroupSaveInput {
+        workspace_id: space.into(),
+        pane_ids,
+        name: "Grid".into(),
+        split_group_id: None,
+        orientation: "vertical".into(),
+        ratio_milli: 630,
+        cross_ratio_milli: 380,
+    };
+    for i in 0..4 {
+        let mut mixed = ids.clone();
+        mixed[i] = private.clone();
+        assert!(state.save_live_split(save(mixed)).is_err());
+    }
+    assert!(state.snapshot().split_groups.is_empty());
+    for count in [3, 4] {
+        let snapshot = state.save_live_split(save(ids[..count].to_vec())).unwrap();
+        let group = snapshot.split_groups.last().unwrap();
+        assert_eq!(group.extra_panes.len(), count - 2);
+        assert_eq!(group.extra_panes[0].url, "https://example.com/c");
+        assert_eq!((group.ratio_milli, group.cross_ratio_milli), (630, 380));
+        let json = serde_json::to_string(&snapshot).unwrap();
+        let restored = state.restore(&json).unwrap();
+        assert_eq!(restored.split_groups, snapshot.split_groups);
+        let mut rename = save(vec![]);
+        rename.split_group_id = Some(group.id.clone());
+        rename.name = "Again".into();
+        let renamed = state.save_live_split(rename).unwrap();
+        assert_eq!(
+            renamed.split_groups.last().unwrap().extra_panes,
+            group.extra_panes
+        );
+        assert!(
+            !serde_json::to_string(&renamed.split_groups)
+                .unwrap()
+                .contains("example.com/private")
+        );
+    }
+    let mut invalid = serde_json::to_value(state.snapshot()).unwrap();
+    invalid["splitGroups"][0]["crossRatioMilli"] = 800.into();
+    assert!(state.restore(&invalid.to_string()).is_err());
 }
 
 #[test]
@@ -2062,7 +2126,11 @@ fn restore_derives_next_split_group_id_and_old_snapshots_need_no_field() {
         .save_split_group(split_save("Kept", "vertical", 620))
         .unwrap();
     let mut exported = serde_json::to_value(&saved).unwrap();
-    state.restore(&exported.to_string()).unwrap();
+    let legacy = exported["splitGroups"][0].as_object_mut().unwrap();
+    legacy.remove("extraPanes");
+    legacy.remove("crossRatioMilli");
+    let migrated = state.restore(&exported.to_string()).unwrap();
+    assert_eq!(migrated.split_groups, saved.split_groups);
     let next = state
         .save_split_group(split_save("After", "horizontal", 400))
         .unwrap();
