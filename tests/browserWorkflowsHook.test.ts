@@ -27,6 +27,10 @@ for (const [timing, when] of [["after", "after a failed read"], ["pending", "dur
   }
 }
 
+test("cold and warm external deliveries allocate in the target context without Little Arc", () => {
+  runFixture("retry", "pending", "card", "once", "routes");
+});
+
 test("startup session warnings arrive before the ready gate and listeners end with the hook", () => {
   expect(JSON.parse(runFixture("hook"))).toEqual({ startupWarningDelivered: true, readyGate: true, listenerReleased: true });
 });

@@ -1,4 +1,5 @@
 import { readSpacePalettes, type SpaceStyle } from "@/domains/workspaces/lib/spacePalette";
+import { sanitizeSpaceRoutes, type SpaceRoute } from "@/domains/workspaces/lib/spaceRoutes";
 import { clampSidebarWidth } from "@/domains/workspaces/lib/sidebarSizing";
 import { archivePeriods, type ArchiveDays, type TabView } from "@/domains/tabs/lib/tabArchive";
 import { defaultToolbar, readToolbar, type ToolbarLayout } from "./toolbar";
@@ -236,6 +237,7 @@ export const defaultFramePadding: FramePadding = {
 };
 
 export interface UiPreferences {
+  spaceRoutes: SpaceRoute[];
   sidebarCollapsed: boolean;
   toolbarHidden?: boolean;
   // Expanded sidebar width in dp; user-draggable (Arc's resizable sidebar).
@@ -295,6 +297,7 @@ export type UiPreferenceAction =
   | { type: "resetLayout" }
   | { type: "setFullscreen"; fullscreen: boolean }
   | { type: "setAutoPictureInPicture"; enabled: boolean }
+  | { type: "setSpaceRoutes"; rules: SpaceRoute[] }
   | { type: "setExternalLinksInLittleArc"; enabled: boolean }
   | { type: "setSearchEngine"; searchEngine: SearchEngine }
   | { type: "setSiteSearches"; siteSearches: SiteSearchEntry[] }
@@ -319,6 +322,7 @@ export const defaultUiPreferences: UiPreferences = {
   colorMode: "system",
   fullscreen: true,
   autoPictureInPicture: true,
+  spaceRoutes: [],
   externalLinksInLittleArc: true,
   searchEngine: "google",
   siteSearches: [],
@@ -474,6 +478,7 @@ export function reduceUiPreferences(
   if (action.type === "setAutoPictureInPicture") {
     return { ...preferences, autoPictureInPicture: action.enabled };
   }
+  if (action.type === "setSpaceRoutes") return { ...preferences, spaceRoutes: sanitizeSpaceRoutes(action.rules) };
   if (action.type === "setExternalLinksInLittleArc") {
     return { ...preferences, externalLinksInLittleArc: action.enabled };
   }
@@ -644,6 +649,7 @@ export async function loadUiPreferences(
       return {
         ...existing,
         toolbarHidden: prefs.toolbarHidden === true,
+        spaceRoutes: sanitizeSpaceRoutes(prefs.spaceRoutes),
         externalLinksInLittleArc: prefs.externalLinksInLittleArc !== false,
         colorMode: normalizeColorMode(prefs.colorMode),
         savedTheme: readThemePreset(prefs.savedTheme),

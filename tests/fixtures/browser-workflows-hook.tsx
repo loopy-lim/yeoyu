@@ -33,7 +33,7 @@ mock.module("../../src/app/lib/controllerRuntime", () => ({ controller: {
   snapshot: { tabs: [] }, subscribe: () => () => {},
   openExternal: async (id: string) => {
     deliveries.push(`open:${id}`);
-    return { activeTabId: id };
+    return { snapshot: { activeTabId: id }, routed: false, replay: false };
   },
   flush: async () => { deliveries.push("flush"); },
 } }));

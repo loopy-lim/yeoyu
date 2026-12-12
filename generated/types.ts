@@ -245,6 +245,7 @@ export type TabNavigatedInput = {
 };
 
 export type TabOpenExternalInput = {
+  workspaceId?: string | null;
   requestId: string;
   url: string;
 };

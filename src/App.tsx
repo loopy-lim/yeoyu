@@ -63,6 +63,7 @@ import {
   useExtensionActions,
   type ExtensionToolbarAction,
 } from "@/domains/extensions/hooks/browserExtensionActions";
+import { SpaceRouteSettings } from "@/domains/settings/component/SpaceRouteSettings";
 import { SettingsDialog } from "@/domains/settings/component/SettingsDialog";
 import { SettingsRow } from "@/domains/settings/component/SettingsRow";
 import { SafeInsetsContext } from "@/shared/ui/lib/safeInsetsContext";
@@ -526,12 +527,12 @@ function BrowserApp() {
       return next;
     });
   const { ui, updateUi, uiHydrated, readFailed, setReadFailed, externalLinks } =
-    useBrowserPreferences((id, overlay) => {
+    useBrowserPreferences((id, overlay, returnToTabId) => {
       setLinkPreview(null);
       setSplitLayout(null);
       setFocused(id);
       setLittleArcTabId(overlay);
-      isExternalLaunchRef.current = overlay !== null;
+      externalLaunchRef.current = overlay ? { tabId: overlay, returnToTabId } : null;
     });
   const [toolbarPeek, setToolbarPeek] = useState(false);
   const [deviceLocale, setDeviceLocale] = useState("en");
@@ -561,6 +562,9 @@ function BrowserApp() {
       subscription.remove();
     };
   }, []);
+  useLayoutEffect(() => {
+    if (uiHydrated) controller.setSpaceRoutes(ui.spaceRoutes);
+  }, [uiHydrated, ui.spaceRoutes]);
   const currentUi = useRef(ui);
   useLayoutEffect(() => {
     currentUi.current = ui;
@@ -904,10 +908,14 @@ function BrowserApp() {
     noticeTimer.current = setTimeout(() => setNotice(""), 4000);
   };
   const [littleArcTabId, setLittleArcTabId] = useState<string | null>(null);
-  const isExternalLaunchRef = useRef(false);
+  const externalLaunchRef = useRef<{ tabId: string; returnToTabId?: string } | null>(null);
   const [linkPreview, setLinkPreview] = useState<{ source: string; preview: string } | null>(null);
   const littleArcTranslateY = useRef(new Animated.Value(0)).current;
   const littleArcOpacity = useRef(new Animated.Value(1)).current;
+  const contentOpacity = useMemo(
+    () => Animated.multiply(spaceMotion.opacity, littleArcOpacity),
+    [spaceMotion.opacity, littleArcOpacity]
+  );
   const littleArcHeaderCollapsed = useRef(new Animated.Value(0)).current;
   const [littleArcHeaderHidden, setLittleArcHeaderHidden] = useState(false);
   const littleArcHeaderHiddenRef = useRef(false);
@@ -915,7 +923,10 @@ function BrowserApp() {
     if (Platform.OS === "android") {
       platform.setWindowTranslucent?.(!!littleArcTabId);
     }
-    if (littleArcTabId) {
+    if (!littleArcTabId) {
+      littleArcTranslateY.setValue(0);
+      littleArcOpacity.setValue(1);
+    } else {
       littleArcTranslateY.setValue(40);
       littleArcOpacity.setValue(0);
       littleArcHeaderCollapsed.setValue(0);
@@ -983,7 +994,7 @@ function BrowserApp() {
       const id = snapshot.activeTabId ?? null;
       const previewId = mode === "preview" ? id : null;
       setLinkPreview(previewId ? { source: sourceId, preview: previewId } : null);
-      isExternalLaunchRef.current = false;
+      externalLaunchRef.current = null;
       setLittleArcTabId(previewId);
       updateUi({ type: "setLittleArcActiveTab", id: previewId });
       setSplitLayout(mode === "split" && id && snapshot.tabs.some(tab => tab.id === sourceId && !tab.suspended)
@@ -1202,6 +1213,12 @@ function BrowserApp() {
     void platform.goHome().catch((failure) => setError(String(failure)));
   };
   const loadInPane = (id: string, url: string) => {
+    const tab = state?.tabs.find(t => t.id === id);
+    const destination = tab && !tab.private && controller.routeDestination(url);
+    if (destination && destination !== (tab.favorite ? state?.activeWorkspaceId : tab.workspaceId)) {
+      createTabAndShow(url);
+      return;
+    }
     const ref = refs.current.get(id);
     if (ref) {
       Commands.loadUrl(ref, url);
@@ -1269,7 +1286,7 @@ function BrowserApp() {
   };
   const createTabAndShow = (url?: string, workspaceId?: string) => {
     run(
-      controller.createTab(url, workspaceId).then((snapshot) => {
+      (url && workspaceId === undefined ? controller.openLink(url) : controller.createTab(url, workspaceId)).then((snapshot) => {
         setSplitLayout(null);
         setFocused(snapshot.activeTabId ?? null);
         // A new tab steals focus, which dismisses an open overlay without
@@ -1709,12 +1726,12 @@ function BrowserApp() {
   const menuTab = ctxMenuTabId
     ? state?.tabs.find((t) => t.id === ctxMenuTabId) ?? null
     : null;
-  const closeTab = (tabId: string) => {
+  const closeTab = (tabId: string, returnToTabId?: string) => {
     closedTabs.remember(state?.tabs.find((tab) => tab.id === tabId));
     // The domain seeds the active space's replacement atomically when the
     // space empties; panes follow the published activeTabId.
     run(
-      controller.close(tabId).then(() => {
+      controller.close(tabId, returnToTabId).then(() => {
         if (validSplit && paneIds(validSplit).includes(tabId))
           setSplitLayout(null);
       })
@@ -1767,7 +1784,7 @@ function BrowserApp() {
 
   const promoteLittleArc = useCallback(() => {
     const spaceName = activeWorkspace?.name || tr("chrome.thisSpace");
-    isExternalLaunchRef.current = false;
+    externalLaunchRef.current = null;
     littleArcTranslateY.setValue(0);
     littleArcOpacity.setValue(1);
     littleArcHeaderCollapsed.setValue(0);
@@ -1787,8 +1804,8 @@ function BrowserApp() {
   ]);
   const closeLittleArc = useCallback(() => {
     const id = littleArcTabId;
-    const wasExternal = isExternalLaunchRef.current;
-    isExternalLaunchRef.current = false;
+    const launch = externalLaunchRef.current?.tabId === id ? externalLaunchRef.current : null;
+    externalLaunchRef.current = null;
     if (id && linkPreview?.preview === id) {
       run(controller.close(id, linkPreview.source).then(snapshot => {
         setLinkPreview(null);
@@ -1817,8 +1834,8 @@ function BrowserApp() {
       setLittleArcHeaderHidden(false);
       setLittleArcTabId(null);
       updateUi({ type: "setLittleArcActiveTab", id: null });
-      if (id) closeTab(id);
-      if (wasExternal) {
+      if (id) closeTab(id, launch?.returnToTabId);
+      if (launch) {
         platform.minimizeToCaller?.().then((handled) => {
           if (!handled && Platform.OS === "android") {
             BackHandler.exitApp();
@@ -4121,7 +4138,7 @@ function BrowserApp() {
                 id: "duplicate",
                 label: tr("chrome.duplicateTab"),
                 icon: "copy" as const,
-                onPress: () => createTabAndShow(tab.url),
+                onPress: () => tab.private ? createPrivateTabAndShow(tab.url) : createTabAndShow(tab.url, tab.favorite ? state?.activeWorkspaceId : tab.workspaceId),
               },
             ]
           : []),
@@ -4749,11 +4766,11 @@ function BrowserApp() {
                                   ? syncState.lastResult.retryAfterSeconds
                                   : null
                               }
-                              onOpenUrl={createTabAndShow}
+                              onOpenUrl={createTabInActiveMode}
                             />
                             <SidebarSyncedTabsRegion
                               devices={syncState.tabs}
-                              onOpenUrl={createTabAndShow}
+                              onOpenUrl={createTabInActiveMode}
                             />
                             {sidebar.pinnedTabs.map((tab) =>
                               renderSidebarTab(tab)
@@ -5320,12 +5337,8 @@ function BrowserApp() {
                   isLittleArc && c.contentLittleArc
                 )}
                 style={[
-                  { opacity: spaceMotion.opacity, transform: [{ translateY: 0 }] },
-                  isLittleArc && littleArcCardStyle,
-                  isLittleArc && {
-                    opacity: littleArcOpacity,
-                    transform: [{ translateY: littleArcTranslateY }],
-                  },
+                  littleArcCardStyle,
+                  { opacity: contentOpacity, transform: [{ translateY: littleArcTranslateY }] },
                 ]}
               >
                 {isLittleArc && (
@@ -6537,7 +6550,7 @@ function BrowserApp() {
                 syncedVisits={selectSyncedHistoryDialogRows(syncState.history)}
                 onOpen={(url) => {
                   settingsReturn.current = null;
-                  createTabAndShow(url);
+                  createTabInActiveMode(url);
                 }}
                 onClear={() => {
                   void history.clear().then((ok) => {
@@ -6609,8 +6622,7 @@ function BrowserApp() {
                     onSubmit={(url) => {
                       closeQuickOpen();
                       if (quickOpenEdit) {
-                        invoke((ref) => Commands.loadUrl(ref, url));
-                        invoke(Commands.focusContent);
+                        if (target) loadInPane(target, url);
                       } else {
                         createTabInActiveMode(url);
                       }
@@ -6667,7 +6679,7 @@ function BrowserApp() {
                     devices={quickOpenSyncedDevices}
                     onOpenUrl={(url) => {
                       closeQuickOpen();
-                      createTabAndShow(url);
+                      createTabInActiveMode(url);
                     }}
                   />
                 </DialogCard>
@@ -7103,7 +7115,7 @@ function BrowserApp() {
                       title: tr("category.browsing"),
                       description: tr("category.browsingDetail"),
                       keywords:
-                        "language 언어 한국어 English search engine google naver duckduckgo restore pages text scale default browser 검색 엔진 기본 브라우저 글자 크기 external links Little Arc 외부 링크 리틀 아크",
+                        "language 언어 한국어 English search engine google naver duckduckgo restore pages text scale default browser 검색 엔진 기본 브라우저 글자 크기 external links Little Arc Space routing host pattern Air Traffic Control 외부 링크 리틀 아크 도메인 패턴 라우팅 규칙",
                       content: (
                         <>
                           <SettingsGroup first>
@@ -7169,6 +7181,13 @@ function BrowserApp() {
                             />
                           </SettingsRow>
                           </SettingsGroup>
+                          <SpaceRouteSettings
+                            rules={ui.spaceRoutes}
+                            spaces={state?.workspaces ?? []}
+                            activeId={state?.activeWorkspaceId}
+                            disabled={!uiHydrated}
+                            onChange={rules => updateUi({ type: "setSpaceRoutes", rules })}
+                          />
                           <BrowserToolsPanel
                             section="browsing"
                             config={browser.config}

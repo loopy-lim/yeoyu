@@ -1,5 +1,6 @@
 import type { Snapshot, SplitGroupSaveInput } from "@generated/types";
 import type { Navigation } from "@modules/browser-surface/src/BrowserSurfaceNativeComponent";
+import { orderedRoutes, routeForUrl, type SpaceRoute } from "@/domains/workspaces/lib/spaceRoutes";
 import { SerialQueue } from "@/app/lib/policy";
 import { persistableSnapshot } from "@/domains/tabs/lib/privateTabs";
 import { NEW_TAB_URL } from "@/domains/tabs/constants/tabDefaults";
@@ -66,7 +67,7 @@ export type BrowserCommands = {
 };
 
 export interface BrowserStorage {
-  reconcileTabs(tabs: { id: string; private: boolean; spaceKey: string; panel?: boolean; automaticPreview?: boolean }[], workspaces: string[]): void;
+  reconcileTabs(tabs: { id: string; private: boolean; spaceKey: string; panel?: boolean; automaticPreview?: boolean; routePolicy?: string }[], workspaces: string[]): void;
   setTabMetadataCount?(count: number): void;
   configureKeys(json: string): void;
   readSnapshot(): Promise<string | null>;
@@ -144,6 +145,14 @@ export class BrowserController {
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private persistenceError: Error | null = null;
   private persistenceListeners = new Set<(error: Error | null) => void>();
+  private routes: SpaceRoute[] = [];
+  setSpaceRoutes(routes: SpaceRoute[]) {
+    this.routes = routes;
+    if (this.snapshot) this.reconcileNative(this.snapshot);
+  }
+  routeDestination(url: string) {
+    return this.snapshot && routeForUrl(url, orderedRoutes(this.routes, this.snapshot.workspaces));
+  }
   private lastReconciled = "[]";
   private lastMetadataCount: number | null = null;
   private lastKeymap = "";
@@ -308,15 +317,19 @@ export class BrowserController {
       this.lastMetadataCount = snapshot.tabs.length;
     }
     const keys = new Map(snapshot.workspaces.map(space => [space.id, `${space.id}:${space.contextKey ?? ""}`]));
+    const routes = orderedRoutes(this.routes, snapshot.workspaces);
+    const policies = new Map(routes.length ? snapshot.workspaces.map(space => [space.id,
+      JSON.stringify(routes.map(rule => [rule.pattern, rule.workspaceId !== space.id]))]) : []);
     const tabs = snapshot.tabs
       .filter((tab) => !tab.suspended)
       .map((tab) => ({ id: tab.id, private: !!tab.private, spaceKey: keys.get(tab.favorite ? snapshot.activeWorkspaceId : tab.workspaceId)!,
+        ...(!tab.private && !tab.panel && policies.size ? { routePolicy: policies.get(tab.favorite ? snapshot.activeWorkspaceId : tab.workspaceId) } : {}),
         ...(tab.panel ? { panel: true } : {}),
         ...(!tab.private && (tab.favorite || tab.pinned) ? { automaticPreview: true } : {}),
       }));
     const workspaces = [...keys.values()].sort();
     const sessionKey = JSON.stringify([workspaces,
-      tabs.map((tab) => [tab.id, tab.private ? 1 : 0, tab.spaceKey, tab.automaticPreview ? 1 : 0, tab.panel ? 1 : 0]).sort()
+      tabs.map((tab) => [tab.id, tab.private ? 1 : 0, tab.spaceKey, tab.automaticPreview ? 1 : 0, tab.panel ? 1 : 0, tab.routePolicy]).sort()
     ]);
     if (sessionKey !== this.lastReconciled) {
       this.platform.reconcileTabs(tabs, workspaces);
@@ -598,6 +611,10 @@ export class BrowserController {
       })
     );
   }
+  openLink(url: string, fallbackSpace?: string) {
+    return this.mutate(() => this.commands.tabCreate({ url, private: false,
+      workspaceId: this.routeDestination(url) ?? fallbackSpace ?? this.snapshot!.activeWorkspaceId }), singleVisibleTab);
+  }
   createTab(
     url = NEW_TAB_URL,
     workspaceId?: string,
@@ -640,11 +657,18 @@ export class BrowserController {
       );
   }
   openExternal(requestId: string, url: string) {
+    let routed = false;
+    let replay = false;
+    let returnToTabId: string | undefined;
     return this.mutate(() => {
       if (!this.commands.tabOpenExternal)
         throw new Error("Rebuild the browser to open external links");
-      return this.commands.tabOpenExternal({ requestId, url });
-    }, singleVisibleTab);
+      const workspaceId = this.routeDestination(url) ?? null;
+      routed = workspaceId !== null;
+      replay = this.snapshot!.lastExternalRequestId === requestId;
+      returnToTabId = this.snapshot!.activeTabId ?? undefined;
+      return this.commands.tabOpenExternal({ requestId, url, workspaceId });
+    }, singleVisibleTab).then(snapshot => ({ snapshot, routed, replay, returnToTabId }));
   }
   /** Gecko must adopt the Rust ID before React can mount a surface for it.
    * The supplied URI is metadata; only Gecko loads the popup browsing context. */

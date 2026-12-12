@@ -39,7 +39,7 @@ type SceneState = { tabs: Tab[]; workspaces: Workspace[] };
 const appSource = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 const commandSource = [
   /const closedTabs = useClosedTabs\(state\?\.workspaces\);/,
-  /const closeTab = \(tabId: string\) => \{[\s\S]*?\n  \};/,
+  /const closeTab = \([^)]*\) => \{[\s\S]*?\n  \};/,
   /registry\.register\("tab\.close", \(\) => \{[\s\S]*?\n  \}\);/,
   /registry\.register\("tab\.reopen", \(\) => \{[\s\S]*?\n  \}\);/,
 ].map((pattern) => {

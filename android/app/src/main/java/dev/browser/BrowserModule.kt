@@ -315,12 +315,14 @@ class BrowserModule(context:ReactApplicationContext):ReactContextBaseJavaModule(
   currentSpaceKeys = ids
   if (firstAdmission && !ids.containsAll(known)) requestRetiredSpaceClears(known - ids)
   val keep=HashSet<String>(); val privateIds=HashSet<String>(); val spaces=HashMap<String,String>(); val automaticPreviewIds=HashSet<String>(); val panelIds=HashSet<String>()
+  val routePolicies = mutableMapOf<String,String>()
   for(i in 0 until payload.size()) {
    if(payload.getType(i) != com.facebook.react.bridge.ReadableType.Map) continue
    val v=payload.getMap(i) ?: continue
    val id=v.getString("id") ?: continue
    val space=v.getString("spaceKey")?.takeIf { it.isNotBlank() } ?: continue
    if (space !in ids) continue
+   if(v.hasKey("routePolicy")) v.getString("routePolicy")?.let { routePolicies[id] = it }
    spaces[id]=space
    keep.add(id)
    if(v.hasKey("panel") && v.getBoolean("panel")) panelIds.add(id)
@@ -328,7 +330,7 @@ class BrowserModule(context:ReactApplicationContext):ReactContextBaseJavaModule(
    else if(v.hasKey("automaticPreview") && v.getBoolean("automaticPreview")) automaticPreviewIds.add(id)
   }
   UiThreadUtil.runOnUiThread {
-   BrowserLinkPreview.reconcile(automaticPreviewIds,panelIds)
+   BrowserLinkPreview.reconcile(automaticPreviewIds,panelIds,routePolicies)
    GeckoSessionRegistry.reconcile(keep, privateIds, spaces, multipleContexts)
   }
  }

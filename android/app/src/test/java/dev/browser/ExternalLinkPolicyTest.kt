@@ -53,6 +53,13 @@ class ExternalLinkPolicyTest {
         assertNull(ExternalLinkPolicy.webUri("https://example.com\r\nInjected: value"))
     }
 
+    @Test fun otherEntryPointsKeepRfcStrictAddresses() {
+        assertNull(ExternalLinkPolicy.webUri("https://example.com/pipe?q=one|two"))
+        assertNull(ExternalLinkPolicy.webUri("https://example.com/seg[0]?k=1"))
+        assertNull(ExternalLinkPolicy.webUri("https://example.com/hash#state={tab:1}"))
+        assertEquals("https://example.com/filter?filter[0]=1", ExternalLinkPolicy.webUri("https://example.com/filter?filter[0]=1"))
+    }
+
     @Test fun theSameDocumentCannotRepeatedlyLaunchTheSameApp() {
         val guard = ExternalLaunchGuard()
         assertTrue(guard.acquire("tab", "https://example.com", "tel:123", 1000))

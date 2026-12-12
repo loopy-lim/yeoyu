@@ -7,7 +7,7 @@ class PendingSurfaceAdmissionsTest {
     private class View(var tabId: String, var attached: Boolean = true)
     private class Harness {
         val pending = PendingSurfaceAdmissions<View>()
-        var admitted = setOf<String>()
+        var admitted: Set<String>? = emptySet()
         val bound = mutableListOf<View>()
         val blocked = mutableListOf<String>()
         var clearing = false
@@ -23,6 +23,19 @@ class PendingSurfaceAdmissionsTest {
                 if (it.requiresResume) blocked.add(it.id) else mount(it.view)
             }
         }
+    }
+
+    @Test fun coldMountWaitsForTheFirstSpaceAssignment() {
+        val h = Harness()
+        h.admitted = null
+        val view = View("routed")
+        h.mount(view)
+        assertTrue(h.bound.isEmpty())
+        assertEquals(setOf("routed"), h.pending.ids())
+        h.reconcile(setOf("routed"))
+        h.reconcile(setOf("routed"))
+        assertEquals(listOf(view), h.bound)
+        assertTrue(h.blocked.isEmpty())
     }
 
     @Test fun admissionBeforeMountBindsImmediately() {

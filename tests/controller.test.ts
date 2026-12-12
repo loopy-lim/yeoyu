@@ -2,6 +2,29 @@ import { test, expect } from "bun:test";
 import type { Snapshot } from "../generated/types";
 import type { BrowserCommands, BrowserStorage } from "../src/app/lib/BrowserController";
 
+test("routing chooses the first tab allocation; restore and explicit tab creation keep their Space", async () => {
+  const { BrowserController } = await import("../src/app/lib/BrowserController");
+  const seed = initial();
+  seed.workspaces.push({ id: "other", name: "Other" });
+  seed.tabs[1].private = true;
+  const ports = fixture(seed);
+  const ctl = new BrowserController(ports.commands, ports.storage);
+  ctl.setSpaceRoutes([{ pattern: "*.example", workspaceId: "other" }]);
+  await ctl.initialize();
+  expect(ctl.snapshot?.activeWorkspaceId).toBe("workspace-1");
+  expect(ports.reconcilePayloads.at(-1)).toEqual([
+    expect.objectContaining({ id: "a", routePolicy: '[["*.example",true]]' }),
+    expect.not.objectContaining({ routePolicy: expect.anything() }),
+  ]);
+  const observed: string[] = [];
+  const create = ports.commands.tabCreate;
+  ports.commands.tabCreate = async input => { observed.push(input.workspaceId); return create(input); };
+  await ctl.openLink("https://a.example/document");
+  await ctl.createTab("https://a.example/saved", "workspace-1");
+  await ctl.createTab("https://a.example/private", undefined, { private: true });
+  expect(observed).toEqual(["other", "workspace-1", "workspace-1"]);
+});
+
 test("private-only navigation skips equivalent durable writes but ordinary navigation still flushes", async () => {
   const { BrowserController } = await import("../src/app/lib/BrowserController");
   const seed = initial(); seed.tabs[1].private = true; seed.activeTabId = "b";

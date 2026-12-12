@@ -483,6 +483,15 @@ impl BrowserState {
     }
 
     pub fn open_external(&mut self, request_id: &str, url: &str) -> Result<Snapshot> {
+        self.open_external_in(request_id, url, None)
+    }
+
+    pub fn open_external_in(
+        &mut self,
+        request_id: &str,
+        url: &str,
+        workspace_id: Option<&str>,
+    ) -> Result<Snapshot> {
         if request_id.is_empty()
             || request_id.len() > 128
             || !request_id
@@ -505,7 +514,9 @@ impl BrowserState {
         if self.snapshot.last_external_request_id == request_id {
             return Ok(self.snapshot());
         }
-        let workspace_id = self.snapshot.active_workspace_id.clone();
+        let workspace_id = workspace_id
+            .unwrap_or(&self.snapshot.active_workspace_id)
+            .to_owned();
         self.create_tab_with_request(&workspace_id, url, Some(request_id), false, false)
     }
 

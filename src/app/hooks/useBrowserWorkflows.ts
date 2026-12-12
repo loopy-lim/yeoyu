@@ -32,7 +32,7 @@ export function useBrowserWorkflows(options: {
   onError(message: string): void;
   onNotice(message: string): void;
   externalLinksReady: boolean;
-  onExternalTab(snapshot: Snapshot): void;
+  onExternalTab(snapshot: Snapshot, routed: boolean, returnToTabId?: string): void;
   onContentTab(snapshot: Snapshot, sourceId: string, mode: "tab" | "split" | "preview"): void;
   canPreviewTab?(tabId: string): boolean;
   /** A page left for another app; temporary surfaces (Little Arc) can dismiss themselves. */
@@ -57,8 +57,8 @@ export function useBrowserWorkflows(options: {
   const [links] = useState(() => new ExternalLinkDrain({
     pending: async () => parseExternalLinks(await platform.pendingExternalLinks()),
     open: async (url, id) => {
-      const snapshot = await controller.openExternal(id, url);
-      callbacks.current.onExternalTab(snapshot);
+      const { snapshot, routed, replay, returnToTabId } = await controller.openExternal(id, url);
+      if (!replay) callbacks.current.onExternalTab(snapshot, routed, returnToTabId);
     },
     flush: () => controller.flush(),
     acknowledge: (id) => platform.acknowledgeExternalLink(id),
@@ -132,13 +132,15 @@ export function useBrowserWorkflows(options: {
       }),
       DeviceEventEmitter.addListener("BrowserLinkPreview", (event: { tabId: string; requestId: string; trigger: string }) => {
         const source = () => controller.snapshot?.tabs.find(tab => tab.id === event.tabId && !tab.suspended &&
-          callbacks.current.canPreviewTab?.(tab.id) && (event.trigger === "alt" || (event.trigger === "cross-site" && (tab.pinned || tab.favorite))));
+          callbacks.current.canPreviewTab?.(tab.id) && (event.trigger === "route" && !tab.private || event.trigger === "alt" || (event.trigger === "cross-site" && (tab.pinned || tab.favorite))));
         if (!source()) return;
         void platform.consumeContentContext(event.requestId, "link").then(async url => {
           const tab = source();
           if (!live || !tab || !/^https?:\/\//i.test(url)) return;
-          const next = await controller.createTab(url, tab.favorite ? controller.snapshot!.activeWorkspaceId : tab.workspaceId, { private: !!tab.private });
-          if (live) callbacks.current.onContentTab(next, tab.id, "preview");
+          const space = tab.favorite ? controller.snapshot!.activeWorkspaceId : tab.workspaceId;
+          const routed = event.trigger === "route";
+          const next = routed ? await controller.openLink(url, space) : await controller.createTab(url, space, { private: !!tab.private });
+          if (live) callbacks.current.onContentTab(next, tab.id, routed ? "tab" : "preview");
         }).catch(report);
       }),
       DeviceEventEmitter.addListener("BrowserContentContextMenu", (event: BrowserContentRequest) => {
@@ -205,8 +207,9 @@ export function useBrowserWorkflows(options: {
         const live = controller.snapshot?.tabs.find((tab) => tab.id === source.id && !tab.suspended);
         if (!live || !!live.private !== !!source.private) throw new Error("The source tab is no longer available");
         const mode = action === "split" || action === "preview" ? action : "tab";
-        const snapshot = await controller.createTab(url,
-          live.favorite ? before.activeWorkspaceId : live.workspaceId,
+        const space = live.favorite ? before.activeWorkspaceId : live.workspaceId;
+        const snapshot = action === "open" && !live.private ? await controller.openLink(url, space) : await controller.createTab(url,
+          space,
           { private: action === "privateOpen" || !!live.private },
           mode === "split" ? next => [live.id, ...(next.activeTabId ? [next.activeTabId] : [])] : undefined);
         callbacks.current.onContentTab(snapshot, live.id, mode);

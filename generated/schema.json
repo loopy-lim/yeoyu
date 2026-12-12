@@ -10166,6 +10166,12 @@
           "url"
         ],
         "properties": {
+          "workspaceId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "requestId": {
             "type": "string"
           },

@@ -23,6 +23,39 @@ fn external_link_replay_after_restore_does_not_open_a_second_tab() {
 }
 
 #[test]
+fn routed_delivery_activates_destination_atomically_and_replay_preserves_selection() {
+    let mut browser = BrowserState::default();
+    let first = browser.snapshot().active_workspace_id;
+    let other = browser
+        .create_workspace("Other")
+        .unwrap()
+        .active_workspace_id;
+    browser.activate_workspace(&first).unwrap();
+    let before = browser.snapshot();
+    let url = "https://example.com/a";
+    assert!(
+        browser
+            .open_external_in("one", url, Some("missing"))
+            .is_err()
+    );
+    assert!(
+        browser
+            .open_external_in("one", "https://user@example.com", Some(&other))
+            .is_err()
+    );
+    assert_eq!(browser.snapshot(), before);
+    let routed = browser.open_external_in("one", url, Some(&other)).unwrap();
+    assert_eq!(routed.active_workspace_id, other);
+    assert_eq!(routed.tabs.last().unwrap().workspace_id, other);
+    assert_eq!(routed.tabs.len(), before.tabs.len() + 1);
+    let selection = browser.activate_workspace(&first).unwrap();
+    assert_eq!(
+        browser.open_external_in("one", url, Some(&first)).unwrap(),
+        selection
+    );
+}
+
+#[test]
 fn failed_external_link_does_not_consume_the_request() {
     let mut browser = BrowserState::default();
     let before = browser.snapshot();

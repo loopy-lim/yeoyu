@@ -58,6 +58,14 @@ Switch to another Space and check the sidebar. The favorite is still there. The 
 
 To spot your travel Space by its background, open the Space list, choose **Edit this space’s colors → Space background → Lagoon**, then tap **Apply**. The gradient appears on new tabs, the empty canvas and the sidebar. You can give another Space a different background. Select **Default** to return just this Space’s background to its usual colors.
 
+## Open a site's links in a particular Space
+
+On a phone or tablet, open **Settings → Browsing and search → Route links to Spaces**. Enter `example.com` for that host alone, or `*.example.com` for its subdomains but not the host itself. Select a Space and save. Rules stay on this device; edit or delete them in the same section. An exact match wins, then the longest matching wildcard. A removed destination is skipped.
+
+A matching address or regular link opens directly in its Space. An ordinary click stays in its tab if it's already in that Space. Links from other apps use regular tabs on a match; otherwise your Little Arc preference applies. Rules match HTTP(S) hostnames, not paths or ports. They do not select a Space for URLs containing credentials.
+
+In-page routing applies to unmodified clicks on links in a visible, connected main-window page, and only when the link opens in the same tab. A link that opens a new tab or window, such as `target="_blank"`, is not routed. Redirects, scripts, forms, frames, downloads, and detached windows are not routed either. Rules never apply to private browsing. Links opened from history or a synced list follow the browsing mode you're in: a regular tab routes them, while a private tab opens them as private tabs without routing. Preview and split actions, restored tabs, and saved Split groups keep their own destinations.
+
 ## Keep your theme when switching Spaces
 
 In **Settings → Appearance**, choose a color mode and base appearance. To use the same tint everywhere, apply a custom color and choose **Save current theme**. To follow each Space's palette, select **Current Space** as the color source before saving.

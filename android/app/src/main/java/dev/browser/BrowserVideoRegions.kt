@@ -350,7 +350,8 @@ internal object BrowserVideoRegions {
     private fun invalidate(binding: Binding) {
         binding.recoveries.toList().forEach { completeRecovery(binding, it, reconnect = false) }
         (binding.candidates.toList() + listOfNotNull(binding.peer)).forEach {
-            closePeer(it, retireDocument = true, reason = "binding-invalidated")
+            closePeer(it, retireDocument = true, disconnect = false, reason = "binding-invalidated")
+            it.port.requestDocumentRetirement()
         }
     }
     fun retire(session: GeckoSession) { bindings.remove(session)?.let(::invalidate) }

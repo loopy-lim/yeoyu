@@ -32,8 +32,11 @@ internal object BrowserLinkPreview {
         return done
     }
 
-    fun reconcile(ids: Set<String>, panels: Set<String>) {
-        if (automaticIds == ids && panelIds == panels) return
+    private var routePolicies: Map<String,String> = emptyMap()
+
+    fun reconcile(ids: Set<String>, panels: Set<String>, routes: Map<String,String>) {
+        if (automaticIds == ids && panelIds == panels && routePolicies == routes) return
+        routePolicies = routes
         automaticIds = ids
         panelIds = panels
         refreshPolicies()
@@ -43,10 +46,31 @@ internal object BrowserLinkPreview {
 
     private fun enabled(id: String) = id !in panelIds && !BrowserWindowCoordinator.ownsTab(id)
 
+    internal data class Offer(val url: LinkAddress, val document: LinkAddress, val trigger: String) {
+        fun admitted(routed: Boolean, automatic: Boolean, site: PreviewSite) = when (trigger) {
+            "alt" -> true
+            "route" -> routed
+            "cross-site" -> automatic && !site.contains(url)
+            else -> false
+        }
+    }
+
+    internal fun offer(message: JSONObject, site: PreviewSite): Offer? {
+        val url = LinkAddress.parse(message.optString("url")) ?: return null
+        val document = LinkAddress.parse(message.optString("source")) ?: return null
+        val trigger = message.optString("trigger")
+        return if (site.contains(document) && trigger in setOf("alt", "cross-site", "route")) Offer(url, document, trigger) else null
+    }
+
+    internal fun sameDocument(location: String, document: LinkAddress) = LinkAddress.parse(location) == document
+
+    internal fun policyMessage(site: PreviewSite, automatic: Boolean, enabled: Boolean, routesJson: String?) =
+        JSONObject().put("type", "policy").put("automatic", automatic).put("enabled", enabled)
+            .put("routesJson", routesJson ?: "[]").put("site", site.name).put("subdomains", site.subdomains)
+
     private fun sendPolicy(b: Binding) {
         val site = b.site ?: return
-        runCatching { b.peer?.postMessage(JSONObject().put("type", "policy").put("automatic", b.id in automaticIds)
-            .put("enabled", enabled(b.id)).put("site", site.name).put("subdomains", site.subdomains)) }
+        runCatching { b.peer?.postMessage(policyMessage(site, b.id in automaticIds, enabled(b.id), routePolicies[b.id])) }
     }
 
     fun bind(id: String, session: GeckoSession, generation: () -> Long, visible: () -> Boolean, location: () -> String) {
@@ -60,7 +84,7 @@ internal object BrowserLinkPreview {
         b.session.webExtensionController.setMessageDelegate(ext, object : WebExtension.MessageDelegate {
             override fun onConnect(port: WebExtension.Port) {
                 val sender = port.sender
-                val source = ExternalLinkPolicy.webUri(sender.url)
+                val source = LinkAddress.parse(sender.url)
                 val site = source?.let(PreviewSite::from)
                 if (site == null || bindings[b.session] !== b || port.name != APP || sender.session !== b.session ||
                     !sender.isTopLevel || sender.webExtension.id != ID ||
@@ -73,15 +97,11 @@ internal object BrowserLinkPreview {
                 b.site = site
                 port.setDelegate(object : WebExtension.PortDelegate {
                     override fun onPortMessage(message: Any, p: WebExtension.Port) {
-                        val obj = message as? JSONObject ?: return
-                        val url = ExternalLinkPolicy.webUri(obj.optString("url")) ?: return
-                        val document = ExternalLinkPolicy.webUri(obj.optString("source")) ?: return
-                        val trigger = obj.optString("trigger")
-                        if (!site.contains(document) || trigger !in setOf("alt", "cross-site")) return
+                        val offered = offer(message as? JSONObject ?: return, site) ?: return
                         fun live() = bindings[b.session] === b && b.peer === p && b.generation() == generation &&
-                            enabled(b.id) && b.visible() && ExternalLinkPolicy.webUri(b.location()) == document &&
-                            (trigger == "alt" || (b.id in automaticIds && !site.contains(url)))
-                        if (live()) ExternalNavigationCoordinator.offerPreview(b.id, url, trigger, ::live)
+                            enabled(b.id) && b.visible() && sameDocument(b.location(), offered.document) &&
+                            offered.admitted(b.id in routePolicies, b.id in automaticIds, site)
+                        if (live()) ExternalNavigationCoordinator.offerPreview(b.id, offered.url.toString(), offered.trigger, ::live)
                     }
                     override fun onDisconnect(p: WebExtension.Port) { if (b.peer === p) b.peer = null }
                 })
@@ -94,7 +114,7 @@ internal object BrowserLinkPreview {
         val b = bindings[session] ?: return
         val old = b.peer
         b.peer = null
-        runCatching { old?.disconnect() }
+        old?.requestDocumentRetirement()
     }
 
     fun retire(session: GeckoSession) {

@@ -4,7 +4,7 @@ import { defaultUiPreferences, loadUiPreferences, reduceUiPreferences } from "@/
 import { platform } from "@/shared/platform/lib/platform";
 import type { Snapshot } from "@generated/types";
 
-export function useBrowserPreferences(showExternalTab: (id: string | null, overlay: string | null) => void) {
+export function useBrowserPreferences(showExternalTab: (id: string | null, overlay: string | null, returnToTabId?: string) => void) {
   const [ui, updateUi] = useReducer(reduceUiPreferences, defaultUiPreferences);
   const [uiHydrated, setUiHydrated] = useState(false);
   const [readFailed, setReadFailed] = useState(false);
@@ -45,10 +45,10 @@ export function useBrowserPreferences(showExternalTab: (id: string | null, overl
 
   const externalLinks = {
     externalLinksReady: uiHydrated,
-    onExternalTab(snapshot: Snapshot) {
+    onExternalTab(snapshot: Snapshot, routed: boolean, returnToTabId?: string) {
       const id = snapshot.activeTabId ?? null;
-      const overlay = ui.externalLinksInLittleArc ? id : null;
-      showExternalTab(id, overlay);
+      const overlay = !routed && ui.externalLinksInLittleArc ? id : null;
+      showExternalTab(id, overlay, returnToTabId);
       updateUi({ type: "setLittleArcActiveTab", id: overlay });
     },
   };

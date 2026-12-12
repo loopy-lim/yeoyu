@@ -10073,7 +10073,6 @@ export const tabNavigatedCodec: FrameCodec<TabNavigatedInput, Snapshot> = {
 export const tabOpenExternalCodec: FrameCodec<TabOpenExternalInput, Snapshot> = {
   commandId: 8,
   execution: "sync",
-  syncFields: ["requestId","url"],
 
   encode(args: TabOpenExternalInput): ArrayBuffer {
     // [cmd_id: u16 LE][postcard(TabOpenExternalInput)]
@@ -10081,25 +10080,18 @@ export const tabOpenExternalCodec: FrameCodec<TabOpenExternalInput, Snapshot> = 
     const cmdId = new Uint8Array(2);
     new DataView(cmdId.buffer).setUint16(0, 8, true);
     parts.push(cmdId);
+    {
+      const _opt = args.workspaceId;
+      if (_opt === null || _opt === undefined) {
+        parts.push(new Uint8Array([0]));
+      } else {
+        parts.push(new Uint8Array([1]));
+        parts.push(_pcEncodeString(_opt));
+      }
+    }
     parts.push(_pcEncodeString(args.requestId));
     parts.push(_pcEncodeString(args.url));
     return _pcConcatUint8Arrays(parts).buffer as ArrayBuffer;
-  },
-
-  encodeInto(args: TabOpenExternalInput, reuse?: Uint8Array): Uint8Array {
-    let out = reuse ?? new Uint8Array(64);
-    let w = 0;
-    const ensure = (need: number) => {
-      if (w + need <= out.length) return;
-      const grown = new Uint8Array(Math.max(out.length * 2, w + need));
-      grown.set(out.subarray(0, w));
-      out = grown;
-    };
-    ensure(2);
-    out[w++] = 8; out[w++] = 0;
-    { const _s = args.requestId; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
-    { const _s = args.url; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
-    return out.subarray(0, w);
   },
 
   decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: Snapshot; error?: UnikitError } {

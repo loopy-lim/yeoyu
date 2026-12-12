@@ -4,16 +4,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PreviewSiteTest {
+    private fun address(url: String) = LinkAddress.parse(url)!!
+    private fun contains(site: PreviewSite, url: String) = site.contains(address(url))
     @Test fun registrableDomainsNotOriginsOrSuffixStrings() {
-        val site = PreviewSite.from("https://mail.example.co.uk/")!!
-        assertTrue(site.contains("http://shop.example.co.uk:8080/"))
-        assertFalse(site.contains("https://notexample.co.uk/"))
-        assertFalse(site.contains("https://example.co.uk.attacker.net/"))
-        assertFalse(PreviewSite.from("https://a.github.io/")!!.contains("https://b.github.io/"))
+        val site = PreviewSite.from(address("https://mail.example.co.uk/"))
+        assertTrue(contains(site, "http://shop.example.co.uk:8080/"))
+        assertFalse(contains(site, "https://notexample.co.uk/"))
+        assertFalse(contains(site, "https://example.co.uk.attacker.net/"))
+        assertFalse(contains(PreviewSite.from(address("https://a.github.io/")), "https://b.github.io/"))
     }
     @Test fun nonRegistrableHostsMatchExactly() {
-        assertTrue(PreviewSite.from("http://[::1]/")!!.contains("http://[::1]:8080/path"))
-        assertFalse(PreviewSite.from("http://localhost/")!!.contains("http://x.localhost/"))
-        assertFalse(PreviewSite.from("http://127.0.0.1/")!!.contains("http://127.0.0.2/"))
+        val literal = PreviewSite.from(address("http://[::1]/"))
+        assertEquals("::1", literal.name)
+        assertTrue(literal.contains(address("http://[::1]:8080/path")))
+        assertFalse(literal.contains(address("http://[::2]:8080/path")))
+        assertFalse(contains(PreviewSite.from(address("http://localhost/")), "http://x.localhost/"))
+        assertFalse(contains(PreviewSite.from(address("http://127.0.0.1/")), "http://127.0.0.2/"))
+        assertTrue(contains(PreviewSite.from(address("http://source.localhost:18573/latin")), "http://source.localhost:18573/latin"))
     }
 }
