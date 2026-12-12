@@ -1636,6 +1636,7 @@ function BrowserApp() {
       <DragSource
         {...row}
         className={className}
+        reducedMotion={reducedMotion}
         onDragStart={(x, y) => beginDrag(tab.id, title, x, y)}
         onDragMove={moveDrag}
         onDragRelease={finishDrag}
@@ -3055,10 +3056,16 @@ function BrowserApp() {
     }));
   };
   const pinToFolder = (tabId: string, folderId: string) => {
-    run(controller.pinToFolder(tabId, folderId).then(() => {
-      setExpandedFolders((current) => new Set(current).add(folderId));
+    run(controller.pinToFolder(tabId, folderId).then((snapshot) => {
+      const parents = new Map(snapshot.bookmarkFolders?.map(folder => [folder.id, folder.parentFolderId]));
+      const path = new Set<string>();
+      for (let id = folderId; id && !path.has(id); id = parents.get(id) ?? "") path.add(id);
+      setExpandedFolders(current => new Set([...current, ...path]));
     }));
   };
+  const favoriteDrop = (x: number, y: number, bookmarkId?: string) =>
+    sidebarDropActive.current && within(x, y, favoritesRowBounds.current) &&
+    !sidebar.looseBookmarks.some(bookmark => bookmark.id === bookmarkId);
   // Drag ghost follows the finger from its center (half of appStyles
   // dragGhost, 144×36 — keep the two in sync).
   const ghostCenter = (x: number, y: number) => ({ x: x - 72, y: y - 18 });
@@ -3117,9 +3124,7 @@ function BrowserApp() {
           : { ...current, zone: null, reorderIndex: null, destination: destination.name };
       }
       if (current.destination) current = { ...current, destination: undefined };
-      const inFavoritesRow =
-        sidebarDropActive.current && within(x, y, favoritesRowBounds.current);
-      if (inFavoritesRow) {
+      if (favoriteDrop(x, y, tab?.bookmarkId)) {
         const row = favoritesRowBounds.current!;
         const tiles = sidebar.favorites
           .map((tab) => favoriteLayouts.current.get(tab.id))
@@ -3152,8 +3157,7 @@ function BrowserApp() {
         drag.tabId.startsWith("bookmark:") || !state
           ? undefined
           : state.tabs.find((t) => t.id === drag.tabId);
-      const inFavorites =
-        sidebarDropActive.current && within(x, y, favoritesRowBounds.current);
+      const inFavorites = favoriteDrop(x, y, draggedTab?.bookmarkId);
       const inTabList =
         sidebarDropActive.current && within(x, y, tabListBounds.current);
       const inPinned = inTabList && within(x, y, pinnedSectionBounds.current);

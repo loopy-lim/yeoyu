@@ -318,7 +318,10 @@ function dropBoundary(active: boolean, tabs?: unknown[]) {
   const favorite = mock(() => Promise.resolve());
   const moveTab = mock(() => Promise.resolve());
   const moveIndex = mock(() => null as number | null);
-  const pinToFolder = mock(() => Promise.resolve());
+  const pinToFolder = mock(() => Promise.resolve({ bookmarkFolders: [
+    { id: "root" }, { id: "parent", parentFolderId: "root" }, { id: "child", parentFolderId: "parent" },
+  ] }));
+  const expanded = new Set(["child"]);
   const setTabWorkspace = mock(() => Promise.resolve({ activeTabId: "a" }));
   const dragFrames = new FrameCoalescer<{ x: number; y: number }>(() => {}, {
     request: () => 1,
@@ -340,7 +343,7 @@ function dropBoundary(active: boolean, tabs?: unknown[]) {
     setDrag: (update: any) => {
       preview = typeof update === "function" ? update(preview) : update;
     },
-    sidebar: { favorites: [{ id: "a" }] },
+    sidebar: { favorites: [{ id: "a" }], looseBookmarks: [{ id: "loose" }] },
     favoriteLayouts: { current: new Map([["a", box]]) },
     favoriteDropIndex: () => 1,
     favoriteScrollOffset: { current: 0 },
@@ -356,7 +359,9 @@ function dropBoundary(active: boolean, tabs?: unknown[]) {
       workspaces: [{ id: "w", name: "First" }, { id: "w2", name: "Second" }],
       bookmarkFolders: [{ id: "child", workspaceId: "w", title: "Nested" }],
     },
-    setExpandedFolders() {},
+    setExpandedFolders(update: (current: Set<string>) => Set<string>) {
+      for (const id of update(expanded)) expanded.add(id);
+    },
     setFocused() {},
     setSplitLayout() {},
     sidebarDropChange: () => "favorite",
@@ -382,6 +387,7 @@ function dropBoundary(active: boolean, tabs?: unknown[]) {
     callbacks,
     favorite,
     moveTab,
+    expanded,
     pinToFolder,
     setTabWorkspace,
     moveIndex,
@@ -455,15 +461,30 @@ test("actual App queued drag preview observes sidebar deactivation before its fr
   expect(d.getPreview().reorderIndex).toBeNull();
 });
 
-test("a folder inside the pin section owns the drop instead of reordering the tab", () => {
+test("a folder inside the pin section owns the drop instead of reordering the tab", async () => {
   const d = dropBoundary(true);
   d.tabListBounds.current = d.box;
   d.pinnedSectionBounds.current = d.box;
   d.sidebarRowBounds.current.set("folder:child", d.box);
   d.finishDrag(20, 20);
   expect(d.pinToFolder).toHaveBeenCalledWith("a", "child");
+  await Promise.resolve();
+  expect(d.expanded).toEqual(new Set(["child", "parent", "root"]));
   expect(d.favorite).not.toHaveBeenCalled();
   expect(d.moveIndex).not.toHaveBeenCalled();
+});
+
+test("returning a loose bookmark to its own tile grid never makes it global", () => {
+  const d = dropBoundary(true, [
+    { id: "a", workspaceId: "w", pinned: true, bookmarkId: "loose" },
+  ]);
+  d.favoritesRowBounds.current = d.box;
+  d.moveDrag(20, 20);
+  d.flushDragFrame();
+  expect(d.getPreview().reorderIndex).toBeNull();
+  d.finishDrag(20, 20);
+  expect(d.favorite).not.toHaveBeenCalled();
+  expect(d.moveTab).not.toHaveBeenCalled();
 });
 
 test("missing a folder never unpins and deletes a bound bookmark", () => {
