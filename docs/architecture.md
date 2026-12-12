@@ -51,6 +51,14 @@ In the [UI](../src/App.tsx), `openSplitGroup` calls `createTab` twice and applie
 
 Create only the directories you need. TypeScript and Metro map `@/*` to `src/*`, `@modules/*` to `modules/*`, `@generated/*` to `generated/*`, and `@styles/global.css` to `global.css`. Change [tsconfig.json](../tsconfig.json) and [metro.config.js](../metro.config.js) together. Metro resolves generated `.js` imports to TypeScript sources.
 
+### Why the address bar starts with no selection
+
+Type `page` in Quick Open. An open tab may match, but `Enter` still searches for `page`. Press `↓` to select the tab first, then `Enter` switches to it. `Tab` after a site search keyword keeps the input open for the search terms. `Esc` dismisses Quick Open.
+
+Keep [AddressBox](../src/domains/navigation/component/AddressBox.tsx) for this behavior. In `@unikit-bridge/ui` 0.6.0, `Command` activates the first available item when nothing is selected and clears the filter on `Esc`. A single selection in `Combobox` commits the item and closes the list. Either replacement would need a separate keyboard and selection model for the address bar.
+
+Keep focus and Korean IME composition on the native `TextInput`. When changing results, check that the selected row stays visible and exposes its label and selection state to assistive technology. Run the [keyboard tests](../tests/addressBox.test.ts) with `bun test tests/addressBox.test.ts`.
+
 ### UI styles
 
 Uniwind compiles Tailwind styles from `global.css`. Define shared variants with [CVA](../src/shared/ui/lib/variants.ts) and merge conditional classes with `cn`. Give each window and nested Space a `ThemeScope` so its colors don't affect other windows. Compute animation values, measurements, keyboard bounds, and native view properties at runtime.

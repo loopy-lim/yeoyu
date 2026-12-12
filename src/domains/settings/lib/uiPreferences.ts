@@ -1,4 +1,4 @@
-import { readSpacePalettes, type SpacePalette } from "@/domains/workspaces/lib/spacePalette";
+import { readSpacePalettes, type SpaceStyle } from "@/domains/workspaces/lib/spacePalette";
 import { clampSidebarWidth } from "@/domains/workspaces/lib/sidebarSizing";
 
 export type Appearance = "lavender" | "warm";
@@ -6,6 +6,34 @@ export type ColorSource = "appearance" | "space" | "custom";
 export type ColorMode = "system" | "light" | "dark";
 export type ResolvedColorMode = Exclude<ColorMode, "system">;
 export type LanguagePreference = "system" | "ko" | "en";
+
+export type ThemePreset = {
+  appearance: Appearance;
+  colorMode: ColorMode;
+  colorSource: ColorSource;
+  customColor?: string;
+};
+
+export function currentThemePreset(ui: UiPreferences): ThemePreset {
+  return {
+    appearance: ui.appearance,
+    colorMode: ui.colorMode ?? "system",
+    colorSource: ui.colorSource ?? "space",
+    customColor: ui.customColor,
+  };
+}
+
+function readThemePreset(value: unknown): ThemePreset | undefined {
+  if (!value || typeof value !== "object") return;
+  const { appearance, colorMode, colorSource, customColor } = value as Partial<ThemePreset>;
+  if (appearance !== "lavender" && appearance !== "warm") return;
+  if (colorMode !== "system" && colorMode !== "light" && colorMode !== "dark") return;
+  const color = normalizeCustomColor(customColor);
+  if (colorSource === "space" || colorSource === "appearance")
+    return { appearance, colorMode, colorSource, customColor: color ?? undefined };
+  if (colorSource === "custom" && color)
+    return { appearance, colorMode, colorSource, customColor: color };
+}
 
 export function normalizeLanguage(value: unknown): LanguagePreference {
   return value === "ko" || value === "en" ? value : "system";
@@ -53,7 +81,9 @@ export function normalizeCustomColor(value: unknown): string | null {
     return `#${hex.split("").map((digit) => digit + digit).join("").toLowerCase()}`;
   return /^[0-9a-f]{6}$/i.test(hex) ? `#${hex.toLowerCase()}` : null;
 }
-export type SearchEngine = "google" | "naver" | "duckduckgo";
+export const BUILTIN_SEARCH_ENGINES = ["google", "naver", "duckduckgo"] as const;
+export type BuiltinSearchEngine = (typeof BUILTIN_SEARCH_ENGINES)[number];
+export type SearchEngine = BuiltinSearchEngine | `site:${string}`;
 
 // A user-defined site search. Typing "<keyword> <terms>" in the address
 // field searches that site; urlTemplate carries exactly one "%s" that the
@@ -66,6 +96,25 @@ export interface SiteSearchEntry {
 }
 export const SITE_SEARCH_KEYWORD_PATTERN = /^[a-z0-9_-]{1,32}$/;
 export const SITE_SEARCH_MAX_ENTRIES = 32;
+
+export function validSearchTemplate(template: string): boolean {
+  if (template.split("%s").length !== 2 || /[\s\\]/.test(template)) return false;
+  const authority = /^https?:\/\/[^/?#]+/i.exec(template)?.[0];
+  if (!authority || authority.includes("%s")) return false;
+  try {
+    const url = new URL(template.replace("%s", "probe"));
+    return !!url.hostname && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+function resolveSearchEngine(engine: unknown, entries: SiteSearchEntry[]): SearchEngine {
+  const builtin = BUILTIN_SEARCH_ENGINES.find((id) => id === engine);
+  if (builtin) return builtin;
+  const site = entries.find((entry) => `site:${entry.id}` === engine);
+  return site ? `site:${site.id}` : defaultUiPreferences.searchEngine;
+}
 
 export interface SiteBoost {
   host: string;
@@ -196,11 +245,14 @@ export interface UiPreferences {
   // Missing fields preserve the original behavior: follow the current Space.
   colorSource?: ColorSource;
   customColor?: string;
-  spacePalettes?: Record<string, SpacePalette>;
+  spacePalettes?: Record<string, SpaceStyle>;
+  savedTheme?: ThemePreset;
   fullscreen: boolean;
   autoPictureInPicture: boolean;
+  externalLinksInLittleArc: boolean;
   searchEngine: SearchEngine;
   siteSearches: SiteSearchEntry[];
+  remoteSuggestions: boolean;
   boosts: SiteBoost[];
   newTabShortcuts: NewTabShortcut[];
   framePx: FramePadding;
@@ -230,13 +282,17 @@ export type UiPreferenceAction =
   | { type: "setColorMode"; colorMode: ColorMode }
   | { type: "setColorSource"; source: ColorSource }
   | { type: "setCustomColor"; color: string }
-  | { type: "setSpacePalette"; id: string; palette: SpacePalette | null }
+  | { type: "setSpacePalette"; id: string; palette: SpaceStyle | null }
+  | { type: "saveTheme" }
+  | { type: "applyTheme"; preset: ThemePreset }
   | { type: "resetColors" }
   | { type: "resetLayout" }
   | { type: "setFullscreen"; fullscreen: boolean }
   | { type: "setAutoPictureInPicture"; enabled: boolean }
+  | { type: "setExternalLinksInLittleArc"; enabled: boolean }
   | { type: "setSearchEngine"; searchEngine: SearchEngine }
   | { type: "setSiteSearches"; siteSearches: SiteSearchEntry[] }
+  | { type: "setRemoteSuggestions"; enabled: boolean }
   | { type: "setBoosts"; boosts: SiteBoost[] }
   | { type: "setNewTabShortcuts"; shortcuts: NewTabShortcut[] }
   | { type: "setFramePx"; side: FrameSide; value: number }
@@ -254,8 +310,10 @@ export const defaultUiPreferences: UiPreferences = {
   colorMode: "system",
   fullscreen: true,
   autoPictureInPicture: true,
+  externalLinksInLittleArc: true,
   searchEngine: "google",
   siteSearches: [],
+  remoteSuggestions: false,
   boosts: [],
   newTabShortcuts: [],
   framePx: { ...defaultFramePadding },
@@ -322,15 +380,9 @@ export function reduceUiPreferences(
   action: UiPreferenceAction
 ): UiPreferences {
   if (action.type === "restore") {
-    // Hydration can race an external launch: a cold boot from another app's
-    // link can set the live overlay marker before the async preferences read
-    // resolves. The marker set since boot outranks the stored one, which
-    // describes the dead session being replaced.
-    return preferences.littleArcActiveTabId
-      ? {
-          ...action.preferences,
-          littleArcActiveTabId: preferences.littleArcActiveTabId,
-        }
+    const livePreviewId = preferences.littleArcActiveTabId;
+    return livePreviewId
+      ? { ...action.preferences, littleArcActiveTabId: livePreviewId }
       : action.preferences;
   }
   if (action.type === "setSidebarPanel") {
@@ -366,8 +418,16 @@ export function reduceUiPreferences(
     else delete spacePalettes[action.id];
     return { ...preferences, spacePalettes };
   }
+  if (action.type === "saveTheme")
+    return { ...preferences, savedTheme: currentThemePreset(preferences) };
+  if (action.type === "applyTheme") {
+    const preset = readThemePreset(action.preset);
+    if (!preset) return preferences;
+    const savedTheme = preferences.savedTheme ?? currentThemePreset(preferences);
+    return { ...preferences, ...preset, savedTheme };
+  }
   if (action.type === "resetColors") {
-    const { colorSource: _source, customColor: _color, ...rest } = preferences;
+    const { colorSource: _source, customColor: _color, savedTheme: _saved, ...rest } = preferences;
     return { ...rest, appearance: defaultUiPreferences.appearance, colorMode: "system" };
   }
   if (action.type === "resetLayout") {
@@ -402,15 +462,21 @@ export function reduceUiPreferences(
   if (action.type === "setAutoPictureInPicture") {
     return { ...preferences, autoPictureInPicture: action.enabled };
   }
+  if (action.type === "setExternalLinksInLittleArc") {
+    return { ...preferences, externalLinksInLittleArc: action.enabled };
+  }
   if (action.type === "setSearchEngine") {
-    return { ...preferences, searchEngine: action.searchEngine };
+    return { ...preferences, searchEngine: resolveSearchEngine(action.searchEngine, preferences.siteSearches) };
   }
   if (action.type === "setSiteSearches") {
-    return { ...preferences, siteSearches: action.siteSearches };
+    const siteSearches = sanitizeSiteSearches(action.siteSearches);
+    return { ...preferences, siteSearches, searchEngine: resolveSearchEngine(preferences.searchEngine, siteSearches) };
   }
   if (action.type === "setBoosts") {
     return { ...preferences, boosts: action.boosts };
   }
+  if (action.type === "setRemoteSuggestions")
+    return { ...preferences, remoteSuggestions: action.enabled };
   if (action.type === "setNewTabShortcuts") {
     return { ...preferences, newTabShortcuts: action.shortcuts };
   }
@@ -466,7 +532,8 @@ const sanitizeSiteSearches = (value: unknown): SiteSearchEntry[] => {
       typeof candidate.keyword !== "string" ||
       typeof candidate.label !== "string" ||
       typeof candidate.urlTemplate !== "string" ||
-      !candidate.urlTemplate.includes("%s")
+      !validSearchTemplate(candidate.urlTemplate) ||
+      entries.some((entry) => entry.id === candidate.id)
     )
       continue;
     const keyword = candidate.keyword.toLowerCase();
@@ -559,10 +626,13 @@ export async function loadUiPreferences(
       // Reconstruct color fields: malformed optional values must not reach rendering.
       const { colorSource: _source, customColor: _color, spacePalettes: rawPalettes, phoneChromeLayout: _chrome, ...existing } = prefs;
       const spacePalettes = readSpacePalettes(rawPalettes);
+      const siteSearches = sanitizeSiteSearches(prefs.siteSearches);
       return {
         ...existing,
         toolbarHidden: prefs.toolbarHidden === true,
+        externalLinksInLittleArc: prefs.externalLinksInLittleArc !== false,
         colorMode: normalizeColorMode(prefs.colorMode),
+        savedTheme: readThemePreset(prefs.savedTheme),
         language: normalizeLanguage(prefs.language),
         ...(spacePalettes ? { spacePalettes } : {}),
         ...(colorSource ? { colorSource } : {}),
@@ -573,11 +643,10 @@ export async function loadUiPreferences(
           typeof prefs.autoPictureInPicture === "boolean"
             ? prefs.autoPictureInPicture
             : true,
-        searchEngine: ["google", "naver", "duckduckgo"].includes(prefs.searchEngine)
-          ? prefs.searchEngine
-          : "google",
-        siteSearches: sanitizeSiteSearches(prefs.siteSearches),
+        searchEngine: resolveSearchEngine(prefs.searchEngine, siteSearches),
+        siteSearches,
         boosts: sanitizeBoosts(prefs.boosts),
+        remoteSuggestions: prefs.remoteSuggestions === true,
         newTabShortcuts: sanitizeNewTabShortcuts(prefs.newTabShortcuts),
         framePx: sanitizeFramePadding(prefs.framePx),
         sidebarWidth: sanitizeSidebarWidth(prefs.sidebarWidth),

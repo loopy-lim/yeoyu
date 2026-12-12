@@ -1,5 +1,16 @@
 import { expect, test } from "bun:test";
 
+test("Quick Open distinguishes free text, tab selection, site search and dismissal", () => {
+  const result = Bun.spawnSync(
+    [process.execPath, "tests/fixtures/address-box.tsx", "quick-open"],
+    { cwd: `${import.meta.dir}/..`, stdout: "pipe", stderr: "pipe" }
+  );
+  expect({ code: result.exitCode, output: result.stderr.toString() }).toEqual({
+    code: 0,
+    output: "",
+  });
+});
+
 test("keyboard selection stays inside a short address result viewport", () => {
   const result = Bun.spawnSync(
     [process.execPath, "tests/fixtures/address-box.tsx"],

@@ -26,6 +26,7 @@ import {
   type SearchEngineId,
   type Suggestion,
 } from "@/domains/navigation/query/suggestions";
+import { fetchSuggestions, suggestionRequest, type SearchSuggestion } from "@/domains/navigation/query/remoteSuggestions";
 import type { SiteSearchEntry } from "@/domains/settings/lib/uiPreferences";
 import { matchingCommands, type ProductCommand } from "@/domains/settings/lib/commandRegistry";
 import type { HistoryEntry } from "@/domains/navigation/lib/history";
@@ -37,6 +38,7 @@ import { useI18n } from "@/shared/i18n/component/i18nContext";
 
 interface Props {
   engine: SearchEngineId;
+  remoteScope?: string;
   siteSearches?: SiteSearchEntry[];
   value?: string;
   autoFocus?: boolean;
@@ -58,6 +60,7 @@ interface Props {
 }
 
 type Result =
+  | SearchSuggestion
   | { kind: "command"; command: ProductCommand }
   | { kind: "site"; url: string; label: string }
   | { kind: "siteHint"; keyword: string; label: string }
@@ -65,8 +68,8 @@ type Result =
 const resultKey = (result: Result) =>
   result.kind === "command"
     ? `command:${result.command.id}`
-    : result.kind === "site"
-    ? `site:${result.url}`
+    : result.kind === "site" || result.kind === "remote"
+    ? `${result.kind}:${result.url}`
     : result.kind === "siteHint"
     ? `siteHint:${result.keyword}`
     : `page:${result.page.source}:${result.page.url}`;
@@ -80,6 +83,30 @@ export const AddressBox = forwardRef<
   const { tr } = useI18n();
   const [query, setQuery] = useState(props.value ?? "");
   const [focused, setFocused] = useState(false);
+  const [typedIn, setTypedIn] = useState<string>();
+  const [remote, setRemote] = useState<SearchSuggestion[]>([]);
+  const request = useMemo(
+    () => focused && typedIn && typedIn === props.remoteScope
+      ? suggestionRequest(props.engine, query, props.siteSearches)
+      : undefined,
+    [focused, typedIn, props.remoteScope, props.engine, query, props.siteSearches]
+  );
+  useLayoutEffect(() => {
+    setRemote([]);
+    if (!request) return;
+    const controller = new AbortController();
+    const delay = setTimeout(() => {
+      void fetchSuggestions(request, controller.signal).then((rows) => {
+        if (!controller.signal.aborted) setRemote(rows);
+      }).catch(() => {});
+    }, 300);
+    const timeout = setTimeout(() => controller.abort(), 4000);
+    return () => {
+      clearTimeout(delay);
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [request]);
   const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
   // Native key events can arrive together before React commits a render.
   const selectedKey = useRef<string | null>(null);
@@ -103,6 +130,7 @@ export const AddressBox = forwardRef<
   useEffect(() => {
     if (props.value !== undefined) setQuery(props.value);
   }, [props.value]);
+  useLayoutEffect(() => setTypedIn(undefined), [props.remoteScope, props.value]);
   const results = useMemo<Result[]>(
     () =>
       [
@@ -144,8 +172,9 @@ export const AddressBox = forwardRef<
           kind: "page" as const,
           page,
         })),
+        ...remote,
       ].slice(0, 8),
-    [query, props.suggestions, props.commands, props.onCommand, props.siteSearches]
+    [query, props.suggestions, props.commands, props.onCommand, props.siteSearches, remote]
   );
   const visible = focused && results.length > 0;
   const highlight = results.findIndex(
@@ -184,6 +213,7 @@ export const AddressBox = forwardRef<
     if (visible) revealSelection(highlight);
   }, [highlight, visible, results]);
   const select = (result?: Result) => {
+    setTypedIn(undefined);
     if (result?.kind === "command") {
       props.onCommand?.(result.command.id);
       return;
@@ -192,7 +222,7 @@ export const AddressBox = forwardRef<
       props.onOpenTab(result.page.tabId);
       return;
     }
-    if (result?.kind === "site") {
+    if (result?.kind === "site" || result?.kind === "remote") {
       props.onSubmit(result.url);
       return;
     }
@@ -269,6 +299,7 @@ export const AddressBox = forwardRef<
       "BrowserWindowFocus",
       (event: { focused: boolean }) => {
         if (event.focused) enable();
+        else setTypedIn(undefined);
       }
     );
     const subscription = AppState.addEventListener("change", (state) => {
@@ -298,13 +329,14 @@ export const AddressBox = forwardRef<
           className="h-action-row flex-1 min-w-0 p-0 text-[15px] text-ink"
           value={query}
           onChangeText={(value) => {
+            setTypedIn(props.remoteScope);
             setQuery(value);
             updateSelection(null);
             scrollOffset.current = 0;
             resultsRef.current?.scrollTo({ y: 0, animated: false });
           }}
           onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onBlur={() => { setFocused(false); setTypedIn(undefined); }}
           autoCapitalize="none"
           autoCorrect={false}
           disableFullscreenUI
@@ -337,10 +369,12 @@ export const AddressBox = forwardRef<
           {results.map((result, index) => {
             const command = result.kind === "command" ? result.command : null;
             const page = result.kind === "page" ? result.page : null;
+            const search = result.kind === "remote" ? result : null;
             const site = result.kind === "site" ? result : null;
             const siteHint = result.kind === "siteHint" ? result : null;
             const title =
               command?.title ??
+              search?.label ??
               site?.label ??
               siteHint?.label ??
               page?.title ??
@@ -352,6 +386,8 @@ export const AddressBox = forwardRef<
                 accessibilityLabel={
                   command
                     ? title
+                    : search
+                    ? tr("address.searchWith", { provider: search.provider, title })
                     : siteHint
                     ? tr("address.siteSearchHint", {
                         label: title,
@@ -373,7 +409,7 @@ export const AddressBox = forwardRef<
               >
                 {command ? (
                   <ChromeIcon name="chevronRight" size={16} />
-                ) : siteHint ? (
+                ) : siteHint || search ? (
                   <ChromeIcon name="search" size={16} color={t.inkMuted} />
                 ) : (
                   <Favicon
@@ -401,6 +437,9 @@ export const AddressBox = forwardRef<
                         keyword: siteHint.keyword,
                       })}
                     </Text>
+                  )}
+                  {search && (
+                    <Text className={textVariants({ tone: "muted" })}>{search.provider}</Text>
                   )}
                   {page && (
                     <Text

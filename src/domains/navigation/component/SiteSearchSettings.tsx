@@ -7,6 +7,7 @@ import { useI18n } from "@/shared/i18n/component/i18nContext";
 import {
   SITE_SEARCH_KEYWORD_PATTERN,
   SITE_SEARCH_MAX_ENTRIES,
+  validSearchTemplate,
   type SiteSearchEntry,
 } from "@/domains/settings/lib/uiPreferences";
 
@@ -53,14 +54,7 @@ export const SiteSearchSettings = ({
       setError("duplicate");
       return;
     }
-    if (!urlTemplate.includes("%s")) {
-      setError("template");
-      return;
-    }
-    try {
-      const probe = new URL(urlTemplate.replace("%s", "probe"));
-      if (!["http:", "https:"].includes(probe.protocol)) throw new Error("scheme");
-    } catch {
+    if (!validSearchTemplate(urlTemplate.trim())) {
       setError("template");
       return;
     }
