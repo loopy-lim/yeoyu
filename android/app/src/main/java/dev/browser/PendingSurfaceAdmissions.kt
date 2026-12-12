@@ -6,7 +6,7 @@ internal class PendingSurfaceAdmissions<V : Any> {
     private val pending = java.util.IdentityHashMap<V, Request<V>>()
 
     fun request(view: V, id: String, url: String, admittedIds: Set<String>?, clearing: Boolean, release: () -> Unit): Boolean {
-        if (admittedIds?.contains(id) != false) {
+        if (admittedIds?.contains(id) == true) {
             pending.remove(view)
             return true
         }
