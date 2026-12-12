@@ -54,6 +54,9 @@ export const paletteContrastGates = (variant: string, t: Theme) => [
     })
   ),
   gate(t, variant, "accent", "sunken", 3),
+  gate(t, variant, "accent", "surfaceElevated", 3),
+  gate(t, variant, "switchOff", "sunken", 3),
+  gate(t, variant, "switchOff", "surfaceElevated", 3),
   gate(t, variant, "accentStrong", "surfaceElevated", 3),
   // Little Arc promote CTA: the `white` role (light #ffffff / dark plum)
   // carries the label and pin glyph on the accentStrong fill. ThemeScope
