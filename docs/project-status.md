@@ -20,7 +20,8 @@ Check [GitHub Releases](https://github.com/loopy-lim/yeoyu/releases) for the tes
 
 - **Reading:** Press and hold links to preview or split. Find text, request desktop mode per site, or share a PDF. Page translation supports English and Korean and needs an initial model download. You can't translate just a selection.
 - **Media:** Muted autoplay is allowed by default. Audible autoplay is blocked. You can control background playback. Picture in picture crops the page to the playing video. If the video bounds are unknown, Yeoyu won't show the entire page instead.
-- **Files and notifications:** Receive shared links, download links and images, and inspect the download list. Web notifications work while the app is running.
+- **External links:** Links from other apps open in Little Arc by default. Choose **Open in space** to keep the tab. To open links directly in regular tabs, turn off **Settings → Browsing and search → Open external links in Little Arc**. This doesn't change link previews inside a page. If settings can’t be read, links wait until the app can read them on your return.
+- **Files and notifications:** Download links and images and inspect the download list. Web notifications work while the app is running.
 - **Extensions:** Search for compatible Mozilla add-ons, install them, and revoke permissions. Chrome CRX packages aren't supported. Some desktop Firefox APIs aren't available.
 - **Privacy:** Adjust site permissions, tracking protection, site data, and secure DNS. See [Data and sync](data.md) for separate logins, private tabs, file transfers, and Firefox account uploads.
 

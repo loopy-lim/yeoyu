@@ -38,6 +38,7 @@ import NativeSurface, {
 } from "@modules/browser-surface/src/BrowserSurfaceNativeComponent";
 import { controller } from "@/app/lib/controllerRuntime";
 import { focusBrowserWindow } from "@/domains/windows/lib/browserFocus";
+import { useBrowserPreferences } from "@/app/hooks/useBrowserPreferences";
 import { useBrowserWorkflows } from "@/app/hooks/useBrowserWorkflows";
 import { usePictureInPicture } from "@/domains/media/hooks/usePictureInPicture";
 import { useExternalPictureInPicture } from "@/domains/media/hooks/useExternalPictureInPicture";
@@ -92,16 +93,13 @@ import {
 import { CommandRegistry, type ProductCommand } from "@/domains/settings/lib/commandRegistry";
 import { KeyboardSettings } from "@/domains/settings/component/KeyboardSettings";
 import {
-  defaultUiPreferences,
   resolveColorMode,
   resolvePhoneChromeLayout,
   FRAME_PX_MAX,
   FRAME_PX_MIN,
   FRAME_PX_STEP,
   FRAME_SIDES,
-  loadUiPreferences,
   normalizeBoostHost,
-  reduceUiPreferences,
   type PermissionKind,
 } from "@/domains/settings/lib/uiPreferences";
 import { detachGridPane, gridLayoutFor } from "@/domains/workspaces/lib/gridTabs";
@@ -174,7 +172,7 @@ import { ThemeScope, useTierSizes } from "@/shared/ui/component/ThemeScope";
 import { withUniwind } from "uniwind";
 import { SpaceColorPicker } from "@/domains/workspaces/component/SpaceColorPicker";
 import type { SpacePalette } from "@/domains/workspaces/lib/spacePalette";
-import { editedSpaceStyle, initialSpacePalette, spacePaletteColor, motion as motionTokens, phoneSize, resolveTheme, size, space } from "@/shared/ui/constants/theme";
+import { TOUCH_TARGET, editedSpaceStyle, initialSpacePalette, spacePaletteColor, motion as motionTokens, phoneSize, resolveTheme, size, space } from "@/shared/ui/constants/theme";
 import {
   compactToolbarVisibleExtensions,
   denseVerticalHitSlop,
@@ -511,7 +509,14 @@ function BrowserApp() {
       else next.add(id);
       return next;
     });
-  const [ui, updateUi] = useReducer(reduceUiPreferences, defaultUiPreferences);
+  const { ui, updateUi, uiHydrated, readFailed, setReadFailed, externalLinks } =
+    useBrowserPreferences((id, overlay) => {
+      setLinkPreview(null);
+      setSplitLayout(null);
+      setFocused(id);
+      setLittleArcTabId(overlay);
+      isExternalLaunchRef.current = overlay !== null;
+    });
   const [toolbarPeek, setToolbarPeek] = useState(false);
   const [deviceLocale, setDeviceLocale] = useState("en");
   const language = resolveLanguage(ui.language, deviceLocale);
@@ -544,7 +549,6 @@ function BrowserApp() {
   useLayoutEffect(() => {
     currentUi.current = ui;
   }, [ui]);
-  const [uiHydrated, setUiHydrated] = useState(false);
   useEffect(() => {
     if (uiHydrated) platform.setAppLanguage?.(ui.language ?? "system");
   }, [ui.language, uiHydrated]);
@@ -979,20 +983,10 @@ function BrowserApp() {
     run,
   ]);
   const browser = useBrowserWorkflows({
+    ...externalLinks,
     onError: setError,
     onNotice: flashNotice,
     onCommand: (command) => registry.execute(command),
-    onExternalTab: (snapshot) => {
-      setLinkPreview(null);
-      setSplitLayout(null);
-      const id = snapshot.activeTabId ?? null;
-      setFocused(id);
-      setLittleArcTabId(id);
-      isExternalLaunchRef.current = true;
-      // Persist the overlay tab so a session that dies with the card open
-      // restores as the overlay, never as sidebar pollution.
-      updateUi({ type: "setLittleArcActiveTab", id });
-    },
     canPreviewTab: id => fullscreenPaneIds.includes(id),
     onContentTab: (snapshot, sourceId, mode) => {
       const id = snapshot.activeTabId ?? null;
@@ -2378,30 +2372,6 @@ function BrowserApp() {
       if (state === "background") run(controller.flush());
     });
     return () => subscription.remove();
-  }, []);
-  useEffect(() => {
-    let mounted = true;
-    const read =
-      typeof platform.readUiPreferences === "function"
-        ? platform.readUiPreferences.bind(platform)
-        : undefined;
-    void loadUiPreferences(read)
-      .then((preferences) => {
-        if (!mounted) return;
-        updateUi({ type: "restore", preferences });
-        setUiHydrated(true);
-      })
-      .catch((failure) => {
-        if (mounted)
-          setError(
-            `Settings could not be read. Restart to retry; saved settings have been kept. ${String(
-              failure
-            )}`
-          );
-      });
-    return () => {
-      mounted = false;
-    };
   }, []);
   // Site boosts stream to the native side as a flat host→css list; GeckoView
   // injects the matching css each time a page finishes loading.
@@ -4185,10 +4155,10 @@ function BrowserApp() {
             style={{ backgroundColor: isLittleArc ? "transparent" : contentFullscreen ? theme.chrome : theme.paperEdge }}
             edges={contentFullscreen ? ["left", "right", "bottom"] : undefined}
           >
-            {!!error && !contentFullscreen && (
-              <Pressable onPress={() => setError("")}>
+            {(!!error || readFailed) && !contentFullscreen && (
+              <Pressable onPress={() => error ? setError("") : setReadFailed(false)}>
                 <Text selectable className={c.error}>
-                  {error}
+                  {error || tr("settings.readFailed")}
                 </Text>
               </Pressable>
             )}
@@ -7077,12 +7047,11 @@ function BrowserApp() {
                       title: tr("category.browsing"),
                       description: tr("category.browsingDetail"),
                       keywords:
-                        "language 언어 한국어 English search engine google naver duckduckgo restore pages text scale default browser 검색 엔진 기본 브라우저 글자 크기",
+                        "language 언어 한국어 English search engine google naver duckduckgo restore pages text scale default browser 검색 엔진 기본 브라우저 글자 크기 external links Little Arc 외부 링크 리틀 아크",
                       content: (
                         <>
                           <SettingsGroup first>
                           <SettingsRow
-                            last
                             title={tr("language.title")}
                             summary={tr("language.detail")}
                             value={tr("language.current", {
@@ -7125,6 +7094,23 @@ function BrowserApp() {
                                 }
                               )}
                             </View>
+                          </SettingsRow>
+                          <SettingsRow
+                            last
+                            title={tr("browsing.externalLinks")}
+                            summary={tr("browsing.externalLinksHelp")}
+                          >
+                            <Switch
+                              accessibilityLabel={tr("browsing.externalLinks")}
+                              style={{ minWidth: TOUCH_TARGET.target, minHeight: TOUCH_TARGET.target }}
+                              disabled={!uiHydrated}
+                              value={ui.externalLinksInLittleArc}
+                              onValueChange={(enabled) =>
+                                updateUi({ type: "setExternalLinksInLittleArc", enabled })
+                              }
+                              trackColor={{ false: theme.switchOff, true: theme.accent }}
+                              thumbColor={theme.surfaceElevated}
+                            />
                           </SettingsRow>
                           </SettingsGroup>
                           <BrowserToolsPanel

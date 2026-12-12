@@ -39,6 +39,7 @@ const en = {
     "Preferences could not be saved. Your changes are still shown; retry to keep them.",
   "settings.failedGlobal":
     "Interface preferences could not be saved. Open Settings and retry to keep your changes.",
+  "settings.readFailed": "Couldn’t read settings. Your saved settings are safe. We’ll try again when you return to the app.",
   "settings.retrySave": "Retry save",
   "category.browsing": "Browsing and search",
   "category.browsingDetail": "Default browser, startup and website text size",
@@ -106,6 +107,8 @@ const en = {
   "language.en": "English",
   "language.current": "Current: {{language}}",
   "language.device": "Device language: {{language}}",
+  "browsing.externalLinks": "Open external links in Little Arc",
+  "browsing.externalLinksHelp": "Turn off to open links from other apps in a regular tab.",
   "browsing.searchEngine": "SEARCH ENGINE",
   "browsing.searchEngineHelp": "Add a site search below to use it as your default. Removing the selected site resets the default to Google.",
   "browsing.siteSearch": "SITE SEARCH",
@@ -1035,6 +1038,7 @@ const ko: { [K in keyof typeof en]: string } = {
     "설정을 저장하지 못했습니다. 변경 사항은 화면에 남아 있습니다. 다시 시도해야 유지됩니다.",
   "settings.failedGlobal":
     "화면 설정을 저장하지 못했습니다. 변경 사항을 유지하려면 설정을 열어 다시 저장해 주세요.",
+  "settings.readFailed": "설정을 읽지 못했습니다. 저장된 설정은 그대로 두고 앱에 돌아오면 다시 읽습니다.",
   "settings.retrySave": "저장 다시 시도",
   "category.browsing": "탐색과 검색",
   "category.browsingDetail": "기본 브라우저, 시작 페이지, 웹사이트 글자 크기",
@@ -1102,6 +1106,8 @@ const ko: { [K in keyof typeof en]: string } = {
   "language.en": "English",
   "language.current": "현재 표시: {{language}}",
   "language.device": "기기 언어: {{language}}",
+  "browsing.externalLinks": "외부 링크를 리틀 아크로 열기",
+  "browsing.externalLinksHelp": "끄면 다른 앱에서 보낸 링크를 일반 탭에서 엽니다.",
   "browsing.searchEngine": "검색 엔진",
   "browsing.searchEngineHelp": "아래에서 사이트 검색을 추가하면 기본 검색 엔진으로 선택할 수 있습니다. 선택한 사이트를 삭제하면 Google로 돌아갑니다.",
   "browsing.siteSearch": "사이트 검색",

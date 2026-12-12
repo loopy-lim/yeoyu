@@ -249,6 +249,7 @@ export interface UiPreferences {
   savedTheme?: ThemePreset;
   fullscreen: boolean;
   autoPictureInPicture: boolean;
+  externalLinksInLittleArc: boolean;
   searchEngine: SearchEngine;
   siteSearches: SiteSearchEntry[];
   remoteSuggestions: boolean;
@@ -288,6 +289,7 @@ export type UiPreferenceAction =
   | { type: "resetLayout" }
   | { type: "setFullscreen"; fullscreen: boolean }
   | { type: "setAutoPictureInPicture"; enabled: boolean }
+  | { type: "setExternalLinksInLittleArc"; enabled: boolean }
   | { type: "setSearchEngine"; searchEngine: SearchEngine }
   | { type: "setSiteSearches"; siteSearches: SiteSearchEntry[] }
   | { type: "setRemoteSuggestions"; enabled: boolean }
@@ -308,6 +310,7 @@ export const defaultUiPreferences: UiPreferences = {
   colorMode: "system",
   fullscreen: true,
   autoPictureInPicture: true,
+  externalLinksInLittleArc: true,
   searchEngine: "google",
   siteSearches: [],
   remoteSuggestions: false,
@@ -377,15 +380,9 @@ export function reduceUiPreferences(
   action: UiPreferenceAction
 ): UiPreferences {
   if (action.type === "restore") {
-    // Hydration can race an external launch: a cold boot from another app's
-    // link can set the live overlay marker before the async preferences read
-    // resolves. The marker set since boot outranks the stored one, which
-    // describes the dead session being replaced.
-    return preferences.littleArcActiveTabId
-      ? {
-          ...action.preferences,
-          littleArcActiveTabId: preferences.littleArcActiveTabId,
-        }
+    const livePreviewId = preferences.littleArcActiveTabId;
+    return livePreviewId
+      ? { ...action.preferences, littleArcActiveTabId: livePreviewId }
       : action.preferences;
   }
   if (action.type === "setSidebarPanel") {
@@ -464,6 +461,9 @@ export function reduceUiPreferences(
   }
   if (action.type === "setAutoPictureInPicture") {
     return { ...preferences, autoPictureInPicture: action.enabled };
+  }
+  if (action.type === "setExternalLinksInLittleArc") {
+    return { ...preferences, externalLinksInLittleArc: action.enabled };
   }
   if (action.type === "setSearchEngine") {
     return { ...preferences, searchEngine: resolveSearchEngine(action.searchEngine, preferences.siteSearches) };
@@ -630,6 +630,7 @@ export async function loadUiPreferences(
       return {
         ...existing,
         toolbarHidden: prefs.toolbarHidden === true,
+        externalLinksInLittleArc: prefs.externalLinksInLittleArc !== false,
         colorMode: normalizeColorMode(prefs.colorMode),
         savedTheme: readThemePreset(prefs.savedTheme),
         language: normalizeLanguage(prefs.language),

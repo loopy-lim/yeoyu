@@ -33,6 +33,26 @@ test("hiding navigation survives reopening without collapsing the sidebar", asyn
   expect(reduceUiPreferences(hidden, { type: "toggleSidebar" }).toolbarHidden).toBe(true);
 });
 
+test("external links keep the Little Arc default unless explicitly disabled", async () => {
+  expect(defaultUiPreferences.externalLinksInLittleArc).toBe(true);
+  for (const value of [undefined, "false", null, true]) {
+    const restored = await loadUiPreferences(async () =>
+      JSON.stringify({ ...defaultUiPreferences, externalLinksInLittleArc: value })
+    );
+    expect(restored.externalLinksInLittleArc).toBe(true);
+  }
+  const disabled = reduceUiPreferences(defaultUiPreferences, {
+    type: "setExternalLinksInLittleArc", enabled: false,
+  });
+  let saved = "";
+  await saveUiPreferences(async (json) => { saved = json; }, disabled);
+  const restored = await loadUiPreferences(async () => saved);
+  expect(restored.externalLinksInLittleArc).toBe(false);
+  expect(reduceUiPreferences(restored, {
+    type: "setExternalLinksInLittleArc", enabled: true,
+  }).externalLinksInLittleArc).toBe(true);
+});
+
 test("sidebar toggle collapses and expands from the current preference", () => {
   const collapsed = reduceUiPreferences(defaultUiPreferences, {
     type: "toggleSidebar",
@@ -629,10 +649,7 @@ test("Little Arc marker sanitizes on load: empty strings and non-strings drop", 
   ).toBeUndefined();
 });
 
-test("restore keeps a runtime-set Little Arc marker over the stale stored one", () => {
-  // Cold boot from another app's link: the external tab set the live marker
-  // before hydration's async read resolved. The stored snapshot describes
-  // the dead session; the live marker must win.
+test("restore keeps an in-page preview opened before hydration over the stale Little Arc marker", () => {
   const stored = { ...defaultUiPreferences, littleArcActiveTabId: "old-tab" };
   const live = reduceUiPreferences(defaultUiPreferences, {
     type: "setLittleArcActiveTab",
