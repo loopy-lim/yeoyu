@@ -568,10 +568,7 @@ test("Little Arc marker sanitizes on load: empty strings and non-strings drop", 
   ).toBeUndefined();
 });
 
-test("restore keeps a runtime-set Little Arc marker over the stale stored one", () => {
-  // Cold boot from another app's link: the external tab set the live marker
-  // before hydration's async read resolved. The stored snapshot describes
-  // the dead session; the live marker must win.
+test("restore keeps an in-page preview opened before hydration over the stale Little Arc marker", () => {
   const stored = { ...defaultUiPreferences, littleArcActiveTabId: "old-tab" };
   const live = reduceUiPreferences(defaultUiPreferences, {
     type: "setLittleArcActiveTab",

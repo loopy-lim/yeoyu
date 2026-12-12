@@ -38,6 +38,7 @@ import NativeSurface, {
 } from "@modules/browser-surface/src/BrowserSurfaceNativeComponent";
 import { controller } from "@/app/lib/controllerRuntime";
 import { focusBrowserWindow } from "@/domains/windows/lib/browserFocus";
+import { useBrowserPreferences } from "@/app/hooks/useBrowserPreferences";
 import { useBrowserWorkflows } from "@/app/hooks/useBrowserWorkflows";
 import { usePictureInPicture } from "@/domains/media/hooks/usePictureInPicture";
 import { useExternalPictureInPicture } from "@/domains/media/hooks/useExternalPictureInPicture";
@@ -93,16 +94,13 @@ import {
 import { CommandRegistry, type ProductCommand } from "@/domains/settings/lib/commandRegistry";
 import { KeyboardSettings } from "@/domains/settings/component/KeyboardSettings";
 import {
-  defaultUiPreferences,
   resolveColorMode,
   resolvePhoneChromeLayout,
   FRAME_PX_MAX,
   FRAME_PX_MIN,
   FRAME_PX_STEP,
   FRAME_SIDES,
-  loadUiPreferences,
   normalizeBoostHost,
-  reduceUiPreferences,
   type PermissionKind,
 } from "@/domains/settings/lib/uiPreferences";
 import { detachGridPane, gridLayoutFor } from "@/domains/workspaces/lib/gridTabs";
@@ -175,7 +173,7 @@ import { ThemeScope, useTierSizes } from "@/shared/ui/component/ThemeScope";
 import { withUniwind } from "uniwind";
 import { SpaceColorPicker } from "@/domains/workspaces/component/SpaceColorPicker";
 import type { SpacePalette } from "@/domains/workspaces/lib/spacePalette";
-import { initialSpacePalette, spacePaletteColor, motion as motionTokens, phoneSize, resolveTheme, size, space } from "@/shared/ui/constants/theme";
+import { TOUCH_TARGET, initialSpacePalette, spacePaletteColor, motion as motionTokens, phoneSize, resolveTheme, size, space } from "@/shared/ui/constants/theme";
 import {
   compactToolbarVisibleExtensions,
   denseVerticalHitSlop,
@@ -511,7 +509,14 @@ function BrowserApp() {
       else next.add(id);
       return next;
     });
-  const [ui, updateUi] = useReducer(reduceUiPreferences, defaultUiPreferences);
+  const { ui, updateUi, uiHydrated, readFailed, setReadFailed, externalLinks } =
+    useBrowserPreferences((id, overlay) => {
+      setLinkPreview(null);
+      setSplitLayout(null);
+      setFocused(id);
+      setLittleArcTabId(overlay);
+      isExternalLaunchRef.current = overlay !== null;
+    });
   const [toolbarPeek, setToolbarPeek] = useState(false);
   const [deviceLocale, setDeviceLocale] = useState("en");
   const language = resolveLanguage(ui.language, deviceLocale);
@@ -544,8 +549,6 @@ function BrowserApp() {
   useLayoutEffect(() => {
     currentUi.current = ui;
   }, [ui]);
-  const [uiHydrated, setUiHydrated] = useState(false);
-  const [readFailed, setReadFailed] = useState(false);
   useEffect(() => {
     if (uiHydrated) platform.setAppLanguage?.(ui.language ?? "system");
   }, [ui.language, uiHydrated]);
@@ -974,20 +977,10 @@ function BrowserApp() {
     run,
   ]);
   const browser = useBrowserWorkflows({
-    externalLinksReady: uiHydrated,
+    ...externalLinks,
     onError: setError,
     onNotice: flashNotice,
     onCommand: (command) => registry.execute(command),
-    onExternalTab: (snapshot) => {
-      setLinkPreview(null);
-      setSplitLayout(null);
-      const id = snapshot.activeTabId ?? null;
-      setFocused(id);
-      const overlay = ui.externalLinksInLittleArc ? id : null;
-      setLittleArcTabId(overlay);
-      isExternalLaunchRef.current = overlay !== null;
-      updateUi({ type: "setLittleArcActiveTab", id: overlay });
-    },
     canPreviewTab: id => fullscreenPaneIds.includes(id),
     onContentTab: (snapshot, sourceId, mode) => {
       const id = snapshot.activeTabId ?? null;
@@ -2373,38 +2366,6 @@ function BrowserApp() {
       if (state === "background") run(controller.flush());
     });
     return () => subscription.remove();
-  }, []);
-  useEffect(() => {
-    let mounted = true;
-    const read =
-      typeof platform.readUiPreferences === "function"
-        ? platform.readUiPreferences.bind(platform)
-        : undefined;
-    let retry = false;
-    const restore = () => {
-      retry = false;
-      void loadUiPreferences(read).then(
-        (preferences) => {
-          if (!mounted) return;
-          updateUi({ type: "restore", preferences });
-          setReadFailed(false);
-          setUiHydrated(true);
-        },
-        () => {
-          if (!mounted) return;
-          retry = true;
-          setReadFailed(true);
-        }
-      );
-    };
-    restore();
-    const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active" && retry) restore();
-    });
-    return () => {
-      mounted = false;
-      subscription.remove();
-    };
   }, []);
   // Site boosts stream to the native side as a flat host→css list; GeckoView
   // injects the matching css each time a page finishes loading.
@@ -7128,6 +7089,7 @@ function BrowserApp() {
                           >
                             <Switch
                               accessibilityLabel={tr("browsing.externalLinks")}
+                              style={{ minWidth: TOUCH_TARGET.target, minHeight: TOUCH_TARGET.target }}
                               disabled={!uiHydrated}
                               value={ui.externalLinksInLittleArc}
                               onValueChange={(enabled) =>

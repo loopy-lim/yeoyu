@@ -5,6 +5,7 @@ for (const [scenario, fixture, ...args] of [
   ["preview awaiting the link survives settings restore", "context", "consume"],
   ["preview awaiting tab creation survives settings restore", "context", "create"],
   ["app return retries unread settings before saving or opening queued links", "retry"],
+  ["returns during a pending settings read coalesce into one retry on failure", "retry", "pending"],
 ]) {
   test(scenario, () => {
     const result = Bun.spawnSync([process.execPath, fileURLToPath(new URL(`./fixtures/browser-workflows-${fixture}.tsx`, import.meta.url)), ...args]);

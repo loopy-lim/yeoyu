@@ -325,15 +325,9 @@ export function reduceUiPreferences(
   action: UiPreferenceAction
 ): UiPreferences {
   if (action.type === "restore") {
-    // Hydration can race an external launch: a cold boot from another app's
-    // link can set the live overlay marker before the async preferences read
-    // resolves. The marker set since boot outranks the stored one, which
-    // describes the dead session being replaced.
-    return preferences.littleArcActiveTabId
-      ? {
-          ...action.preferences,
-          littleArcActiveTabId: preferences.littleArcActiveTabId,
-        }
+    const livePreviewId = preferences.littleArcActiveTabId;
+    return livePreviewId
+      ? { ...action.preferences, littleArcActiveTabId: livePreviewId }
       : action.preferences;
   }
   if (action.type === "setSidebarPanel") {
