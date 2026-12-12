@@ -1,10 +1,15 @@
 import type { HistoryEntry } from "@/domains/navigation/lib/history";
-import type { SiteSearchEntry } from "@/domains/settings/lib/uiPreferences";
+import {
+  BUILTIN_SEARCH_ENGINES,
+  type BuiltinSearchEngine,
+  type SearchEngine,
+  type SiteSearchEntry,
+} from "@/domains/settings/lib/uiPreferences";
 
-export type SearchEngineId = "google" | "naver" | "duckduckgo";
+export type SearchEngineId = SearchEngine;
 
 export const SEARCH_ENGINES: Record<
-  SearchEngineId,
+  BuiltinSearchEngine,
   { label: string; query: (q: string) => string }
 > = {
   google: {
@@ -21,6 +26,16 @@ export const SEARCH_ENGINES: Record<
     query: (q) => `https://duckduckgo.com/?q=${encodeURIComponent(q)}`,
   },
 };
+
+export function searchEngineOptions(entries: readonly SiteSearchEntry[]) {
+  return [
+    ...BUILTIN_SEARCH_ENGINES.map((id) => ({ id, label: SEARCH_ENGINES[id].label })),
+    ...entries.map(({ id, label, keyword }) => ({
+      id: `site:${id}` as const,
+      label: `${label} (${keyword})`,
+    })),
+  ];
+}
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 const DOMAINISH = /^\S+[.\u3001]\S+$/;
@@ -57,7 +72,10 @@ export function normalizeInput(
   }
   const site = resolveSiteSearch(trimmed, siteSearches);
   if (site) return site;
-  return SEARCH_ENGINES[engine].query(trimmed);
+  const builtin = BUILTIN_SEARCH_ENGINES.find((id) => id === engine);
+  if (builtin) return SEARCH_ENGINES[builtin].query(trimmed);
+  const custom = siteSearches.find((entry) => `site:${entry.id}` === engine);
+  return custom ? searchUrl(custom, trimmed) : "";
 }
 
 // "keyword terms" routes to a user-defined site search; anything else is not
@@ -72,7 +90,11 @@ export function resolveSiteSearch(
   const keyword = match[1].toLowerCase();
   const entry = entries.find((candidate) => candidate.keyword === keyword);
   if (!entry) return null;
-  return entry.urlTemplate.replace("%s", encodeURIComponent(match[2].trim()));
+  return searchUrl(entry, match[2].trim());
+}
+
+function searchUrl(entry: SiteSearchEntry, terms: string) {
+  return entry.urlTemplate.replace("%s", encodeURIComponent(terms));
 }
 
 /** Arc Tab-to-search: exact keyword or a unique prefix becomes the site mode. */
