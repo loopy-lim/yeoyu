@@ -205,10 +205,11 @@ function WindowBody({
     canGoForward: false,
   });
   const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  const archived = useSyncExternalStore(controller.subscribeArchive, controller.getArchivedIds);
   const boundTab = snapshot?.tabs.find(tab => tab.id === tabId);
   const boundSpace = boundTab?.favorite ? snapshot?.activeWorkspaceId : boundTab?.workspaceId;
   const mirrorScope = JSON.stringify([tabId, boundSpace, snapshot?.workspaces?.find(space => space.id === boundSpace)?.contextKey, !!boundTab?.private]);
-  const mirrors = snapshot?.tabs.filter(tab => boundTab && !tab.suspended && !tab.panel && !!tab.private === !!boundTab.private && (tab.favorite ? snapshot.activeWorkspaceId : tab.workspaceId) === boundSpace) ?? [];
+  const mirrors = snapshot?.tabs.filter(tab => boundTab && !archived.has(tab.id) && !tab.suspended && !tab.panel && !!tab.private === !!boundTab.private && (tab.favorite ? snapshot.activeWorkspaceId : tab.workspaceId) === boundSpace) ?? [];
   const [tabsOpen, setTabsOpen] = useState(false);
   const [mirror, setMirror] = useState<{ id: string; url: string; image: string; scope: string } | null>(null);
   const previewSequence = useRef(0);
@@ -326,7 +327,7 @@ function WindowBody({
           unboundTab.current = null;
           setTabId(id);
           if (previous && previous !== id)
-            controller.activate(previous, [previous]).catch(() => {});
+            controller.activate(previous, [previous], current => current.activeTabId === id && !controller.getArchivedIds().has(previous)).catch(() => {});
         }
       })
       .catch(() => {
@@ -521,7 +522,7 @@ function WindowBody({
               const ticket = ++previewSequence.current;
               try {
                 const image = await platform.visibleWindowPreview?.(windowId, tab.id);
-                if (ticket !== previewSequence.current) return;
+                if (ticket !== previewSequence.current || controller.getArchivedIds().has(tab.id)) return;
                 if (image) {
                   setMirror({ id: tab.id, url: tab.url, image, scope: mirrorScope });
                   setSwitchFailed(false);

@@ -23,7 +23,7 @@ using namespace facebook::jsi;
 namespace jsi = facebook::jsi;
 namespace rc = unikit_bridge::codec;
 namespace unikit_bridge::generated {
-const char* compiled_contract_hash() { return "237c23444482aa4df620d3cd860e60bf481c8a77dfd99cd16954fcf272c0de10"; }
+const char* compiled_contract_hash() { return "9acb8db3b22d8e14e930951100fa3b97d7f8f720aaadf1d47876249eb6c3332f"; }
 }
 
 // Each invocation owns its captured map values until canonical encoding finishes.
@@ -167,7 +167,6 @@ std::shared_ptr<const BoundCodecContext> make_bound_codec_context(Runtime& rt, u
     case 39: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"workspaceId", "itemId"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "extraPanes", "crossRatioMilli", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
     case 40: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"workspaceId", "itemId"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "extraPanes", "crossRatioMilli", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
     case 9: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"tabId"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "extraPanes", "crossRatioMilli", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
-    case 10: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"tabId", "returnToTabId"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "extraPanes", "crossRatioMilli", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
     case 7: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"workspaceId", "url", "private", "panel"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "extraPanes", "crossRatioMilli", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
     case 14: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"tabId", "index"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "extraPanes", "crossRatioMilli", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
     case 11: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"tabId", "url", "title"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "extraPanes", "crossRatioMilli", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
@@ -177,15 +176,17 @@ std::shared_ptr<const BoundCodecContext> make_bound_codec_context(Runtime& rt, u
     case 12: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"tabId", "favorite"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "extraPanes", "crossRatioMilli", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
     case 13: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"tabId", "pinned", "folderId"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "extraPanes", "crossRatioMilli", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
     case 15: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"tabId", "workspaceId"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "extraPanes", "crossRatioMilli", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
+    case 42: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"tabIds"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "extraPanes", "crossRatioMilli", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
     case 2: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"presentation"}, {"json"}));
     case 5: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"json", "includeFavorites", "restoreKeymap", "expectedRevision"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "extraPanes", "crossRatioMilli", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
     case 4: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"json", "includeFavorites", "restoreKeymap"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "extraPanes", "crossRatioMilli", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
     case 3: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"json"}, {"spaces", "tabs", "bookmarks", "folders", "favorites", "duplicateUrls", "hasKeyBindings", "presentation"}));
-    case 16: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"workspaceId"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "extraPanes", "crossRatioMilli", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
     case 6: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"name"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "extraPanes", "crossRatioMilli", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
     case 19: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"workspaceId", "index"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "extraPanes", "crossRatioMilli", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
-    case 18: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"workspaceId"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "extraPanes", "crossRatioMilli", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
     case 17: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {"workspaceId", "name"}, {"version", "revision", "nextSpaceOrdinal", "lastExternalRequestId", "workspaces", "id", "contextKey", "name", "color", "lastActiveTabId", "tabs", "workspaceId", "url", "title", "customTitle", "favorite", "pinned", "panel", "private", "bookmarkId", "homeUrl", "homeTitle", "suspended", "updatedAt", "bookmarks", "folderId", "bookmarkFolders", "parentFolderId", "splitGroups", "orientation", "ratioMilli", "firstTitle", "firstUrl", "secondTitle", "secondUrl", "extraPanes", "crossRatioMilli", "activeWorkspaceId", "activeTabId", "keyBindings", "key", "meta", "ctrl", "alt", "shift", "command", "keymapVersion"}));
+    case 10: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {}, {}));
+    case 16: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {}, {}));
+    case 18: return std::shared_ptr<const BoundCodecContext>(new BoundCodecContext(rt, commandId, {}, {}));
     default: throw JSError(rt, "unikit: no bound codec for cmd_id " + std::to_string(commandId));
   }
 }
@@ -3751,156 +3752,6 @@ static jsi::Value decode_tabActivate(jsi::Runtime& rt, rc::Reader& r) {
   return decode_body_tabActivate(rt, resultObj, r, _properties.data());
 }
 
-static void encode_body_tabClose(jsi::Runtime& rt, const jsi::Object& argsObj, rc::Writer& w, const jsi::PropNameID* _properties) {
-  const auto& _prop_0 = _properties[0];
-  const auto& _prop_1 = _properties[1];
-  { auto _v = argsObj.getProperty(rt, _prop_0).getString(rt).utf8(rt); w.push_string(_v); }
-  { auto _option_value = argsObj.getProperty(rt, _prop_1); if (_option_value.isNull() || _option_value.isUndefined()) { w.push_u8(0); } else { w.push_u8(1); { auto _v = _option_value.getString(rt).utf8(rt); w.push_string(_v); } } }
-}
-static void encode_tabClose(jsi::Runtime& rt, const jsi::Value& args, rc::Writer& w) {
-  w.push_u8(10); w.push_u8(0); // cmd_id = 10 LE
-  auto argsObj = args.asObject(rt);
-  const std::array<jsi::PropNameID, 2> _properties{jsi::PropNameID::forAscii(rt, "tabId"), jsi::PropNameID::forAscii(rt, "returnToTabId")};
-  encode_body_tabClose(rt, argsObj, w, _properties.data());
-}
-
-static jsi::Value decode_body_tabClose(jsi::Runtime& rt, jsi::Object& resultObj, rc::Reader& r, const jsi::PropNameID* _properties) {
-  const auto& _prop_0 = _properties[0];
-  const auto& _prop_1 = _properties[1];
-  const auto& _prop_2 = _properties[2];
-  const auto& _prop_3 = _properties[3];
-  const auto& _prop_4 = _properties[4];
-  const auto& _prop_5 = _properties[5];
-  const auto& _prop_6 = _properties[6];
-  const auto& _prop_7 = _properties[7];
-  const auto& _prop_8 = _properties[8];
-  const auto& _prop_9 = _properties[9];
-  const auto& _prop_10 = _properties[10];
-  const auto& _prop_11 = _properties[11];
-  const auto& _prop_12 = _properties[12];
-  const auto& _prop_13 = _properties[13];
-  const auto& _prop_14 = _properties[14];
-  const auto& _prop_15 = _properties[15];
-  const auto& _prop_16 = _properties[16];
-  const auto& _prop_17 = _properties[17];
-  const auto& _prop_18 = _properties[18];
-  const auto& _prop_19 = _properties[19];
-  const auto& _prop_20 = _properties[20];
-  const auto& _prop_21 = _properties[21];
-  const auto& _prop_22 = _properties[22];
-  const auto& _prop_23 = _properties[23];
-  const auto& _prop_24 = _properties[24];
-  const auto& _prop_25 = _properties[25];
-  const auto& _prop_26 = _properties[26];
-  const auto& _prop_27 = _properties[27];
-  const auto& _prop_28 = _properties[28];
-  const auto& _prop_29 = _properties[29];
-  const auto& _prop_30 = _properties[30];
-  const auto& _prop_31 = _properties[31];
-  const auto& _prop_32 = _properties[32];
-  const auto& _prop_33 = _properties[33];
-  const auto& _prop_34 = _properties[34];
-  const auto& _prop_35 = _properties[35];
-  const auto& _prop_36 = _properties[36];
-  const auto& _prop_37 = _properties[37];
-  const auto& _prop_38 = _properties[38];
-  const auto& _prop_39 = _properties[39];
-  const auto& _prop_40 = _properties[40];
-  const auto& _prop_41 = _properties[41];
-  const auto& _prop_42 = _properties[42];
-  const auto& _prop_43 = _properties[43];
-  const auto& _prop_44 = _properties[44];
-  const auto& _prop_45 = _properties[45];
-  const auto& _prop_46 = _properties[46];
-  resultObj.setProperty(rt, _prop_0, (double)r.read_uvar());
-  resultObj.setProperty(rt, _prop_1, (double)r.read_uvar());
-  resultObj.setProperty(rt, _prop_2, [&]() -> jsi::Value { auto _v = r.read_uvar(); if (_v <= 9007199254740991ull) return jsi::Value(static_cast<double>(_v)); return jsi::Value(rt, jsi::BigInt::fromUint64(rt, _v)); }());
-  { auto _s = r.read_string_view(); resultObj.setProperty(rt, _prop_3, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
-    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_5, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_6, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_7, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_8, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _tag = r.read_u8(); if (_tag == 0) { _obj.setProperty(rt, _prop_9, jsi::Value::null()); } else { { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_9, jsi::String::createFromUtf8(rt, _s.data, _s.size)); } } }
-      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
-    resultObj.setProperty(rt, _prop_4, _arr); }
-  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
-    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_5, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_11, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_12, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_13, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_14, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      _obj.setProperty(rt, _prop_15, r.read_bool());
-      _obj.setProperty(rt, _prop_16, r.read_bool());
-      _obj.setProperty(rt, _prop_17, r.read_bool());
-      _obj.setProperty(rt, _prop_18, r.read_bool());
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_19, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_20, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_21, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      _obj.setProperty(rt, _prop_22, r.read_bool());
-      _obj.setProperty(rt, _prop_23, [&]() -> jsi::Value { auto _v = r.read_uvar(); if (_v <= 9007199254740991ull) return jsi::Value(static_cast<double>(_v)); return jsi::Value(rt, jsi::BigInt::fromUint64(rt, _v)); }());
-      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
-    resultObj.setProperty(rt, _prop_10, _arr); }
-  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
-    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_5, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_11, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_13, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_12, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_25, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
-    resultObj.setProperty(rt, _prop_24, _arr); }
-  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
-    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_5, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_11, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_13, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_27, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
-    resultObj.setProperty(rt, _prop_26, _arr); }
-  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
-    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_5, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_11, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_7, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_29, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      _obj.setProperty(rt, _prop_30, (double)r.read_uvar());
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_31, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_32, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_33, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_34, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
-        for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
-          { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_13, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-          { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_12, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-          _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
-        _obj.setProperty(rt, _prop_35, _arr); }
-      _obj.setProperty(rt, _prop_36, (double)r.read_uvar());
-      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
-    resultObj.setProperty(rt, _prop_28, _arr); }
-  { auto _s = r.read_string_view(); resultObj.setProperty(rt, _prop_37, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-  { auto _tag = r.read_u8(); if (_tag == 0) { resultObj.setProperty(rt, _prop_38, jsi::Value::null()); } else { { auto _s = r.read_string_view(); resultObj.setProperty(rt, _prop_38, jsi::String::createFromUtf8(rt, _s.data, _s.size)); } } }
-  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
-    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_40, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      _obj.setProperty(rt, _prop_41, r.read_bool());
-      _obj.setProperty(rt, _prop_42, r.read_bool());
-      _obj.setProperty(rt, _prop_43, r.read_bool());
-      _obj.setProperty(rt, _prop_44, r.read_bool());
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_45, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
-    resultObj.setProperty(rt, _prop_39, _arr); }
-  resultObj.setProperty(rt, _prop_46, (double)r.read_uvar());
-  return std::move(resultObj);
-}
-static jsi::Value decode_tabClose(jsi::Runtime& rt, rc::Reader& r) {
-  auto resultObj = jsi::Object(rt);
-  const std::array<jsi::PropNameID, 47> _properties{jsi::PropNameID::forAscii(rt, "version"), jsi::PropNameID::forAscii(rt, "revision"), jsi::PropNameID::forAscii(rt, "nextSpaceOrdinal"), jsi::PropNameID::forAscii(rt, "lastExternalRequestId"), jsi::PropNameID::forAscii(rt, "workspaces"), jsi::PropNameID::forAscii(rt, "id"), jsi::PropNameID::forAscii(rt, "contextKey"), jsi::PropNameID::forAscii(rt, "name"), jsi::PropNameID::forAscii(rt, "color"), jsi::PropNameID::forAscii(rt, "lastActiveTabId"), jsi::PropNameID::forAscii(rt, "tabs"), jsi::PropNameID::forAscii(rt, "workspaceId"), jsi::PropNameID::forAscii(rt, "url"), jsi::PropNameID::forAscii(rt, "title"), jsi::PropNameID::forAscii(rt, "customTitle"), jsi::PropNameID::forAscii(rt, "favorite"), jsi::PropNameID::forAscii(rt, "pinned"), jsi::PropNameID::forAscii(rt, "panel"), jsi::PropNameID::forAscii(rt, "private"), jsi::PropNameID::forAscii(rt, "bookmarkId"), jsi::PropNameID::forAscii(rt, "homeUrl"), jsi::PropNameID::forAscii(rt, "homeTitle"), jsi::PropNameID::forAscii(rt, "suspended"), jsi::PropNameID::forAscii(rt, "updatedAt"), jsi::PropNameID::forAscii(rt, "bookmarks"), jsi::PropNameID::forAscii(rt, "folderId"), jsi::PropNameID::forAscii(rt, "bookmarkFolders"), jsi::PropNameID::forAscii(rt, "parentFolderId"), jsi::PropNameID::forAscii(rt, "splitGroups"), jsi::PropNameID::forAscii(rt, "orientation"), jsi::PropNameID::forAscii(rt, "ratioMilli"), jsi::PropNameID::forAscii(rt, "firstTitle"), jsi::PropNameID::forAscii(rt, "firstUrl"), jsi::PropNameID::forAscii(rt, "secondTitle"), jsi::PropNameID::forAscii(rt, "secondUrl"), jsi::PropNameID::forAscii(rt, "extraPanes"), jsi::PropNameID::forAscii(rt, "crossRatioMilli"), jsi::PropNameID::forAscii(rt, "activeWorkspaceId"), jsi::PropNameID::forAscii(rt, "activeTabId"), jsi::PropNameID::forAscii(rt, "keyBindings"), jsi::PropNameID::forAscii(rt, "key"), jsi::PropNameID::forAscii(rt, "meta"), jsi::PropNameID::forAscii(rt, "ctrl"), jsi::PropNameID::forAscii(rt, "alt"), jsi::PropNameID::forAscii(rt, "shift"), jsi::PropNameID::forAscii(rt, "command"), jsi::PropNameID::forAscii(rt, "keymapVersion")};
-  return decode_body_tabClose(rt, resultObj, r, _properties.data());
-}
-
 static void encode_body_tabCreate(jsi::Runtime& rt, const jsi::Object& argsObj, rc::Writer& w, const jsi::PropNameID* _properties) {
   const auto& _prop_0 = _properties[0];
   const auto& _prop_1 = _properties[1];
@@ -5313,6 +5164,154 @@ static jsi::Value decode_tabSetWorkspace(jsi::Runtime& rt, rc::Reader& r) {
   return decode_body_tabSetWorkspace(rt, resultObj, r, _properties.data());
 }
 
+static void encode_body_tabsHidden(jsi::Runtime& rt, const jsi::Object& argsObj, rc::Writer& w, const jsi::PropNameID* _properties) {
+  const auto& _prop_0 = _properties[0];
+  { auto _arr = argsObj.getProperty(rt, _prop_0).asObject(rt).getArray(rt); auto _n = _arr.length(rt); w.push_uvar(_n); for (size_t _i = 0; _i < _n; _i++) { auto _e = _arr.getValueAtIndex(rt, _i).getString(rt).utf8(rt); w.push_string(_e); } }
+}
+static void encode_tabsHidden(jsi::Runtime& rt, const jsi::Value& args, rc::Writer& w) {
+  w.push_u8(42); w.push_u8(0); // cmd_id = 42 LE
+  auto argsObj = args.asObject(rt);
+  const std::array<jsi::PropNameID, 1> _properties{jsi::PropNameID::forAscii(rt, "tabIds")};
+  encode_body_tabsHidden(rt, argsObj, w, _properties.data());
+}
+
+static jsi::Value decode_body_tabsHidden(jsi::Runtime& rt, jsi::Object& resultObj, rc::Reader& r, const jsi::PropNameID* _properties) {
+  const auto& _prop_0 = _properties[0];
+  const auto& _prop_1 = _properties[1];
+  const auto& _prop_2 = _properties[2];
+  const auto& _prop_3 = _properties[3];
+  const auto& _prop_4 = _properties[4];
+  const auto& _prop_5 = _properties[5];
+  const auto& _prop_6 = _properties[6];
+  const auto& _prop_7 = _properties[7];
+  const auto& _prop_8 = _properties[8];
+  const auto& _prop_9 = _properties[9];
+  const auto& _prop_10 = _properties[10];
+  const auto& _prop_11 = _properties[11];
+  const auto& _prop_12 = _properties[12];
+  const auto& _prop_13 = _properties[13];
+  const auto& _prop_14 = _properties[14];
+  const auto& _prop_15 = _properties[15];
+  const auto& _prop_16 = _properties[16];
+  const auto& _prop_17 = _properties[17];
+  const auto& _prop_18 = _properties[18];
+  const auto& _prop_19 = _properties[19];
+  const auto& _prop_20 = _properties[20];
+  const auto& _prop_21 = _properties[21];
+  const auto& _prop_22 = _properties[22];
+  const auto& _prop_23 = _properties[23];
+  const auto& _prop_24 = _properties[24];
+  const auto& _prop_25 = _properties[25];
+  const auto& _prop_26 = _properties[26];
+  const auto& _prop_27 = _properties[27];
+  const auto& _prop_28 = _properties[28];
+  const auto& _prop_29 = _properties[29];
+  const auto& _prop_30 = _properties[30];
+  const auto& _prop_31 = _properties[31];
+  const auto& _prop_32 = _properties[32];
+  const auto& _prop_33 = _properties[33];
+  const auto& _prop_34 = _properties[34];
+  const auto& _prop_35 = _properties[35];
+  const auto& _prop_36 = _properties[36];
+  const auto& _prop_37 = _properties[37];
+  const auto& _prop_38 = _properties[38];
+  const auto& _prop_39 = _properties[39];
+  const auto& _prop_40 = _properties[40];
+  const auto& _prop_41 = _properties[41];
+  const auto& _prop_42 = _properties[42];
+  const auto& _prop_43 = _properties[43];
+  const auto& _prop_44 = _properties[44];
+  const auto& _prop_45 = _properties[45];
+  const auto& _prop_46 = _properties[46];
+  resultObj.setProperty(rt, _prop_0, (double)r.read_uvar());
+  resultObj.setProperty(rt, _prop_1, (double)r.read_uvar());
+  resultObj.setProperty(rt, _prop_2, [&]() -> jsi::Value { auto _v = r.read_uvar(); if (_v <= 9007199254740991ull) return jsi::Value(static_cast<double>(_v)); return jsi::Value(rt, jsi::BigInt::fromUint64(rt, _v)); }());
+  { auto _s = r.read_string_view(); resultObj.setProperty(rt, _prop_3, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
+    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_5, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_6, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_7, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_8, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _tag = r.read_u8(); if (_tag == 0) { _obj.setProperty(rt, _prop_9, jsi::Value::null()); } else { { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_9, jsi::String::createFromUtf8(rt, _s.data, _s.size)); } } }
+      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
+    resultObj.setProperty(rt, _prop_4, _arr); }
+  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
+    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_5, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_11, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_12, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_13, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_14, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      _obj.setProperty(rt, _prop_15, r.read_bool());
+      _obj.setProperty(rt, _prop_16, r.read_bool());
+      _obj.setProperty(rt, _prop_17, r.read_bool());
+      _obj.setProperty(rt, _prop_18, r.read_bool());
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_19, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_20, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_21, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      _obj.setProperty(rt, _prop_22, r.read_bool());
+      _obj.setProperty(rt, _prop_23, [&]() -> jsi::Value { auto _v = r.read_uvar(); if (_v <= 9007199254740991ull) return jsi::Value(static_cast<double>(_v)); return jsi::Value(rt, jsi::BigInt::fromUint64(rt, _v)); }());
+      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
+    resultObj.setProperty(rt, _prop_10, _arr); }
+  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
+    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_5, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_11, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_13, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_12, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_25, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
+    resultObj.setProperty(rt, _prop_24, _arr); }
+  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
+    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_5, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_11, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_13, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_27, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
+    resultObj.setProperty(rt, _prop_26, _arr); }
+  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
+    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_5, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_11, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_7, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_29, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      _obj.setProperty(rt, _prop_30, (double)r.read_uvar());
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_31, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_32, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_33, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_34, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
+        for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
+          { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_13, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+          { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_12, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+          _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
+        _obj.setProperty(rt, _prop_35, _arr); }
+      _obj.setProperty(rt, _prop_36, (double)r.read_uvar());
+      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
+    resultObj.setProperty(rt, _prop_28, _arr); }
+  { auto _s = r.read_string_view(); resultObj.setProperty(rt, _prop_37, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+  { auto _tag = r.read_u8(); if (_tag == 0) { resultObj.setProperty(rt, _prop_38, jsi::Value::null()); } else { { auto _s = r.read_string_view(); resultObj.setProperty(rt, _prop_38, jsi::String::createFromUtf8(rt, _s.data, _s.size)); } } }
+  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
+    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_40, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      _obj.setProperty(rt, _prop_41, r.read_bool());
+      _obj.setProperty(rt, _prop_42, r.read_bool());
+      _obj.setProperty(rt, _prop_43, r.read_bool());
+      _obj.setProperty(rt, _prop_44, r.read_bool());
+      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_45, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
+      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
+    resultObj.setProperty(rt, _prop_39, _arr); }
+  resultObj.setProperty(rt, _prop_46, (double)r.read_uvar());
+  return std::move(resultObj);
+}
+static jsi::Value decode_tabsHidden(jsi::Runtime& rt, rc::Reader& r) {
+  auto resultObj = jsi::Object(rt);
+  const std::array<jsi::PropNameID, 47> _properties{jsi::PropNameID::forAscii(rt, "version"), jsi::PropNameID::forAscii(rt, "revision"), jsi::PropNameID::forAscii(rt, "nextSpaceOrdinal"), jsi::PropNameID::forAscii(rt, "lastExternalRequestId"), jsi::PropNameID::forAscii(rt, "workspaces"), jsi::PropNameID::forAscii(rt, "id"), jsi::PropNameID::forAscii(rt, "contextKey"), jsi::PropNameID::forAscii(rt, "name"), jsi::PropNameID::forAscii(rt, "color"), jsi::PropNameID::forAscii(rt, "lastActiveTabId"), jsi::PropNameID::forAscii(rt, "tabs"), jsi::PropNameID::forAscii(rt, "workspaceId"), jsi::PropNameID::forAscii(rt, "url"), jsi::PropNameID::forAscii(rt, "title"), jsi::PropNameID::forAscii(rt, "customTitle"), jsi::PropNameID::forAscii(rt, "favorite"), jsi::PropNameID::forAscii(rt, "pinned"), jsi::PropNameID::forAscii(rt, "panel"), jsi::PropNameID::forAscii(rt, "private"), jsi::PropNameID::forAscii(rt, "bookmarkId"), jsi::PropNameID::forAscii(rt, "homeUrl"), jsi::PropNameID::forAscii(rt, "homeTitle"), jsi::PropNameID::forAscii(rt, "suspended"), jsi::PropNameID::forAscii(rt, "updatedAt"), jsi::PropNameID::forAscii(rt, "bookmarks"), jsi::PropNameID::forAscii(rt, "folderId"), jsi::PropNameID::forAscii(rt, "bookmarkFolders"), jsi::PropNameID::forAscii(rt, "parentFolderId"), jsi::PropNameID::forAscii(rt, "splitGroups"), jsi::PropNameID::forAscii(rt, "orientation"), jsi::PropNameID::forAscii(rt, "ratioMilli"), jsi::PropNameID::forAscii(rt, "firstTitle"), jsi::PropNameID::forAscii(rt, "firstUrl"), jsi::PropNameID::forAscii(rt, "secondTitle"), jsi::PropNameID::forAscii(rt, "secondUrl"), jsi::PropNameID::forAscii(rt, "extraPanes"), jsi::PropNameID::forAscii(rt, "crossRatioMilli"), jsi::PropNameID::forAscii(rt, "activeWorkspaceId"), jsi::PropNameID::forAscii(rt, "activeTabId"), jsi::PropNameID::forAscii(rt, "keyBindings"), jsi::PropNameID::forAscii(rt, "key"), jsi::PropNameID::forAscii(rt, "meta"), jsi::PropNameID::forAscii(rt, "ctrl"), jsi::PropNameID::forAscii(rt, "alt"), jsi::PropNameID::forAscii(rt, "shift"), jsi::PropNameID::forAscii(rt, "command"), jsi::PropNameID::forAscii(rt, "keymapVersion")};
+  return decode_body_tabsHidden(rt, resultObj, r, _properties.data());
+}
+
 static void encode_body_workArchiveExport(jsi::Runtime& rt, const jsi::Object& argsObj, rc::Writer& w, const jsi::PropNameID* _properties) {
   const auto& _prop_0 = _properties[0];
   { auto _option_value = argsObj.getProperty(rt, _prop_0); if (_option_value.isNull() || _option_value.isUndefined()) { w.push_u8(0); } else { w.push_u8(1); { auto _v = _option_value.getString(rt).utf8(rt); w.push_string(_v); } } }
@@ -5693,161 +5692,6 @@ static jsi::Value decode_workArchivePreview(jsi::Runtime& rt, rc::Reader& r) {
   return decode_body_workArchivePreview(rt, resultObj, r, _properties.data());
 }
 
-static void encode_body_workspaceActivate(jsi::Runtime& rt, const jsi::Object& argsObj, rc::Writer& w, const jsi::PropNameID* _properties) {
-  const auto& _prop_0 = _properties[0];
-  { auto _v = argsObj.getProperty(rt, _prop_0).getString(rt).utf8(rt); w.push_string(_v); }
-}
-static void encode_workspaceActivate(jsi::Runtime& rt, const jsi::Value& args, rc::Writer& w) {
-  w.push_u8(16); w.push_u8(0); // cmd_id = 16 LE
-  auto argsObj = args.asObject(rt);
-  const std::array<jsi::PropNameID, 1> _properties{jsi::PropNameID::forAscii(rt, "workspaceId")};
-  encode_body_workspaceActivate(rt, argsObj, w, _properties.data());
-}
-
-// (Tier 1 positional) 개별 인자 → 직접 인코딩. argsObj 경유 대비 JSI 프로퍼티 조회 1회 제거.
-static void encode_pos_workspaceActivate(jsi::Runtime& rt, const jsi::Value* argv, size_t argc, rc::Writer& w) {
-  if (argc != 1) throw jsi::JSError(rt, "unikit: workspaceActivate expects 1 positional argument(s), got " + std::to_string(argc));
-  w.push_u8(16); w.push_u8(0); // cmd_id = 16 LE
-  { auto _s = argv[0].asString(rt).utf8(rt); w.push_string(_s); }
-}
-
-static jsi::Value decode_body_workspaceActivate(jsi::Runtime& rt, jsi::Object& resultObj, rc::Reader& r, const jsi::PropNameID* _properties) {
-  const auto& _prop_0 = _properties[0];
-  const auto& _prop_1 = _properties[1];
-  const auto& _prop_2 = _properties[2];
-  const auto& _prop_3 = _properties[3];
-  const auto& _prop_4 = _properties[4];
-  const auto& _prop_5 = _properties[5];
-  const auto& _prop_6 = _properties[6];
-  const auto& _prop_7 = _properties[7];
-  const auto& _prop_8 = _properties[8];
-  const auto& _prop_9 = _properties[9];
-  const auto& _prop_10 = _properties[10];
-  const auto& _prop_11 = _properties[11];
-  const auto& _prop_12 = _properties[12];
-  const auto& _prop_13 = _properties[13];
-  const auto& _prop_14 = _properties[14];
-  const auto& _prop_15 = _properties[15];
-  const auto& _prop_16 = _properties[16];
-  const auto& _prop_17 = _properties[17];
-  const auto& _prop_18 = _properties[18];
-  const auto& _prop_19 = _properties[19];
-  const auto& _prop_20 = _properties[20];
-  const auto& _prop_21 = _properties[21];
-  const auto& _prop_22 = _properties[22];
-  const auto& _prop_23 = _properties[23];
-  const auto& _prop_24 = _properties[24];
-  const auto& _prop_25 = _properties[25];
-  const auto& _prop_26 = _properties[26];
-  const auto& _prop_27 = _properties[27];
-  const auto& _prop_28 = _properties[28];
-  const auto& _prop_29 = _properties[29];
-  const auto& _prop_30 = _properties[30];
-  const auto& _prop_31 = _properties[31];
-  const auto& _prop_32 = _properties[32];
-  const auto& _prop_33 = _properties[33];
-  const auto& _prop_34 = _properties[34];
-  const auto& _prop_35 = _properties[35];
-  const auto& _prop_36 = _properties[36];
-  const auto& _prop_37 = _properties[37];
-  const auto& _prop_38 = _properties[38];
-  const auto& _prop_39 = _properties[39];
-  const auto& _prop_40 = _properties[40];
-  const auto& _prop_41 = _properties[41];
-  const auto& _prop_42 = _properties[42];
-  const auto& _prop_43 = _properties[43];
-  const auto& _prop_44 = _properties[44];
-  const auto& _prop_45 = _properties[45];
-  const auto& _prop_46 = _properties[46];
-  resultObj.setProperty(rt, _prop_0, (double)r.read_uvar());
-  resultObj.setProperty(rt, _prop_1, (double)r.read_uvar());
-  resultObj.setProperty(rt, _prop_2, [&]() -> jsi::Value { auto _v = r.read_uvar(); if (_v <= 9007199254740991ull) return jsi::Value(static_cast<double>(_v)); return jsi::Value(rt, jsi::BigInt::fromUint64(rt, _v)); }());
-  { auto _s = r.read_string_view(); resultObj.setProperty(rt, _prop_3, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
-    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_5, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_6, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_7, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_8, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _tag = r.read_u8(); if (_tag == 0) { _obj.setProperty(rt, _prop_9, jsi::Value::null()); } else { { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_9, jsi::String::createFromUtf8(rt, _s.data, _s.size)); } } }
-      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
-    resultObj.setProperty(rt, _prop_4, _arr); }
-  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
-    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_5, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_11, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_12, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_13, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_14, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      _obj.setProperty(rt, _prop_15, r.read_bool());
-      _obj.setProperty(rt, _prop_16, r.read_bool());
-      _obj.setProperty(rt, _prop_17, r.read_bool());
-      _obj.setProperty(rt, _prop_18, r.read_bool());
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_19, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_20, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_21, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      _obj.setProperty(rt, _prop_22, r.read_bool());
-      _obj.setProperty(rt, _prop_23, [&]() -> jsi::Value { auto _v = r.read_uvar(); if (_v <= 9007199254740991ull) return jsi::Value(static_cast<double>(_v)); return jsi::Value(rt, jsi::BigInt::fromUint64(rt, _v)); }());
-      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
-    resultObj.setProperty(rt, _prop_10, _arr); }
-  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
-    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_5, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_11, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_13, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_12, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_25, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
-    resultObj.setProperty(rt, _prop_24, _arr); }
-  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
-    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_5, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_11, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_13, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_27, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
-    resultObj.setProperty(rt, _prop_26, _arr); }
-  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
-    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_5, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_11, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_7, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_29, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      _obj.setProperty(rt, _prop_30, (double)r.read_uvar());
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_31, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_32, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_33, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_34, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
-        for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
-          { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_13, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-          { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_12, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-          _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
-        _obj.setProperty(rt, _prop_35, _arr); }
-      _obj.setProperty(rt, _prop_36, (double)r.read_uvar());
-      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
-    resultObj.setProperty(rt, _prop_28, _arr); }
-  { auto _s = r.read_string_view(); resultObj.setProperty(rt, _prop_37, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-  { auto _tag = r.read_u8(); if (_tag == 0) { resultObj.setProperty(rt, _prop_38, jsi::Value::null()); } else { { auto _s = r.read_string_view(); resultObj.setProperty(rt, _prop_38, jsi::String::createFromUtf8(rt, _s.data, _s.size)); } } }
-  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
-    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_40, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      _obj.setProperty(rt, _prop_41, r.read_bool());
-      _obj.setProperty(rt, _prop_42, r.read_bool());
-      _obj.setProperty(rt, _prop_43, r.read_bool());
-      _obj.setProperty(rt, _prop_44, r.read_bool());
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_45, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
-    resultObj.setProperty(rt, _prop_39, _arr); }
-  resultObj.setProperty(rt, _prop_46, (double)r.read_uvar());
-  return std::move(resultObj);
-}
-static jsi::Value decode_workspaceActivate(jsi::Runtime& rt, rc::Reader& r) {
-  auto resultObj = jsi::Object(rt);
-  const std::array<jsi::PropNameID, 47> _properties{jsi::PropNameID::forAscii(rt, "version"), jsi::PropNameID::forAscii(rt, "revision"), jsi::PropNameID::forAscii(rt, "nextSpaceOrdinal"), jsi::PropNameID::forAscii(rt, "lastExternalRequestId"), jsi::PropNameID::forAscii(rt, "workspaces"), jsi::PropNameID::forAscii(rt, "id"), jsi::PropNameID::forAscii(rt, "contextKey"), jsi::PropNameID::forAscii(rt, "name"), jsi::PropNameID::forAscii(rt, "color"), jsi::PropNameID::forAscii(rt, "lastActiveTabId"), jsi::PropNameID::forAscii(rt, "tabs"), jsi::PropNameID::forAscii(rt, "workspaceId"), jsi::PropNameID::forAscii(rt, "url"), jsi::PropNameID::forAscii(rt, "title"), jsi::PropNameID::forAscii(rt, "customTitle"), jsi::PropNameID::forAscii(rt, "favorite"), jsi::PropNameID::forAscii(rt, "pinned"), jsi::PropNameID::forAscii(rt, "panel"), jsi::PropNameID::forAscii(rt, "private"), jsi::PropNameID::forAscii(rt, "bookmarkId"), jsi::PropNameID::forAscii(rt, "homeUrl"), jsi::PropNameID::forAscii(rt, "homeTitle"), jsi::PropNameID::forAscii(rt, "suspended"), jsi::PropNameID::forAscii(rt, "updatedAt"), jsi::PropNameID::forAscii(rt, "bookmarks"), jsi::PropNameID::forAscii(rt, "folderId"), jsi::PropNameID::forAscii(rt, "bookmarkFolders"), jsi::PropNameID::forAscii(rt, "parentFolderId"), jsi::PropNameID::forAscii(rt, "splitGroups"), jsi::PropNameID::forAscii(rt, "orientation"), jsi::PropNameID::forAscii(rt, "ratioMilli"), jsi::PropNameID::forAscii(rt, "firstTitle"), jsi::PropNameID::forAscii(rt, "firstUrl"), jsi::PropNameID::forAscii(rt, "secondTitle"), jsi::PropNameID::forAscii(rt, "secondUrl"), jsi::PropNameID::forAscii(rt, "extraPanes"), jsi::PropNameID::forAscii(rt, "crossRatioMilli"), jsi::PropNameID::forAscii(rt, "activeWorkspaceId"), jsi::PropNameID::forAscii(rt, "activeTabId"), jsi::PropNameID::forAscii(rt, "keyBindings"), jsi::PropNameID::forAscii(rt, "key"), jsi::PropNameID::forAscii(rt, "meta"), jsi::PropNameID::forAscii(rt, "ctrl"), jsi::PropNameID::forAscii(rt, "alt"), jsi::PropNameID::forAscii(rt, "shift"), jsi::PropNameID::forAscii(rt, "command"), jsi::PropNameID::forAscii(rt, "keymapVersion")};
-  return decode_body_workspaceActivate(rt, resultObj, r, _properties.data());
-}
-
 static void encode_body_workspaceCreate(jsi::Runtime& rt, const jsi::Object& argsObj, rc::Writer& w, const jsi::PropNameID* _properties) {
   const auto& _prop_0 = _properties[0];
   { auto _v = argsObj.getProperty(rt, _prop_0).getString(rt).utf8(rt); w.push_string(_v); }
@@ -6161,161 +6005,6 @@ static jsi::Value decode_workspaceMove(jsi::Runtime& rt, rc::Reader& r) {
   return decode_body_workspaceMove(rt, resultObj, r, _properties.data());
 }
 
-static void encode_body_workspaceRemove(jsi::Runtime& rt, const jsi::Object& argsObj, rc::Writer& w, const jsi::PropNameID* _properties) {
-  const auto& _prop_0 = _properties[0];
-  { auto _v = argsObj.getProperty(rt, _prop_0).getString(rt).utf8(rt); w.push_string(_v); }
-}
-static void encode_workspaceRemove(jsi::Runtime& rt, const jsi::Value& args, rc::Writer& w) {
-  w.push_u8(18); w.push_u8(0); // cmd_id = 18 LE
-  auto argsObj = args.asObject(rt);
-  const std::array<jsi::PropNameID, 1> _properties{jsi::PropNameID::forAscii(rt, "workspaceId")};
-  encode_body_workspaceRemove(rt, argsObj, w, _properties.data());
-}
-
-// (Tier 1 positional) 개별 인자 → 직접 인코딩. argsObj 경유 대비 JSI 프로퍼티 조회 1회 제거.
-static void encode_pos_workspaceRemove(jsi::Runtime& rt, const jsi::Value* argv, size_t argc, rc::Writer& w) {
-  if (argc != 1) throw jsi::JSError(rt, "unikit: workspaceRemove expects 1 positional argument(s), got " + std::to_string(argc));
-  w.push_u8(18); w.push_u8(0); // cmd_id = 18 LE
-  { auto _s = argv[0].asString(rt).utf8(rt); w.push_string(_s); }
-}
-
-static jsi::Value decode_body_workspaceRemove(jsi::Runtime& rt, jsi::Object& resultObj, rc::Reader& r, const jsi::PropNameID* _properties) {
-  const auto& _prop_0 = _properties[0];
-  const auto& _prop_1 = _properties[1];
-  const auto& _prop_2 = _properties[2];
-  const auto& _prop_3 = _properties[3];
-  const auto& _prop_4 = _properties[4];
-  const auto& _prop_5 = _properties[5];
-  const auto& _prop_6 = _properties[6];
-  const auto& _prop_7 = _properties[7];
-  const auto& _prop_8 = _properties[8];
-  const auto& _prop_9 = _properties[9];
-  const auto& _prop_10 = _properties[10];
-  const auto& _prop_11 = _properties[11];
-  const auto& _prop_12 = _properties[12];
-  const auto& _prop_13 = _properties[13];
-  const auto& _prop_14 = _properties[14];
-  const auto& _prop_15 = _properties[15];
-  const auto& _prop_16 = _properties[16];
-  const auto& _prop_17 = _properties[17];
-  const auto& _prop_18 = _properties[18];
-  const auto& _prop_19 = _properties[19];
-  const auto& _prop_20 = _properties[20];
-  const auto& _prop_21 = _properties[21];
-  const auto& _prop_22 = _properties[22];
-  const auto& _prop_23 = _properties[23];
-  const auto& _prop_24 = _properties[24];
-  const auto& _prop_25 = _properties[25];
-  const auto& _prop_26 = _properties[26];
-  const auto& _prop_27 = _properties[27];
-  const auto& _prop_28 = _properties[28];
-  const auto& _prop_29 = _properties[29];
-  const auto& _prop_30 = _properties[30];
-  const auto& _prop_31 = _properties[31];
-  const auto& _prop_32 = _properties[32];
-  const auto& _prop_33 = _properties[33];
-  const auto& _prop_34 = _properties[34];
-  const auto& _prop_35 = _properties[35];
-  const auto& _prop_36 = _properties[36];
-  const auto& _prop_37 = _properties[37];
-  const auto& _prop_38 = _properties[38];
-  const auto& _prop_39 = _properties[39];
-  const auto& _prop_40 = _properties[40];
-  const auto& _prop_41 = _properties[41];
-  const auto& _prop_42 = _properties[42];
-  const auto& _prop_43 = _properties[43];
-  const auto& _prop_44 = _properties[44];
-  const auto& _prop_45 = _properties[45];
-  const auto& _prop_46 = _properties[46];
-  resultObj.setProperty(rt, _prop_0, (double)r.read_uvar());
-  resultObj.setProperty(rt, _prop_1, (double)r.read_uvar());
-  resultObj.setProperty(rt, _prop_2, [&]() -> jsi::Value { auto _v = r.read_uvar(); if (_v <= 9007199254740991ull) return jsi::Value(static_cast<double>(_v)); return jsi::Value(rt, jsi::BigInt::fromUint64(rt, _v)); }());
-  { auto _s = r.read_string_view(); resultObj.setProperty(rt, _prop_3, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
-    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_5, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_6, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_7, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_8, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _tag = r.read_u8(); if (_tag == 0) { _obj.setProperty(rt, _prop_9, jsi::Value::null()); } else { { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_9, jsi::String::createFromUtf8(rt, _s.data, _s.size)); } } }
-      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
-    resultObj.setProperty(rt, _prop_4, _arr); }
-  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
-    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_5, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_11, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_12, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_13, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_14, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      _obj.setProperty(rt, _prop_15, r.read_bool());
-      _obj.setProperty(rt, _prop_16, r.read_bool());
-      _obj.setProperty(rt, _prop_17, r.read_bool());
-      _obj.setProperty(rt, _prop_18, r.read_bool());
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_19, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_20, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_21, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      _obj.setProperty(rt, _prop_22, r.read_bool());
-      _obj.setProperty(rt, _prop_23, [&]() -> jsi::Value { auto _v = r.read_uvar(); if (_v <= 9007199254740991ull) return jsi::Value(static_cast<double>(_v)); return jsi::Value(rt, jsi::BigInt::fromUint64(rt, _v)); }());
-      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
-    resultObj.setProperty(rt, _prop_10, _arr); }
-  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
-    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_5, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_11, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_13, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_12, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_25, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
-    resultObj.setProperty(rt, _prop_24, _arr); }
-  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
-    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_5, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_11, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_13, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_27, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
-    resultObj.setProperty(rt, _prop_26, _arr); }
-  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
-    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_5, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_11, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_7, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_29, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      _obj.setProperty(rt, _prop_30, (double)r.read_uvar());
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_31, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_32, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_33, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_34, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
-        for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
-          { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_13, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-          { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_12, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-          _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
-        _obj.setProperty(rt, _prop_35, _arr); }
-      _obj.setProperty(rt, _prop_36, (double)r.read_uvar());
-      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
-    resultObj.setProperty(rt, _prop_28, _arr); }
-  { auto _s = r.read_string_view(); resultObj.setProperty(rt, _prop_37, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-  { auto _tag = r.read_u8(); if (_tag == 0) { resultObj.setProperty(rt, _prop_38, jsi::Value::null()); } else { { auto _s = r.read_string_view(); resultObj.setProperty(rt, _prop_38, jsi::String::createFromUtf8(rt, _s.data, _s.size)); } } }
-  { auto _n = r.read_uvar(); auto _arr = jsi::Array(rt, (size_t)_n);
-    for (size_t _i = 0; _i < _n; _i++) { auto _obj = jsi::Object(rt);
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_40, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      _obj.setProperty(rt, _prop_41, r.read_bool());
-      _obj.setProperty(rt, _prop_42, r.read_bool());
-      _obj.setProperty(rt, _prop_43, r.read_bool());
-      _obj.setProperty(rt, _prop_44, r.read_bool());
-      { auto _s = r.read_string_view(); _obj.setProperty(rt, _prop_45, jsi::String::createFromUtf8(rt, _s.data, _s.size)); }
-      _arr.setValueAtIndex(rt, _i, std::move(_obj)); }
-    resultObj.setProperty(rt, _prop_39, _arr); }
-  resultObj.setProperty(rt, _prop_46, (double)r.read_uvar());
-  return std::move(resultObj);
-}
-static jsi::Value decode_workspaceRemove(jsi::Runtime& rt, rc::Reader& r) {
-  auto resultObj = jsi::Object(rt);
-  const std::array<jsi::PropNameID, 47> _properties{jsi::PropNameID::forAscii(rt, "version"), jsi::PropNameID::forAscii(rt, "revision"), jsi::PropNameID::forAscii(rt, "nextSpaceOrdinal"), jsi::PropNameID::forAscii(rt, "lastExternalRequestId"), jsi::PropNameID::forAscii(rt, "workspaces"), jsi::PropNameID::forAscii(rt, "id"), jsi::PropNameID::forAscii(rt, "contextKey"), jsi::PropNameID::forAscii(rt, "name"), jsi::PropNameID::forAscii(rt, "color"), jsi::PropNameID::forAscii(rt, "lastActiveTabId"), jsi::PropNameID::forAscii(rt, "tabs"), jsi::PropNameID::forAscii(rt, "workspaceId"), jsi::PropNameID::forAscii(rt, "url"), jsi::PropNameID::forAscii(rt, "title"), jsi::PropNameID::forAscii(rt, "customTitle"), jsi::PropNameID::forAscii(rt, "favorite"), jsi::PropNameID::forAscii(rt, "pinned"), jsi::PropNameID::forAscii(rt, "panel"), jsi::PropNameID::forAscii(rt, "private"), jsi::PropNameID::forAscii(rt, "bookmarkId"), jsi::PropNameID::forAscii(rt, "homeUrl"), jsi::PropNameID::forAscii(rt, "homeTitle"), jsi::PropNameID::forAscii(rt, "suspended"), jsi::PropNameID::forAscii(rt, "updatedAt"), jsi::PropNameID::forAscii(rt, "bookmarks"), jsi::PropNameID::forAscii(rt, "folderId"), jsi::PropNameID::forAscii(rt, "bookmarkFolders"), jsi::PropNameID::forAscii(rt, "parentFolderId"), jsi::PropNameID::forAscii(rt, "splitGroups"), jsi::PropNameID::forAscii(rt, "orientation"), jsi::PropNameID::forAscii(rt, "ratioMilli"), jsi::PropNameID::forAscii(rt, "firstTitle"), jsi::PropNameID::forAscii(rt, "firstUrl"), jsi::PropNameID::forAscii(rt, "secondTitle"), jsi::PropNameID::forAscii(rt, "secondUrl"), jsi::PropNameID::forAscii(rt, "extraPanes"), jsi::PropNameID::forAscii(rt, "crossRatioMilli"), jsi::PropNameID::forAscii(rt, "activeWorkspaceId"), jsi::PropNameID::forAscii(rt, "activeTabId"), jsi::PropNameID::forAscii(rt, "keyBindings"), jsi::PropNameID::forAscii(rt, "key"), jsi::PropNameID::forAscii(rt, "meta"), jsi::PropNameID::forAscii(rt, "ctrl"), jsi::PropNameID::forAscii(rt, "alt"), jsi::PropNameID::forAscii(rt, "shift"), jsi::PropNameID::forAscii(rt, "command"), jsi::PropNameID::forAscii(rt, "keymapVersion")};
-  return decode_body_workspaceRemove(rt, resultObj, r, _properties.data());
-}
-
 static void encode_body_workspaceRename(jsi::Runtime& rt, const jsi::Object& argsObj, rc::Writer& w, const jsi::PropNameID* _properties) {
   const auto& _prop_0 = _properties[0];
   const auto& _prop_1 = _properties[1];
@@ -6474,6 +6163,90 @@ static jsi::Value decode_workspaceRename(jsi::Runtime& rt, rc::Reader& r) {
   return decode_body_workspaceRename(rt, resultObj, r, _properties.data());
 }
 
+static void encode_complex_tabClose(jsi::Runtime& rt, const jsi::Value& args, rc::Writer& w) {
+  w.push_u8(10); w.push_u8(0);
+  { if (!args.isObject() || args.asObject(rt).isArray(rt)) throw jsi::JSError(rt, "complex object expected");
+    auto _cx0 = args.asObject(rt);
+    auto _cx1 = _cx0.getProperty(rt, "tabId");
+    if (!_cx1.isString()) throw jsi::JSError(rt, "complex string expected");
+    w.push_string(_cx1.getString(rt).utf8(rt));
+    auto _cx2 = _cx0.getProperty(rt, "returnToTabId"); if (_cx0.hasProperty(rt, "returnToTabId") && !_cx2.isUndefined()) { w.push_u8(1);
+      { if (_cx2.isNull() || _cx2.isUndefined()) { w.push_u8(0); } else { w.push_u8(1);
+        if (!_cx2.isString()) throw jsi::JSError(rt, "complex string expected");
+        w.push_string(_cx2.getString(rt).utf8(rt));
+      } }
+    } else { w.push_u8(0); }
+    auto _cx3 = _cx0.getProperty(rt, "excludedTabIds"); if (_cx0.hasProperty(rt, "excludedTabIds") && !_cx3.isUndefined()) { w.push_u8(1);
+      { if (_cx3.isNull() || _cx3.isUndefined()) { w.push_u8(0); } else { w.push_u8(1);
+        { auto _cx4 = _cx3.asObject(rt);
+          if (!_cx3.isObject() || !_cx4.isArray(rt)) throw jsi::JSError(rt, "complex array expected");
+          auto _cx5 = _cx4.getArray(rt); auto _cx6 = _cx5.length(rt);
+          w.push_uvar(_cx6);
+          for (size_t _i = 0; _i < _cx6; _i++) {
+            if (!_cx5.getValueAtIndex(rt, _i).isString()) throw jsi::JSError(rt, "complex string expected");
+            w.push_string(_cx5.getValueAtIndex(rt, _i).getString(rt).utf8(rt));
+          } }
+      } }
+    } else { w.push_u8(0); }
+  }
+}
+
+static jsi::Value decode_complex_tabClose(jsi::Runtime& rt, rc::Reader& r) {
+  return [&]() -> jsi::Value { auto _cx0 = jsi::Object(rt); _cx0.setProperty(rt, "version", [&]() -> jsi::Value { auto _v = r.read_uvar(); if (_v <= 9007199254740991ull) return jsi::Value(static_cast<double>(_v)); return jsi::Value(rt, jsi::BigInt::fromUint64(rt, _v)); }()); _cx0.setProperty(rt, "revision", [&]() -> jsi::Value { auto _v = r.read_uvar(); if (_v <= 9007199254740991ull) return jsi::Value(static_cast<double>(_v)); return jsi::Value(rt, jsi::BigInt::fromUint64(rt, _v)); }()); auto _cx1 = r.read_u8(); if (_cx1 > 1) throw std::runtime_error("complex optional field presence tag"); if (_cx1 == 1) _cx0.setProperty(rt, "nextSpaceOrdinal", [&]() -> jsi::Value { auto _v = r.read_uvar(); if (_v <= 9007199254740991ull) return jsi::Value(static_cast<double>(_v)); return jsi::Value(rt, jsi::BigInt::fromUint64(rt, _v)); }()); auto _cx2 = r.read_u8(); if (_cx2 > 1) throw std::runtime_error("complex optional field presence tag"); if (_cx2 == 1) _cx0.setProperty(rt, "lastExternalRequestId", [&]() -> jsi::Value { auto _s = r.read_string_view(); return jsi::String::createFromUtf8(rt, _s.data, _s.size); }()); _cx0.setProperty(rt, "workspaces", [&]() -> jsi::Value { auto _cx3 = r.read_uvar(); if (_cx3 > 100000) throw std::runtime_error("complex collection length exceeds 100000"); auto _cx4 = jsi::Array(rt, static_cast<size_t>(_cx3)); for (size_t _i = 0; _i < _cx3; _i++) _cx4.setValueAtIndex(rt, _i, complex_decode_ref_Workspace(rt, r, 0 + 1 + 1)); return _cx4; }()); _cx0.setProperty(rt, "tabs", [&]() -> jsi::Value { auto _cx5 = r.read_uvar(); if (_cx5 > 100000) throw std::runtime_error("complex collection length exceeds 100000"); auto _cx6 = jsi::Array(rt, static_cast<size_t>(_cx5)); for (size_t _i = 0; _i < _cx5; _i++) _cx6.setValueAtIndex(rt, _i, complex_decode_ref_Tab(rt, r, 0 + 1 + 1)); return _cx6; }()); auto _cx9 = r.read_u8(); if (_cx9 > 1) throw std::runtime_error("complex optional field presence tag"); if (_cx9 == 1) _cx0.setProperty(rt, "bookmarks", [&]() -> jsi::Value { auto _cx7 = r.read_uvar(); if (_cx7 > 100000) throw std::runtime_error("complex collection length exceeds 100000"); auto _cx8 = jsi::Array(rt, static_cast<size_t>(_cx7)); for (size_t _i = 0; _i < _cx7; _i++) _cx8.setValueAtIndex(rt, _i, complex_decode_ref_Bookmark(rt, r, 0 + 1 + 1)); return _cx8; }()); auto _cx12 = r.read_u8(); if (_cx12 > 1) throw std::runtime_error("complex optional field presence tag"); if (_cx12 == 1) _cx0.setProperty(rt, "bookmarkFolders", [&]() -> jsi::Value { auto _cx10 = r.read_uvar(); if (_cx10 > 100000) throw std::runtime_error("complex collection length exceeds 100000"); auto _cx11 = jsi::Array(rt, static_cast<size_t>(_cx10)); for (size_t _i = 0; _i < _cx10; _i++) _cx11.setValueAtIndex(rt, _i, complex_decode_ref_BookmarkFolder(rt, r, 0 + 1 + 1)); return _cx11; }()); auto _cx15 = r.read_u8(); if (_cx15 > 1) throw std::runtime_error("complex optional field presence tag"); if (_cx15 == 1) _cx0.setProperty(rt, "splitGroups", [&]() -> jsi::Value { auto _cx13 = r.read_uvar(); if (_cx13 > 100000) throw std::runtime_error("complex collection length exceeds 100000"); auto _cx14 = jsi::Array(rt, static_cast<size_t>(_cx13)); for (size_t _i = 0; _i < _cx13; _i++) _cx14.setValueAtIndex(rt, _i, complex_decode_ref_SplitGroup(rt, r, 0 + 1 + 1)); return _cx14; }()); _cx0.setProperty(rt, "activeWorkspaceId", [&]() -> jsi::Value { auto _s = r.read_string_view(); return jsi::String::createFromUtf8(rt, _s.data, _s.size); }()); auto _cx17 = r.read_u8(); if (_cx17 > 1) throw std::runtime_error("complex optional field presence tag"); if (_cx17 == 1) _cx0.setProperty(rt, "activeTabId", [&]() -> jsi::Value { auto _cx16 = r.read_u8(); if (_cx16 == 0) return jsi::Value::null(); if (_cx16 != 1) throw std::runtime_error("complex optional presence tag"); return [&]() -> jsi::Value { auto _s = r.read_string_view(); return jsi::String::createFromUtf8(rt, _s.data, _s.size); }(); }()); _cx0.setProperty(rt, "keyBindings", [&]() -> jsi::Value { auto _cx18 = r.read_uvar(); if (_cx18 > 100000) throw std::runtime_error("complex collection length exceeds 100000"); auto _cx19 = jsi::Array(rt, static_cast<size_t>(_cx18)); for (size_t _i = 0; _i < _cx18; _i++) _cx19.setValueAtIndex(rt, _i, complex_decode_ref_KeyBinding(rt, r, 0 + 1 + 1)); return _cx19; }()); auto _cx20 = r.read_u8(); if (_cx20 > 1) throw std::runtime_error("complex optional field presence tag"); if (_cx20 == 1) _cx0.setProperty(rt, "keymapVersion", [&]() -> jsi::Value { auto _v = r.read_uvar(); if (_v <= 9007199254740991ull) return jsi::Value(static_cast<double>(_v)); return jsi::Value(rt, jsi::BigInt::fromUint64(rt, _v)); }()); return _cx0; }();
+}
+
+static void encode_complex_workspaceActivate(jsi::Runtime& rt, const jsi::Value& args, rc::Writer& w) {
+  w.push_u8(16); w.push_u8(0);
+  { if (!args.isObject() || args.asObject(rt).isArray(rt)) throw jsi::JSError(rt, "complex object expected");
+    auto _cx0 = args.asObject(rt);
+    auto _cx1 = _cx0.getProperty(rt, "workspaceId");
+    if (!_cx1.isString()) throw jsi::JSError(rt, "complex string expected");
+    w.push_string(_cx1.getString(rt).utf8(rt));
+    auto _cx2 = _cx0.getProperty(rt, "excludedTabIds"); if (_cx0.hasProperty(rt, "excludedTabIds") && !_cx2.isUndefined()) { w.push_u8(1);
+      { if (_cx2.isNull() || _cx2.isUndefined()) { w.push_u8(0); } else { w.push_u8(1);
+        { auto _cx3 = _cx2.asObject(rt);
+          if (!_cx2.isObject() || !_cx3.isArray(rt)) throw jsi::JSError(rt, "complex array expected");
+          auto _cx4 = _cx3.getArray(rt); auto _cx5 = _cx4.length(rt);
+          w.push_uvar(_cx5);
+          for (size_t _i = 0; _i < _cx5; _i++) {
+            if (!_cx4.getValueAtIndex(rt, _i).isString()) throw jsi::JSError(rt, "complex string expected");
+            w.push_string(_cx4.getValueAtIndex(rt, _i).getString(rt).utf8(rt));
+          } }
+      } }
+    } else { w.push_u8(0); }
+  }
+}
+
+static jsi::Value decode_complex_workspaceActivate(jsi::Runtime& rt, rc::Reader& r) {
+  return [&]() -> jsi::Value { auto _cx0 = jsi::Object(rt); _cx0.setProperty(rt, "version", [&]() -> jsi::Value { auto _v = r.read_uvar(); if (_v <= 9007199254740991ull) return jsi::Value(static_cast<double>(_v)); return jsi::Value(rt, jsi::BigInt::fromUint64(rt, _v)); }()); _cx0.setProperty(rt, "revision", [&]() -> jsi::Value { auto _v = r.read_uvar(); if (_v <= 9007199254740991ull) return jsi::Value(static_cast<double>(_v)); return jsi::Value(rt, jsi::BigInt::fromUint64(rt, _v)); }()); auto _cx1 = r.read_u8(); if (_cx1 > 1) throw std::runtime_error("complex optional field presence tag"); if (_cx1 == 1) _cx0.setProperty(rt, "nextSpaceOrdinal", [&]() -> jsi::Value { auto _v = r.read_uvar(); if (_v <= 9007199254740991ull) return jsi::Value(static_cast<double>(_v)); return jsi::Value(rt, jsi::BigInt::fromUint64(rt, _v)); }()); auto _cx2 = r.read_u8(); if (_cx2 > 1) throw std::runtime_error("complex optional field presence tag"); if (_cx2 == 1) _cx0.setProperty(rt, "lastExternalRequestId", [&]() -> jsi::Value { auto _s = r.read_string_view(); return jsi::String::createFromUtf8(rt, _s.data, _s.size); }()); _cx0.setProperty(rt, "workspaces", [&]() -> jsi::Value { auto _cx3 = r.read_uvar(); if (_cx3 > 100000) throw std::runtime_error("complex collection length exceeds 100000"); auto _cx4 = jsi::Array(rt, static_cast<size_t>(_cx3)); for (size_t _i = 0; _i < _cx3; _i++) _cx4.setValueAtIndex(rt, _i, complex_decode_ref_Workspace(rt, r, 0 + 1 + 1)); return _cx4; }()); _cx0.setProperty(rt, "tabs", [&]() -> jsi::Value { auto _cx5 = r.read_uvar(); if (_cx5 > 100000) throw std::runtime_error("complex collection length exceeds 100000"); auto _cx6 = jsi::Array(rt, static_cast<size_t>(_cx5)); for (size_t _i = 0; _i < _cx5; _i++) _cx6.setValueAtIndex(rt, _i, complex_decode_ref_Tab(rt, r, 0 + 1 + 1)); return _cx6; }()); auto _cx9 = r.read_u8(); if (_cx9 > 1) throw std::runtime_error("complex optional field presence tag"); if (_cx9 == 1) _cx0.setProperty(rt, "bookmarks", [&]() -> jsi::Value { auto _cx7 = r.read_uvar(); if (_cx7 > 100000) throw std::runtime_error("complex collection length exceeds 100000"); auto _cx8 = jsi::Array(rt, static_cast<size_t>(_cx7)); for (size_t _i = 0; _i < _cx7; _i++) _cx8.setValueAtIndex(rt, _i, complex_decode_ref_Bookmark(rt, r, 0 + 1 + 1)); return _cx8; }()); auto _cx12 = r.read_u8(); if (_cx12 > 1) throw std::runtime_error("complex optional field presence tag"); if (_cx12 == 1) _cx0.setProperty(rt, "bookmarkFolders", [&]() -> jsi::Value { auto _cx10 = r.read_uvar(); if (_cx10 > 100000) throw std::runtime_error("complex collection length exceeds 100000"); auto _cx11 = jsi::Array(rt, static_cast<size_t>(_cx10)); for (size_t _i = 0; _i < _cx10; _i++) _cx11.setValueAtIndex(rt, _i, complex_decode_ref_BookmarkFolder(rt, r, 0 + 1 + 1)); return _cx11; }()); auto _cx15 = r.read_u8(); if (_cx15 > 1) throw std::runtime_error("complex optional field presence tag"); if (_cx15 == 1) _cx0.setProperty(rt, "splitGroups", [&]() -> jsi::Value { auto _cx13 = r.read_uvar(); if (_cx13 > 100000) throw std::runtime_error("complex collection length exceeds 100000"); auto _cx14 = jsi::Array(rt, static_cast<size_t>(_cx13)); for (size_t _i = 0; _i < _cx13; _i++) _cx14.setValueAtIndex(rt, _i, complex_decode_ref_SplitGroup(rt, r, 0 + 1 + 1)); return _cx14; }()); _cx0.setProperty(rt, "activeWorkspaceId", [&]() -> jsi::Value { auto _s = r.read_string_view(); return jsi::String::createFromUtf8(rt, _s.data, _s.size); }()); auto _cx17 = r.read_u8(); if (_cx17 > 1) throw std::runtime_error("complex optional field presence tag"); if (_cx17 == 1) _cx0.setProperty(rt, "activeTabId", [&]() -> jsi::Value { auto _cx16 = r.read_u8(); if (_cx16 == 0) return jsi::Value::null(); if (_cx16 != 1) throw std::runtime_error("complex optional presence tag"); return [&]() -> jsi::Value { auto _s = r.read_string_view(); return jsi::String::createFromUtf8(rt, _s.data, _s.size); }(); }()); _cx0.setProperty(rt, "keyBindings", [&]() -> jsi::Value { auto _cx18 = r.read_uvar(); if (_cx18 > 100000) throw std::runtime_error("complex collection length exceeds 100000"); auto _cx19 = jsi::Array(rt, static_cast<size_t>(_cx18)); for (size_t _i = 0; _i < _cx18; _i++) _cx19.setValueAtIndex(rt, _i, complex_decode_ref_KeyBinding(rt, r, 0 + 1 + 1)); return _cx19; }()); auto _cx20 = r.read_u8(); if (_cx20 > 1) throw std::runtime_error("complex optional field presence tag"); if (_cx20 == 1) _cx0.setProperty(rt, "keymapVersion", [&]() -> jsi::Value { auto _v = r.read_uvar(); if (_v <= 9007199254740991ull) return jsi::Value(static_cast<double>(_v)); return jsi::Value(rt, jsi::BigInt::fromUint64(rt, _v)); }()); return _cx0; }();
+}
+
+static void encode_complex_workspaceRemove(jsi::Runtime& rt, const jsi::Value& args, rc::Writer& w) {
+  w.push_u8(18); w.push_u8(0);
+  { if (!args.isObject() || args.asObject(rt).isArray(rt)) throw jsi::JSError(rt, "complex object expected");
+    auto _cx0 = args.asObject(rt);
+    auto _cx1 = _cx0.getProperty(rt, "workspaceId");
+    if (!_cx1.isString()) throw jsi::JSError(rt, "complex string expected");
+    w.push_string(_cx1.getString(rt).utf8(rt));
+    auto _cx2 = _cx0.getProperty(rt, "excludedTabIds"); if (_cx0.hasProperty(rt, "excludedTabIds") && !_cx2.isUndefined()) { w.push_u8(1);
+      { if (_cx2.isNull() || _cx2.isUndefined()) { w.push_u8(0); } else { w.push_u8(1);
+        { auto _cx3 = _cx2.asObject(rt);
+          if (!_cx2.isObject() || !_cx3.isArray(rt)) throw jsi::JSError(rt, "complex array expected");
+          auto _cx4 = _cx3.getArray(rt); auto _cx5 = _cx4.length(rt);
+          w.push_uvar(_cx5);
+          for (size_t _i = 0; _i < _cx5; _i++) {
+            if (!_cx4.getValueAtIndex(rt, _i).isString()) throw jsi::JSError(rt, "complex string expected");
+            w.push_string(_cx4.getValueAtIndex(rt, _i).getString(rt).utf8(rt));
+          } }
+      } }
+    } else { w.push_u8(0); }
+  }
+}
+
+static jsi::Value decode_complex_workspaceRemove(jsi::Runtime& rt, rc::Reader& r) {
+  return [&]() -> jsi::Value { auto _cx0 = jsi::Object(rt); _cx0.setProperty(rt, "version", [&]() -> jsi::Value { auto _v = r.read_uvar(); if (_v <= 9007199254740991ull) return jsi::Value(static_cast<double>(_v)); return jsi::Value(rt, jsi::BigInt::fromUint64(rt, _v)); }()); _cx0.setProperty(rt, "revision", [&]() -> jsi::Value { auto _v = r.read_uvar(); if (_v <= 9007199254740991ull) return jsi::Value(static_cast<double>(_v)); return jsi::Value(rt, jsi::BigInt::fromUint64(rt, _v)); }()); auto _cx1 = r.read_u8(); if (_cx1 > 1) throw std::runtime_error("complex optional field presence tag"); if (_cx1 == 1) _cx0.setProperty(rt, "nextSpaceOrdinal", [&]() -> jsi::Value { auto _v = r.read_uvar(); if (_v <= 9007199254740991ull) return jsi::Value(static_cast<double>(_v)); return jsi::Value(rt, jsi::BigInt::fromUint64(rt, _v)); }()); auto _cx2 = r.read_u8(); if (_cx2 > 1) throw std::runtime_error("complex optional field presence tag"); if (_cx2 == 1) _cx0.setProperty(rt, "lastExternalRequestId", [&]() -> jsi::Value { auto _s = r.read_string_view(); return jsi::String::createFromUtf8(rt, _s.data, _s.size); }()); _cx0.setProperty(rt, "workspaces", [&]() -> jsi::Value { auto _cx3 = r.read_uvar(); if (_cx3 > 100000) throw std::runtime_error("complex collection length exceeds 100000"); auto _cx4 = jsi::Array(rt, static_cast<size_t>(_cx3)); for (size_t _i = 0; _i < _cx3; _i++) _cx4.setValueAtIndex(rt, _i, complex_decode_ref_Workspace(rt, r, 0 + 1 + 1)); return _cx4; }()); _cx0.setProperty(rt, "tabs", [&]() -> jsi::Value { auto _cx5 = r.read_uvar(); if (_cx5 > 100000) throw std::runtime_error("complex collection length exceeds 100000"); auto _cx6 = jsi::Array(rt, static_cast<size_t>(_cx5)); for (size_t _i = 0; _i < _cx5; _i++) _cx6.setValueAtIndex(rt, _i, complex_decode_ref_Tab(rt, r, 0 + 1 + 1)); return _cx6; }()); auto _cx9 = r.read_u8(); if (_cx9 > 1) throw std::runtime_error("complex optional field presence tag"); if (_cx9 == 1) _cx0.setProperty(rt, "bookmarks", [&]() -> jsi::Value { auto _cx7 = r.read_uvar(); if (_cx7 > 100000) throw std::runtime_error("complex collection length exceeds 100000"); auto _cx8 = jsi::Array(rt, static_cast<size_t>(_cx7)); for (size_t _i = 0; _i < _cx7; _i++) _cx8.setValueAtIndex(rt, _i, complex_decode_ref_Bookmark(rt, r, 0 + 1 + 1)); return _cx8; }()); auto _cx12 = r.read_u8(); if (_cx12 > 1) throw std::runtime_error("complex optional field presence tag"); if (_cx12 == 1) _cx0.setProperty(rt, "bookmarkFolders", [&]() -> jsi::Value { auto _cx10 = r.read_uvar(); if (_cx10 > 100000) throw std::runtime_error("complex collection length exceeds 100000"); auto _cx11 = jsi::Array(rt, static_cast<size_t>(_cx10)); for (size_t _i = 0; _i < _cx10; _i++) _cx11.setValueAtIndex(rt, _i, complex_decode_ref_BookmarkFolder(rt, r, 0 + 1 + 1)); return _cx11; }()); auto _cx15 = r.read_u8(); if (_cx15 > 1) throw std::runtime_error("complex optional field presence tag"); if (_cx15 == 1) _cx0.setProperty(rt, "splitGroups", [&]() -> jsi::Value { auto _cx13 = r.read_uvar(); if (_cx13 > 100000) throw std::runtime_error("complex collection length exceeds 100000"); auto _cx14 = jsi::Array(rt, static_cast<size_t>(_cx13)); for (size_t _i = 0; _i < _cx13; _i++) _cx14.setValueAtIndex(rt, _i, complex_decode_ref_SplitGroup(rt, r, 0 + 1 + 1)); return _cx14; }()); _cx0.setProperty(rt, "activeWorkspaceId", [&]() -> jsi::Value { auto _s = r.read_string_view(); return jsi::String::createFromUtf8(rt, _s.data, _s.size); }()); auto _cx17 = r.read_u8(); if (_cx17 > 1) throw std::runtime_error("complex optional field presence tag"); if (_cx17 == 1) _cx0.setProperty(rt, "activeTabId", [&]() -> jsi::Value { auto _cx16 = r.read_u8(); if (_cx16 == 0) return jsi::Value::null(); if (_cx16 != 1) throw std::runtime_error("complex optional presence tag"); return [&]() -> jsi::Value { auto _s = r.read_string_view(); return jsi::String::createFromUtf8(rt, _s.data, _s.size); }(); }()); _cx0.setProperty(rt, "keyBindings", [&]() -> jsi::Value { auto _cx18 = r.read_uvar(); if (_cx18 > 100000) throw std::runtime_error("complex collection length exceeds 100000"); auto _cx19 = jsi::Array(rt, static_cast<size_t>(_cx18)); for (size_t _i = 0; _i < _cx18; _i++) _cx19.setValueAtIndex(rt, _i, complex_decode_ref_KeyBinding(rt, r, 0 + 1 + 1)); return _cx19; }()); auto _cx20 = r.read_u8(); if (_cx20 > 1) throw std::runtime_error("complex optional field presence tag"); if (_cx20 == 1) _cx0.setProperty(rt, "keymapVersion", [&]() -> jsi::Value { auto _v = r.read_uvar(); if (_v <= 9007199254740991ull) return jsi::Value(static_cast<double>(_v)); return jsi::Value(rt, jsi::BigInt::fromUint64(rt, _v)); }()); return _cx0; }();
+}
+
 namespace unikit_bridge::generated {
 
 bool encode_bound(Runtime& rt, const BoundCodecContext& context, const Value& args, rc::Writer& w) {
@@ -6588,11 +6361,6 @@ bool encode_bound(Runtime& rt, const BoundCodecContext& context, const Value& ar
       auto argsObj = args.asObject(rt);
       encode_body_tabActivate(rt, argsObj, w, context.input.data()); return true;
     }
-    case 10: {
-      w.push_u8(10); w.push_u8(0);
-      auto argsObj = args.asObject(rt);
-      encode_body_tabClose(rt, argsObj, w, context.input.data()); return true;
-    }
     case 7: {
       w.push_u8(7); w.push_u8(0);
       auto argsObj = args.asObject(rt);
@@ -6638,6 +6406,11 @@ bool encode_bound(Runtime& rt, const BoundCodecContext& context, const Value& ar
       auto argsObj = args.asObject(rt);
       encode_body_tabSetWorkspace(rt, argsObj, w, context.input.data()); return true;
     }
+    case 42: {
+      w.push_u8(42); w.push_u8(0);
+      auto argsObj = args.asObject(rt);
+      encode_body_tabsHidden(rt, argsObj, w, context.input.data()); return true;
+    }
     case 2: {
       w.push_u8(2); w.push_u8(0);
       auto argsObj = args.asObject(rt);
@@ -6658,11 +6431,6 @@ bool encode_bound(Runtime& rt, const BoundCodecContext& context, const Value& ar
       auto argsObj = args.asObject(rt);
       encode_body_workArchivePreview(rt, argsObj, w, context.input.data()); return true;
     }
-    case 16: {
-      w.push_u8(16); w.push_u8(0);
-      auto argsObj = args.asObject(rt);
-      encode_body_workspaceActivate(rt, argsObj, w, context.input.data()); return true;
-    }
     case 6: {
       w.push_u8(6); w.push_u8(0);
       auto argsObj = args.asObject(rt);
@@ -6673,16 +6441,14 @@ bool encode_bound(Runtime& rt, const BoundCodecContext& context, const Value& ar
       auto argsObj = args.asObject(rt);
       encode_body_workspaceMove(rt, argsObj, w, context.input.data()); return true;
     }
-    case 18: {
-      w.push_u8(18); w.push_u8(0);
-      auto argsObj = args.asObject(rt);
-      encode_body_workspaceRemove(rt, argsObj, w, context.input.data()); return true;
-    }
     case 17: {
       w.push_u8(17); w.push_u8(0);
       auto argsObj = args.asObject(rt);
       encode_body_workspaceRename(rt, argsObj, w, context.input.data()); return true;
     }
+    case 10: encode_complex_tabClose(rt, args, w); return true;
+    case 16: encode_complex_workspaceActivate(rt, args, w); return true;
+    case 18: encode_complex_workspaceRemove(rt, args, w); return true;
     default: return false;
   }
 }
@@ -6777,10 +6543,6 @@ Value decode_bound(Runtime& rt, const BoundCodecContext& context, rc::Reader& r)
       auto resultObj = jsi::Object(rt);
       return decode_body_tabActivate(rt, resultObj, r, context.output.data());
     }
-    case 10: {
-      auto resultObj = jsi::Object(rt);
-      return decode_body_tabClose(rt, resultObj, r, context.output.data());
-    }
     case 7: {
       auto resultObj = jsi::Object(rt);
       return decode_body_tabCreate(rt, resultObj, r, context.output.data());
@@ -6817,6 +6579,10 @@ Value decode_bound(Runtime& rt, const BoundCodecContext& context, rc::Reader& r)
       auto resultObj = jsi::Object(rt);
       return decode_body_tabSetWorkspace(rt, resultObj, r, context.output.data());
     }
+    case 42: {
+      auto resultObj = jsi::Object(rt);
+      return decode_body_tabsHidden(rt, resultObj, r, context.output.data());
+    }
     case 2: {
       auto resultObj = jsi::Object(rt);
       return decode_body_workArchiveExport(rt, resultObj, r, context.output.data());
@@ -6833,10 +6599,6 @@ Value decode_bound(Runtime& rt, const BoundCodecContext& context, rc::Reader& r)
       auto resultObj = jsi::Object(rt);
       return decode_body_workArchivePreview(rt, resultObj, r, context.output.data());
     }
-    case 16: {
-      auto resultObj = jsi::Object(rt);
-      return decode_body_workspaceActivate(rt, resultObj, r, context.output.data());
-    }
     case 6: {
       auto resultObj = jsi::Object(rt);
       return decode_body_workspaceCreate(rt, resultObj, r, context.output.data());
@@ -6845,14 +6607,13 @@ Value decode_bound(Runtime& rt, const BoundCodecContext& context, rc::Reader& r)
       auto resultObj = jsi::Object(rt);
       return decode_body_workspaceMove(rt, resultObj, r, context.output.data());
     }
-    case 18: {
-      auto resultObj = jsi::Object(rt);
-      return decode_body_workspaceRemove(rt, resultObj, r, context.output.data());
-    }
     case 17: {
       auto resultObj = jsi::Object(rt);
       return decode_body_workspaceRename(rt, resultObj, r, context.output.data());
     }
+    case 10: return decode_complex_tabClose(rt, r);
+    case 16: return decode_complex_workspaceActivate(rt, r);
+    case 18: return decode_complex_workspaceRemove(rt, r);
     default: throw JSError(rt, "unikit: no bound codec");
   }
 }
@@ -6880,7 +6641,6 @@ bool encode_by_name(Runtime& rt, const std::string& name, const Value& args, rc:
   if (name == "syncRemoveBookmark") { encode_syncRemoveBookmark(rt, args, w); return true; }
   if (name == "syncRemoveFolder") { encode_syncRemoveFolder(rt, args, w); return true; }
   if (name == "tabActivate") { encode_tabActivate(rt, args, w); return true; }
-  if (name == "tabClose") { encode_tabClose(rt, args, w); return true; }
   if (name == "tabCreate") { encode_tabCreate(rt, args, w); return true; }
   if (name == "tabMove") { encode_tabMove(rt, args, w); return true; }
   if (name == "tabNavigated") { encode_tabNavigated(rt, args, w); return true; }
@@ -6890,15 +6650,17 @@ bool encode_by_name(Runtime& rt, const std::string& name, const Value& args, rc:
   if (name == "tabSetFavorite") { encode_tabSetFavorite(rt, args, w); return true; }
   if (name == "tabSetPinned") { encode_tabSetPinned(rt, args, w); return true; }
   if (name == "tabSetWorkspace") { encode_tabSetWorkspace(rt, args, w); return true; }
+  if (name == "tabsHidden") { encode_tabsHidden(rt, args, w); return true; }
   if (name == "workArchiveExport") { encode_workArchiveExport(rt, args, w); return true; }
   if (name == "workArchiveImport") { encode_workArchiveImport(rt, args, w); return true; }
   if (name == "workArchivePrepare") { encode_workArchivePrepare(rt, args, w); return true; }
   if (name == "workArchivePreview") { encode_workArchivePreview(rt, args, w); return true; }
-  if (name == "workspaceActivate") { encode_workspaceActivate(rt, args, w); return true; }
   if (name == "workspaceCreate") { encode_workspaceCreate(rt, args, w); return true; }
   if (name == "workspaceMove") { encode_workspaceMove(rt, args, w); return true; }
-  if (name == "workspaceRemove") { encode_workspaceRemove(rt, args, w); return true; }
   if (name == "workspaceRename") { encode_workspaceRename(rt, args, w); return true; }
+  if (name == "tabClose") { encode_complex_tabClose(rt, args, w); return true; }
+  if (name == "workspaceActivate") { encode_complex_workspaceActivate(rt, args, w); return true; }
+  if (name == "workspaceRemove") { encode_complex_workspaceRemove(rt, args, w); return true; }
   return false; // 동적 명령 — JS 가 Tier 3 fallback 처리
 }
 
@@ -6925,7 +6687,6 @@ Value decode_by_name(Runtime& rt, const std::string& name, rc::Reader& r) {
   if (name == "syncRemoveBookmark") return decode_syncRemoveBookmark(rt, r);
   if (name == "syncRemoveFolder") return decode_syncRemoveFolder(rt, r);
   if (name == "tabActivate") return decode_tabActivate(rt, r);
-  if (name == "tabClose") return decode_tabClose(rt, r);
   if (name == "tabCreate") return decode_tabCreate(rt, r);
   if (name == "tabMove") return decode_tabMove(rt, r);
   if (name == "tabNavigated") return decode_tabNavigated(rt, r);
@@ -6935,15 +6696,17 @@ Value decode_by_name(Runtime& rt, const std::string& name, rc::Reader& r) {
   if (name == "tabSetFavorite") return decode_tabSetFavorite(rt, r);
   if (name == "tabSetPinned") return decode_tabSetPinned(rt, r);
   if (name == "tabSetWorkspace") return decode_tabSetWorkspace(rt, r);
+  if (name == "tabsHidden") return decode_tabsHidden(rt, r);
   if (name == "workArchiveExport") return decode_workArchiveExport(rt, r);
   if (name == "workArchiveImport") return decode_workArchiveImport(rt, r);
   if (name == "workArchivePrepare") return decode_workArchivePrepare(rt, r);
   if (name == "workArchivePreview") return decode_workArchivePreview(rt, r);
-  if (name == "workspaceActivate") return decode_workspaceActivate(rt, r);
   if (name == "workspaceCreate") return decode_workspaceCreate(rt, r);
   if (name == "workspaceMove") return decode_workspaceMove(rt, r);
-  if (name == "workspaceRemove") return decode_workspaceRemove(rt, r);
   if (name == "workspaceRename") return decode_workspaceRename(rt, r);
+  if (name == "tabClose") return decode_complex_tabClose(rt, r);
+  if (name == "workspaceActivate") return decode_complex_workspaceActivate(rt, r);
+  if (name == "workspaceRemove") return decode_complex_workspaceRemove(rt, r);
   throw JSError(rt, "unikit: no C++ codec for '" + name + "'");
 }
 
@@ -6971,7 +6734,6 @@ bool encode_by_id(Runtime& rt, uint16_t cmd_id, const Value& args, rc::Writer& w
     case 39: encode_syncRemoveBookmark(rt, args, w); return true;
     case 40: encode_syncRemoveFolder(rt, args, w); return true;
     case 9: encode_tabActivate(rt, args, w); return true;
-    case 10: encode_tabClose(rt, args, w); return true;
     case 7: encode_tabCreate(rt, args, w); return true;
     case 14: encode_tabMove(rt, args, w); return true;
     case 11: encode_tabNavigated(rt, args, w); return true;
@@ -6981,15 +6743,17 @@ bool encode_by_id(Runtime& rt, uint16_t cmd_id, const Value& args, rc::Writer& w
     case 12: encode_tabSetFavorite(rt, args, w); return true;
     case 13: encode_tabSetPinned(rt, args, w); return true;
     case 15: encode_tabSetWorkspace(rt, args, w); return true;
+    case 42: encode_tabsHidden(rt, args, w); return true;
     case 2: encode_workArchiveExport(rt, args, w); return true;
     case 5: encode_workArchiveImport(rt, args, w); return true;
     case 4: encode_workArchivePrepare(rt, args, w); return true;
     case 3: encode_workArchivePreview(rt, args, w); return true;
-    case 16: encode_workspaceActivate(rt, args, w); return true;
     case 6: encode_workspaceCreate(rt, args, w); return true;
     case 19: encode_workspaceMove(rt, args, w); return true;
-    case 18: encode_workspaceRemove(rt, args, w); return true;
     case 17: encode_workspaceRename(rt, args, w); return true;
+    case 10: encode_complex_tabClose(rt, args, w); return true;
+    case 16: encode_complex_workspaceActivate(rt, args, w); return true;
+    case 18: encode_complex_workspaceRemove(rt, args, w); return true;
     default: return false; // 동적/알 수 없는 cmd_id — JS 가 Tier 3 fallback 처리
   }
 }
@@ -7018,7 +6782,6 @@ Value decode_by_id(Runtime& rt, uint16_t cmd_id, rc::Reader& r) {
     case 39: return decode_syncRemoveBookmark(rt, r);
     case 40: return decode_syncRemoveFolder(rt, r);
     case 9: return decode_tabActivate(rt, r);
-    case 10: return decode_tabClose(rt, r);
     case 7: return decode_tabCreate(rt, r);
     case 14: return decode_tabMove(rt, r);
     case 11: return decode_tabNavigated(rt, r);
@@ -7028,15 +6791,17 @@ Value decode_by_id(Runtime& rt, uint16_t cmd_id, rc::Reader& r) {
     case 12: return decode_tabSetFavorite(rt, r);
     case 13: return decode_tabSetPinned(rt, r);
     case 15: return decode_tabSetWorkspace(rt, r);
+    case 42: return decode_tabsHidden(rt, r);
     case 2: return decode_workArchiveExport(rt, r);
     case 5: return decode_workArchiveImport(rt, r);
     case 4: return decode_workArchivePrepare(rt, r);
     case 3: return decode_workArchivePreview(rt, r);
-    case 16: return decode_workspaceActivate(rt, r);
     case 6: return decode_workspaceCreate(rt, r);
     case 19: return decode_workspaceMove(rt, r);
-    case 18: return decode_workspaceRemove(rt, r);
     case 17: return decode_workspaceRename(rt, r);
+    case 10: return decode_complex_tabClose(rt, r);
+    case 16: return decode_complex_workspaceActivate(rt, r);
+    case 18: return decode_complex_workspaceRemove(rt, r);
     default: throw JSError(rt, "unikit: no C++ codec for cmd_id " + std::to_string(cmd_id));
   }
 }
@@ -7064,7 +6829,6 @@ bool has_static_codec(const std::string& name) {
   if (name == "syncRemoveBookmark") return true;
   if (name == "syncRemoveFolder") return true;
   if (name == "tabActivate") return true;
-  if (name == "tabClose") return true;
   if (name == "tabCreate") return true;
   if (name == "tabMove") return true;
   if (name == "tabNavigated") return true;
@@ -7074,15 +6838,17 @@ bool has_static_codec(const std::string& name) {
   if (name == "tabSetFavorite") return true;
   if (name == "tabSetPinned") return true;
   if (name == "tabSetWorkspace") return true;
+  if (name == "tabsHidden") return true;
   if (name == "workArchiveExport") return true;
   if (name == "workArchiveImport") return true;
   if (name == "workArchivePrepare") return true;
   if (name == "workArchivePreview") return true;
-  if (name == "workspaceActivate") return true;
   if (name == "workspaceCreate") return true;
   if (name == "workspaceMove") return true;
-  if (name == "workspaceRemove") return true;
   if (name == "workspaceRename") return true;
+  if (name == "tabClose") return true;
+  if (name == "workspaceActivate") return true;
+  if (name == "workspaceRemove") return true;
   return false;
 }
 
@@ -7110,7 +6876,6 @@ bool has_static_codec_id(uint16_t cmd_id) {
     case 39: return true;
     case 40: return true;
     case 9: return true;
-    case 10: return true;
     case 7: return true;
     case 14: return true;
     case 11: return true;
@@ -7120,15 +6885,17 @@ bool has_static_codec_id(uint16_t cmd_id) {
     case 12: return true;
     case 13: return true;
     case 15: return true;
+    case 42: return true;
     case 2: return true;
     case 5: return true;
     case 4: return true;
     case 3: return true;
-    case 16: return true;
     case 6: return true;
     case 19: return true;
-    case 18: return true;
     case 17: return true;
+    case 10: return true;
+    case 16: return true;
+    case 18: return true;
     default: return false;
   }
 }
@@ -7160,10 +6927,8 @@ bool has_pos_codec(uint16_t cmd_id) {
   if (cmd_id == 15) return true;
   if (cmd_id == 4) return true;
   if (cmd_id == 3) return true;
-  if (cmd_id == 16) return true;
   if (cmd_id == 6) return true;
   if (cmd_id == 19) return true;
-  if (cmd_id == 18) return true;
   if (cmd_id == 17) return true;
   return false;
 }
@@ -7196,10 +6961,8 @@ void encode_pos_by_id(jsi::Runtime& rt, uint16_t cmd_id, const jsi::Value* argv,
     case 15: encode_pos_tabSetWorkspace(rt, argv, argc, w); return;
     case 4: encode_pos_workArchivePrepare(rt, argv, argc, w); return;
     case 3: encode_pos_workArchivePreview(rt, argv, argc, w); return;
-    case 16: encode_pos_workspaceActivate(rt, argv, argc, w); return;
     case 6: encode_pos_workspaceCreate(rt, argv, argc, w); return;
     case 19: encode_pos_workspaceMove(rt, argv, argc, w); return;
-    case 18: encode_pos_workspaceRemove(rt, argv, argc, w); return;
     case 17: encode_pos_workspaceRename(rt, argv, argc, w); return;
     default: throw JSError(rt, "unikit: no positional codec for cmd_id " + std::to_string(cmd_id));
   }
