@@ -66,7 +66,7 @@ import { SettingsDialog } from "@/domains/settings/component/SettingsDialog";
 import { SettingsRow } from "@/domains/settings/component/SettingsRow";
 import { SafeInsetsContext } from "@/shared/ui/lib/safeInsetsContext";
 import { I18nContext, useI18n } from "@/shared/i18n/component/i18nContext";
-import { resolveLanguage, translate, type TranslationKey } from "@/shared/i18n/lib/i18n";
+import { josaRo, resolveLanguage, translate, type TranslationKey } from "@/shared/i18n/lib/i18n";
 import { useUiPreferencePersistence } from "@/domains/settings/hooks/useUiPreferencePersistence";
 import { useWindowTabs } from "@/domains/tabs/hooks/useWindowTabs";
 import { useInputViewport } from "@/shared/platform/hooks/useInputViewport";
@@ -633,6 +633,7 @@ function BrowserApp() {
     targetId: string | null;
     layout: SplitLayout | null;
     reorderIndex: number | null;
+    destination?: string;
   };
   const [drag, setDrag] = useState<DragPreview | null>(null);
   const [dragLifecycle] = useState(() => new DragLifecycle<DragPreview>());
@@ -666,6 +667,10 @@ function BrowserApp() {
     new Map<string, React.ElementRef<typeof View>>()
   );
   const sidebarRowBounds = useRef(new Map<string, Bounds>());
+  const dropRow = (key: string) => (view: React.ElementRef<typeof View> | null) => {
+    if (view) sidebarRowRefs.current.set(key, view);
+    else sidebarRowRefs.current.delete(key);
+  };
   const sidebarDropActive = useRef(false);
   const sidebarDropEpoch = useRef(0);
   const favoriteLayouts = useRef(new Map<string, TileBounds>());
@@ -1543,32 +1548,8 @@ function BrowserApp() {
     if (tab && (tab.favorite || !tab.pinned)) return null;
     const isActive = !!tab && !tab.suspended && splitPaneIds.includes(tab.id);
     const title = bookmark.title || bookmark.url;
-    return (
-      <View
-        key={bookmark.id}
-        className={cn(
-          rowVariants({ density: "tab", selected: isActive }),
-          c.tab,
-          indented && c.bookmarkTreeIndent
-        )}
-      >
-        <ContextPressable
-          accessibilityRole="button"
-          accessibilityLabel={tr("chrome.pinnedTabLabel", { name: title })}
-          accessibilityState={{ selected: isActive }}
-          className={cn(c.tabDrag, "active:opacity-pressed")}
-          onPress={() => (tab ? revealTab(tab.id) : openBookmark(bookmark))}
-          contextOpen={
-            sidebarMenu?.kind === "bookmark" && sidebarMenu.id === bookmark.id
-          }
-          onContextMenu={(x, y) =>
-            setSidebarMenu({
-              kind: "bookmark",
-              id: bookmark.id,
-              anchor: { x, y },
-            })
-          }
-        >
+    const content = (
+        <>
           <View className={c.tabFavicon}>
             {tab && playing.includes(tab.id) ? (
               <ChromeIcon className={cn("size-[13px]")} name="play" />
@@ -1603,7 +1584,18 @@ function BrowserApp() {
               name="window"
             />
           )}
-        </ContextPressable>
+        </>
+    );
+    return (
+      <View
+        key={bookmark.id}
+        className={cn(
+          rowVariants({ density: "tab", selected: isActive }),
+          c.tab,
+          indented && c.bookmarkTreeIndent
+        )}
+      >
+        {bookmarkButton(bookmark, isActive, c.tabDrag, content)}
         {tab && !tab.suspended && (
           <SidebarPressable
             accessibilityRole="button"
@@ -1622,6 +1614,47 @@ function BrowserApp() {
           </SidebarPressable>
         )}
       </View>
+    );
+  };
+
+  const bookmarkButton = (
+    bookmark: { id: string; title: string; url: string },
+    selected: boolean,
+    className: string,
+    children: React.ReactNode
+  ) => {
+    const tab = bookmarkTabs.get(bookmark.id);
+    const title = bookmark.title || bookmark.url;
+    const openMenu = (x: number, y: number) =>
+      setSidebarMenu({ kind: "bookmark", id: bookmark.id, anchor: { x, y } });
+    const row = {
+      accessibilityLabel: tr("chrome.pinnedTabLabel", { name: title }),
+      accessibilityState: { selected },
+      onPress: () => (tab ? revealTab(tab.id) : openBookmark(bookmark)),
+    };
+    return tab && !tab.suspended ? (
+      <DragSource
+        {...row}
+        className={className}
+        reducedMotion={reducedMotion}
+        onDragStart={(x, y) => beginDrag(tab.id, title, x, y)}
+        onDragMove={moveDrag}
+        onDragRelease={finishDrag}
+        onDragCancel={cancelDrag}
+        onLongPress={openMenu}
+      >
+        {children}
+      </DragSource>
+    ) : (
+      <ContextPressable
+        {...row}
+        accessibilityRole="button"
+        className={cn(className, "active:opacity-pressed")}
+        contextOpen={sidebarMenu?.kind === "bookmark" && sidebarMenu.id === bookmark.id}
+        onContextMenu={openMenu}
+      >
+        {children}
+      </ContextPressable>
     );
   };
 
@@ -3001,6 +3034,38 @@ function BrowserApp() {
     x <= bounds.x + bounds.width &&
     y >= bounds.y &&
     y <= bounds.y + bounds.height;
+  const sidebarDestination = (x: number, y: number) => {
+    if (!sidebarDropActive.current || !state) return;
+    const hit = (key: string) => within(x, y, sidebarRowBounds.current.get(key) ?? null);
+    if (hit("space-strip")) {
+      const space = state.workspaces.find((item) => hit(`space:${item.id}`));
+      if (space && space.id !== state.activeWorkspaceId)
+        return { kind: "space" as const, id: space.id, name: space.name };
+    }
+    if (within(x, y, tabListBounds.current) && within(x, y, pinnedSectionBounds.current)) {
+      const folder = state.bookmarkFolders?.find((item) =>
+        item.workspaceId === state.activeWorkspaceId && hit(`folder:${item.id}`)
+      );
+      if (folder) return { kind: "folder" as const, id: folder.id, name: folder.title };
+    }
+  };
+  const moveTabToSpace = (tabId: string, workspaceId: string) => {
+    run(controller.setTabWorkspace(tabId, workspaceId).then((snapshot) => {
+      setSplitLayout(null);
+      setFocused(snapshot.activeTabId ?? null);
+    }));
+  };
+  const pinToFolder = (tabId: string, folderId: string) => {
+    run(controller.pinToFolder(tabId, folderId).then((snapshot) => {
+      const parents = new Map(snapshot.bookmarkFolders?.map(folder => [folder.id, folder.parentFolderId]));
+      const path = new Set<string>();
+      for (let id = folderId; id && !path.has(id); id = parents.get(id) ?? "") path.add(id);
+      setExpandedFolders(current => new Set([...current, ...path]));
+    }));
+  };
+  const favoriteDrop = (x: number, y: number, bookmarkId?: string) =>
+    sidebarDropActive.current && within(x, y, favoritesRowBounds.current) &&
+    !sidebar.looseBookmarks.some(bookmark => bookmark.id === bookmarkId);
   // Drag ghost follows the finger from its center (half of appStyles
   // dragGhost, 144×36 — keep the two in sync).
   const ghostCenter = (x: number, y: number) => ({ x: x - 72, y: y - 18 });
@@ -3045,17 +3110,21 @@ function BrowserApp() {
       if (!current) return current;
       // Panels only ever reorder their own section; pane zones and the
       // favorites row must not light up under a panel drag.
-      if (
-        !current.tabId.startsWith("bookmark:") &&
-        state?.tabs.find((tab) => tab.id === current.tabId)?.panel
-      ) {
+      const tabId = current.tabId;
+      const tab = state?.tabs.find((item) => item.id === tabId);
+      if (tab?.panel) {
         return current.zone === null && current.reorderIndex === null
           ? current
           : { ...current, zone: null, reorderIndex: null };
       }
-      const inFavoritesRow =
-        sidebarDropActive.current && within(x, y, favoritesRowBounds.current);
-      if (inFavoritesRow) {
+      const destination = sidebarDestination(x, y);
+      if (destination && tab && (destination.kind === "space" || !tab.private)) {
+        return current.destination === destination.name
+          ? current
+          : { ...current, zone: null, reorderIndex: null, destination: destination.name };
+      }
+      if (current.destination) current = { ...current, destination: undefined };
+      if (favoriteDrop(x, y, tab?.bookmarkId)) {
         const row = favoritesRowBounds.current!;
         const tiles = sidebar.favorites
           .map((tab) => favoriteLayouts.current.get(tab.id))
@@ -3088,8 +3157,7 @@ function BrowserApp() {
         drag.tabId.startsWith("bookmark:") || !state
           ? undefined
           : state.tabs.find((t) => t.id === drag.tabId);
-      const inFavorites =
-        sidebarDropActive.current && within(x, y, favoritesRowBounds.current);
+      const inFavorites = favoriteDrop(x, y, draggedTab?.bookmarkId);
       const inTabList =
         sidebarDropActive.current && within(x, y, tabListBounds.current);
       const inPinned = inTabList && within(x, y, pinnedSectionBounds.current);
@@ -3097,6 +3165,7 @@ function BrowserApp() {
         inTabList &&
         !!ordinarySectionBounds.current &&
         y >= ordinarySectionBounds.current.y;
+      const destination = sidebarDestination(x, y);
       if (draggedTab?.panel && state) {
         // Panels never split a pane or join the tab sections — dropping
         // inside their own section reorders the panel list, anything else
@@ -3129,10 +3198,13 @@ function BrowserApp() {
             run(controller.moveTab(draggedTab.id, index));
           }
         }
+      } else if (destination && draggedTab) {
+        if (destination.kind === "space") moveTabToSpace(draggedTab.id, destination.id);
+        else if (!draggedTab.private) pinToFolder(draggedTab.id, destination.id);
       } else if (
         draggedTab &&
         state &&
-        (inFavorites || inPinned || inOrdinary)
+        (inFavorites || inPinned || (inOrdinary && !(draggedTab.pinned && draggedTab.bookmarkId)))
       ) {
         const region = inFavorites
           ? "favorites"
@@ -3796,6 +3868,7 @@ function BrowserApp() {
         key={folder.id}
         style={depth > 0 ? { paddingLeft: 12 } : undefined}
       >
+        <View ref={dropRow(`folder:${folder.id}`)} collapsable={false}>
         <SidebarFolderItem
           title={folder.title}
           count={bookmarks.length}
@@ -3813,6 +3886,7 @@ function BrowserApp() {
             })
           }
         />
+        </View>
         <FolderDisclosure open={open} reducedMotion={reducedMotion}>
           <View className={c.folderChildren}>
             {children.map((child) => renderSidebarFolderTree(child, depth + 1))}
@@ -4114,6 +4188,12 @@ function BrowserApp() {
           },
         },
         ...destinations,
+        ...(tab ? (state?.workspaces ?? []).filter((space) => space.id !== tab.workspaceId).map((space) => ({
+          id: `space-${space.id}`,
+          label: tr("dialog.moveSpace", { name: space.name, ro: josaRo(space.name) }),
+          icon: "space" as const,
+          onPress: () => moveTabToSpace(tab.id, space.id),
+        })) : []),
         {
           id: "remove",
           label: tr("chrome.removePin"),
@@ -4461,31 +4541,11 @@ function BrowserApp() {
                                   favoriteColumns,
                               }}
                             >
-                              <ContextPressable
-                                accessibilityRole="button"
-                                accessibilityLabel={tr("chrome.pinnedTabLabel", {
-                                  name: title,
-                                })}
-                                accessibilityState={{ selected: isActive }}
-                                className={favoriteClasses({
-                                  selected: isActive,
-                                })}
-                                onPress={() =>
-                                  tab ? revealTab(tab.id) : openBookmark(bookmark)
-                                }
-                                contextOpen={
-                                  sidebarMenu?.kind === "bookmark" &&
-                                  sidebarMenu.id === bookmark.id
-                                }
-                                onContextMenu={(x, y) =>
-                                  setSidebarMenu({
-                                    kind: "bookmark",
-                                    id: bookmark.id,
-                                    anchor: { x, y },
-                                  })
-                                }
-                              >
-                                {tab && playing.includes(tab.id) ? (
+                              {bookmarkButton(
+                                bookmark,
+                                isActive,
+                                favoriteClasses({ selected: isActive }),
+                                tab && playing.includes(tab.id) ? (
                                   <ChromeIcon
                                     className={cn("size-[18px]")}
                                     name="play"
@@ -4497,8 +4557,8 @@ function BrowserApp() {
                                     size={20}
                                     radius={5}
                                   />
-                                )}
-                              </ContextPressable>
+                                )
+                              )}
                             </View>
                           );
                         })}
@@ -4869,6 +4929,7 @@ function BrowserApp() {
                           onPress={goHome}
                         />
                         <ScrollView
+                          ref={(view) => dropRow("space-strip")(view?.getNativeScrollRef() ?? null)}
                           horizontal
                           showsHorizontalScrollIndicator={false}
                           className={c.spaceRailScroll}
@@ -4881,6 +4942,7 @@ function BrowserApp() {
                               return (
                                 <SidebarPressable
                                   key={workspace.id}
+                                  ref={dropRow(`space:${workspace.id}`)}
                                   accessibilityRole="button"
                                   accessibilityLabel={tr("chrome.switchSpace", {
                                     space: workspace.name,
@@ -6005,18 +6067,10 @@ function BrowserApp() {
                         }
                       : undefined
                   }
-                  onMoveToWorkspace={(workspaceId) => {
-                    if (!menuTab) return;
-                    // Preserve the outgoing pane until native claims its display.
-                    run(
-                      controller
-                        .setTabWorkspace(menuTab.id, workspaceId)
-                        .then((snapshot) => {
-                          setSplitLayout(null);
-                          setFocused(snapshot.activeTabId ?? null);
-                        })
-                    );
-                  }}
+                  folders={spaceFolders}
+                  onMoveToFolder={menuTab.private || menuTab.panel ? undefined :
+                    (folderId) => pinToFolder(menuTab.id, folderId)}
+                  onMoveToWorkspace={(workspaceId) => moveTabToSpace(menuTab.id, workspaceId)}
                   onCloseOthers={() => {
                     if (!menuTab) return;
                     state.tabs
@@ -6527,7 +6581,7 @@ function BrowserApp() {
                 ]}
               >
                 <Text numberOfLines={1} className={c.dragGhostText}>
-                  {drag.title}
+                  {drag.destination ?? drag.title}
                 </Text>
               </AnimatedView>
             )}

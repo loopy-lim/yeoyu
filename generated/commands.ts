@@ -112,7 +112,10 @@ export const tabReset = createGeneratedFields1<TabIdInput, Snapshot>(32, 'tabRes
 
 export const tabSetFavorite = createGeneratedFields2<TabFavoriteInput, Snapshot>(12, 'tabSetFavorite', "tabId", "favorite", 'tabSetFavorite');
 
-export const tabSetPinned = createGeneratedFields2<TabPinnedInput, Snapshot>(13, 'tabSetPinned', "tabId", "pinned", 'tabSetPinned');
+export function tabSetPinned(input: TabPinnedInput, options?: InvokeOptions): Promise<Snapshot> {
+  return invokeGenerated<Snapshot>(13, 'tabSetPinned', input, options);
+}
+tabSetPinned.commandId = 'tabSetPinned';
 
 export const tabSetWorkspace = createGeneratedFields2<TabWorkspaceInput, Snapshot>(15, 'tabSetWorkspace', "tabId", "workspaceId", 'tabSetWorkspace');
 

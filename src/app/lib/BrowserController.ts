@@ -760,6 +760,9 @@ export class BrowserController {
   setFavorite(tabId: string, favorite: boolean) {
     return this.mutate(() => this.commands.tabSetFavorite({ tabId, favorite }));
   }
+  pinToFolder(tabId: string, folderId: string) {
+    return this.mutate(() => this.commands.tabSetPinned({ tabId, pinned: true, folderId }));
+  }
   setPinned(tabId: string, pinned: boolean) {
     return this.mutate(() => {
       const tab = this.snapshot!.tabs.find((item) => item.id === tabId);

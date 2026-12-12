@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "schemaHash": "622fc415ed18d201003e85eb7a7645682d68cb925065426b45ce079638353b6d",
+  "schemaHash": "b305fe36d8cdb5166d7d25f3dff1a364ee046ca73eb744248cc0dba87235c851",
   "generatorVersion": "0.14.0",
   "files": [
     {
@@ -29,7 +29,7 @@
     },
     {
       "path": "../modules/unikit-jsi/generated/unikit-generated-codecs.cpp",
-      "sha256": "cadba9db248b446ff5eab8867eaad15b35a996f0854ab3811df07ed9128b4c18"
+      "sha256": "c8da6cef4792d53cd07930920c7b391ceaf237a9cf510f86218042b1cb59d63f"
     },
     {
       "path": "../modules/unikit-jsi/generated/unikit-generated-codecs.hpp",
@@ -69,15 +69,15 @@
     },
     {
       "path": "commands.ts",
-      "sha256": "673d3f53cc3a53ad70fd52e14a98363f88c77b8da7b2bd2714ac1360a61e8c31"
+      "sha256": "f46d6ade435b0bda251fa1dc945129295e91acbec735383902721725e0cef6b4"
     },
     {
       "path": "contract.ts",
-      "sha256": "c3c88ded4203b415f9f302ddde898a00a7a969bdde0dad7f2c9fe1ddda1f9cdd"
+      "sha256": "b531f81bc49d9cde924c33c46920dc18256c22e4e4830d86df213ad8df68b9cc"
     },
     {
       "path": "frame-codecs.ts",
-      "sha256": "59a839ec150f55197e76fde7ed442352615f7ce681938757e95a863c1aed0158"
+      "sha256": "433f0dda17193480c18c038dde9310c1013c455ee02c2ad6972f91a12eb77060"
     },
     {
       "path": "frame-registry.ts",
@@ -89,7 +89,7 @@
     },
     {
       "path": "types.ts",
-      "sha256": "489eb1cc59d7a64d07d95b2aeab8a81c4cd02235e700903ffbb92f7b68dbf5f1"
+      "sha256": "4f53452b3cd4f39b834f1461a27cd746bd8e43682c20668aedc7aafc1ed87455"
     }
   ]
 }

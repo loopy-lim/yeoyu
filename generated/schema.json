@@ -9082,6 +9082,12 @@
           },
           "pinned": {
             "type": "boolean"
+          },
+          "folderId": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

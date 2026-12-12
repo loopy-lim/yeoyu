@@ -18,6 +18,8 @@ export function TabContextMenuDialog({
   onTogglePin,
   onDuplicate,
   onMoveToWorkspace,
+  folders,
+  onMoveToFolder,
   onCloseOthers,
   onClose,
   anchor,
@@ -37,6 +39,8 @@ export function TabContextMenuDialog({
   onTogglePin?: () => void;
   onDuplicate: () => void;
   onMoveToWorkspace: (id: string) => void;
+  folders?: { id: string; title: string }[];
+  onMoveToFolder?: (id: string) => void;
   onCloseOthers: () => void;
   onClose: () => void;
   anchor?: MenuAnchor;
@@ -127,6 +131,16 @@ export function TabContextMenuDialog({
       shortcut: "⌘D",
       dividerBefore: !onToggleFavorite,
     });
+  if (onMoveToFolder) {
+    for (const folder of folders ?? []) {
+      items.push({
+        id: `folder-${folder.id}`,
+        label: tr("dialog.pinToFolder", { folder: folder.title }),
+        icon: "folder",
+        onPress: () => onMoveToFolder(folder.id),
+      });
+    }
+  }
   let firstMove = true;
   for (const workspace of workspaces) {
     if (workspace.id === tab.workspaceId) continue;
