@@ -96,6 +96,7 @@ export function NewTabPage({
   visibleHeight,
   reducedMotion,
   engine,
+  remoteScope,
   siteSearches,
   suggestions,
   commands,
@@ -109,6 +110,7 @@ export function NewTabPage({
   visibleHeight: number;
   reducedMotion: boolean;
   engine: SearchEngineId;
+  remoteScope?: string;
   siteSearches?: SiteSearchEntry[];
   suggestions: SuggestionSources;
   commands: ProductCommand[];
@@ -198,6 +200,7 @@ export function NewTabPage({
           <AddressBox
             onPaper
             engine={engine}
+            remoteScope={remoteScope}
             siteSearches={siteSearches}
             autoFocus={false}
             reducedMotion={reducedMotion}

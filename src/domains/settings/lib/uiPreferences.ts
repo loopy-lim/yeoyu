@@ -201,6 +201,7 @@ export interface UiPreferences {
   autoPictureInPicture: boolean;
   searchEngine: SearchEngine;
   siteSearches: SiteSearchEntry[];
+  remoteSuggestions: boolean;
   boosts: SiteBoost[];
   newTabShortcuts: NewTabShortcut[];
   framePx: FramePadding;
@@ -237,6 +238,7 @@ export type UiPreferenceAction =
   | { type: "setAutoPictureInPicture"; enabled: boolean }
   | { type: "setSearchEngine"; searchEngine: SearchEngine }
   | { type: "setSiteSearches"; siteSearches: SiteSearchEntry[] }
+  | { type: "setRemoteSuggestions"; enabled: boolean }
   | { type: "setBoosts"; boosts: SiteBoost[] }
   | { type: "setNewTabShortcuts"; shortcuts: NewTabShortcut[] }
   | { type: "setFramePx"; side: FrameSide; value: number }
@@ -256,6 +258,7 @@ export const defaultUiPreferences: UiPreferences = {
   autoPictureInPicture: true,
   searchEngine: "google",
   siteSearches: [],
+  remoteSuggestions: false,
   boosts: [],
   newTabShortcuts: [],
   framePx: { ...defaultFramePadding },
@@ -411,6 +414,8 @@ export function reduceUiPreferences(
   if (action.type === "setBoosts") {
     return { ...preferences, boosts: action.boosts };
   }
+  if (action.type === "setRemoteSuggestions")
+    return { ...preferences, remoteSuggestions: action.enabled };
   if (action.type === "setNewTabShortcuts") {
     return { ...preferences, newTabShortcuts: action.shortcuts };
   }
@@ -578,6 +583,7 @@ export async function loadUiPreferences(
           : "google",
         siteSearches: sanitizeSiteSearches(prefs.siteSearches),
         boosts: sanitizeBoosts(prefs.boosts),
+        remoteSuggestions: prefs.remoteSuggestions === true,
         newTabShortcuts: sanitizeNewTabShortcuts(prefs.newTabShortcuts),
         framePx: sanitizeFramePadding(prefs.framePx),
         sidebarWidth: sanitizeSidebarWidth(prefs.sidebarWidth),

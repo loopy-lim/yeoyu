@@ -199,6 +199,7 @@ import {
   type SidebarFolder,
 } from "@/domains/workspaces/query/sidebarPresentation";
 import { AddressBox } from "@/domains/navigation/component/AddressBox";
+import { suggestionScope } from "@/domains/navigation/query/remoteSuggestions";
 import { NewTabPage } from "@/domains/navigation/component/NewTabPage";
 import { PaperSurface } from "@/shared/ui/component/PaperSurface";
 import { SettingsGroup } from "@/domains/settings/component/kit";
@@ -2582,6 +2583,10 @@ function BrowserApp() {
     setAppLifecycleState(AppState.currentState);
     return () => subscription.remove();
   }, []);
+  const remoteScope = suggestionScope(
+    uiHydrated && ui.remoteSuggestions && appLifecycleState === "active" && !activePrivate && !isLittleArc,
+    targetTab
+  );
   const sidebarWindow = useRef({
     acceptedCompact: compactWindow,
     recovering: false,
@@ -5759,6 +5764,7 @@ function BrowserApp() {
                                     }
                                     reducedMotion={reducedMotion}
                                     engine={ui.searchEngine}
+                                    remoteScope={!quickOpen && item.id === remoteScope ? remoteScope : undefined}
                                     siteSearches={ui.siteSearches}
                                     suggestions={suggestionSources}
                                     commands={registry.entries(language)}
@@ -6552,6 +6558,7 @@ function BrowserApp() {
                     softInput={quickOpenSoft}
                     reducedMotion={reducedMotion}
                     engine={ui.searchEngine}
+                    remoteScope={remoteScope}
                     siteSearches={ui.siteSearches}
                     value={
                       quickOpenEdit && targetUrl !== NEW_TAB_URL
@@ -7179,6 +7186,22 @@ function BrowserApp() {
                                 );
                               }
                             )}
+                          </SettingsGroup>
+                          <SettingsGroup>
+                            <SettingsRow
+                              last
+                              title={tr("browsing.remoteSuggestions")}
+                              summary={tr("browsing.remoteSuggestionsHelp")}
+                            >
+                              <Switch
+                                accessibilityLabel={tr("browsing.remoteSuggestions")}
+                                disabled={!uiHydrated}
+                                value={ui.remoteSuggestions}
+                                onValueChange={(enabled) => updateUi({ type: "setRemoteSuggestions", enabled })}
+                                trackColor={{ false: theme.switchOff, true: theme.accent }}
+                                thumbColor={theme.surfaceElevated}
+                              />
+                            </SettingsRow>
                           </SettingsGroup>
                           <SiteSearchSettings
                             entries={ui.siteSearches}

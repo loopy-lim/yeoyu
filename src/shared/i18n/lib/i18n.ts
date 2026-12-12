@@ -108,6 +108,8 @@ const en = {
   "language.device": "Device language: {{language}}",
   "browsing.searchEngine": "SEARCH ENGINE",
   "browsing.searchEngineHelp": "Used for address-bar queries.",
+  "browsing.remoteSuggestions": "Show online search suggestions",
+  "browsing.remoteSuggestionsHelp": "Send text as you type to Google, Naver or DuckDuckGo, depending on your search engine. Off in private tabs and for custom engines.",
   "browsing.siteSearch": "SITE SEARCH",
   "browsing.siteSearchHelp":
     "Type a keyword and a space in the address field to search a site, like \"gh rustra\".",
@@ -982,6 +984,7 @@ const en = {
   "address.placeholder": "Search or enter URL",
   "address.siteSearchHint": "Search {{label}} ({{keyword}})",
   "address.siteSearchTab": "Press Tab · {{keyword}}",
+  "address.searchWith": "Search {{provider}} for {{title}}",
   "address.switchTab": "Switch to tab",
   "address.go": "Go to {{title}}",
 } as const;
@@ -1084,6 +1087,8 @@ const ko: { [K in keyof typeof en]: string } = {
   "language.device": "기기 언어: {{language}}",
   "browsing.searchEngine": "검색 엔진",
   "browsing.searchEngineHelp": "주소창에서 검색할 때 사용합니다.",
+  "browsing.remoteSuggestions": "온라인 검색어 제안 표시",
+  "browsing.remoteSuggestionsHelp": "입력 중인 내용을 선택한 검색 엔진(Google, Naver, DuckDuckGo)에 보냅니다. 비공개 탭이나 직접 추가한 검색 엔진에서는 보내지 않습니다.",
   "browsing.siteSearch": "사이트 검색",
   "browsing.siteSearchHelp":
     "주소창에서 키워드와 공백으로 사이트 검색을 씁니다. 예: \"gh rustra\"",
@@ -1956,6 +1961,7 @@ const ko: { [K in keyof typeof en]: string } = {
   "address.placeholder": "검색하거나 URL 입력",
   "address.siteSearchHint": "{{label}} 검색 ({{keyword}})",
   "address.siteSearchTab": "Tab · {{keyword}}",
+  "address.searchWith": "{{provider}}에서 {{title}} 검색",
   "address.switchTab": "탭으로 전환",
   "address.go": "{{title}}{{ro}} 이동",
 };
