@@ -10,6 +10,11 @@ const rules = sanitizeSpaceRoutes([
 ]);
 const live = orderedRoutes(rules, ["work", "docs", "status"].map(id => ({ id })));
 
+test("destination highlighting and the saved rule follow the same selection", () => {
+  const result = Bun.spawnSync([process.execPath, `${import.meta.dir}/fixtures/space-route-settings.tsx`]);
+  if (result.exitCode !== 0) throw Error(result.stderr.toString());
+});
+
 test("the most specific live HTTP(S) hostname rule wins", () => {
   for (const [url, target] of [
     ["https://STATUS.Example.COM.:9443/p?q=1#state", "status"],

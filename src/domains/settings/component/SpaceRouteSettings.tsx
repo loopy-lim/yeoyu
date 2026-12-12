@@ -3,6 +3,7 @@ import { Pressable, Text, TextInput, View } from "react-native";
 import { SettingsGroup, settingsClasses as c } from "./kit";
 import { normalizeRoutePattern, type SpaceRoute } from "@/domains/workspaces/lib/spaceRoutes";
 import { useI18n } from "@/shared/i18n/component/i18nContext";
+import { cn } from "@/shared/ui/lib/cn";
 
 export function SpaceRouteSettings({ rules, spaces, activeId, disabled, onChange }: {
   rules: SpaceRoute[]; spaces: readonly { id: string; name: string }[]; activeId?: string;
@@ -19,7 +20,7 @@ export function SpaceRouteSettings({ rules, spaces, activeId, disabled, onChange
   const reset = () => { setEditing(null); setInput(""); setChosen(undefined); };
   const button = (label: string, press: () => void, blocked = false, description = label) => (
     <Pressable accessibilityRole="button" accessibilityLabel={description} accessibilityState={{ disabled: disabled || blocked }}
-      disabled={disabled || blocked} onPress={press} className={`${c.action} min-h-[48px] ${disabled || blocked ? "opacity-disabled" : ""}`}>
+      disabled={disabled || blocked} onPress={press} className={cn(c.action, "min-h-[48px]", (disabled || blocked) && "opacity-disabled")}>
       <Text className="text-accent-strong">{label}</Text>
     </Pressable>
   );
@@ -39,7 +40,9 @@ export function SpaceRouteSettings({ rules, spaces, activeId, disabled, onChange
     <Text className={c.rowTitle}>{tr("routes.destination")}</Text>
     <View className="flex-row flex-wrap gap-sm">{spaces.map(space => <Pressable key={space.id} accessibilityRole="radio"
       accessibilityState={{ checked: workspaceId === space.id, disabled }} disabled={disabled} onPress={() => setChosen(space.id)}
-      className={`${c.chip} min-h-[48px] ${workspaceId === space.id ? c.chipSelected : ""}`}><Text className="text-ink">{space.name}</Text></Pressable>)}</View>
+      className={cn(c.chip, "min-h-[48px]", workspaceId === space.id && c.chipSelected)}>
+      <Text className="text-ink">{space.name}</Text>
+    </Pressable>)}</View>
     <View className="flex-row flex-wrap gap-sm">
       {button(tr("common.save"), () => {
         if (!valid || !workspaceId) return;
