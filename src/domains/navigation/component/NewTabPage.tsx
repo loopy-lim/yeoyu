@@ -332,10 +332,10 @@ export function NewTabPage({
                     {draftError}
                   </Text>
                 ) : null}
-                <View className="flex-row gap-md">
+                <View className="flex-row flex-wrap gap-md">
                   <UnikitButton
                     variant="secondary"
-                    className="flex-1"
+                    className="grow"
                     accessibilityLabel={tr("common.cancel")}
                     onPress={cancelAdding}
                   >
@@ -343,7 +343,7 @@ export function NewTabPage({
                   </UnikitButton>
                   <UnikitButton
                     variant="default"
-                    className="flex-1"
+                    className="grow"
                     disabled={!draftUrl.trim()}
                     accessibilityLabel={tr("chrome.addShortcut")}
                     onPress={submitShortcut}
