@@ -1,15 +1,15 @@
 use std::collections::{HashMap, HashSet};
 
-use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use unikit_bridge::{Result, UnikitError};
+
+use crate::{CoreError, Result};
 
 pub const SNAPSHOT_VERSION: u32 = 1;
 /// Bumped when default chords change in a way that existing installs must
 /// remap. v1: ⌘D favorites→pins. v2: Arc N-family. v3: clear/zoom/space/markdown.
 pub const CURRENT_KEYMAP_VERSION: u32 = 5;
 
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Workspace {
     pub id: String,
@@ -40,7 +40,7 @@ pub(crate) fn valid_space_color(color: &str) -> bool {
             && color[1..].chars().all(|c| c.is_ascii_hexdigit()))
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Tab {
     pub id: String,
@@ -84,7 +84,7 @@ pub struct Tab {
     pub updated_at: u64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Bookmark {
     pub id: String,
@@ -99,7 +99,7 @@ pub struct Bookmark {
     pub folder_id: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct BookmarkFolder {
     pub id: String,
@@ -112,7 +112,7 @@ pub struct BookmarkFolder {
     pub parent_folder_id: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SavedPane {
     pub title: String,
     pub url: String,
@@ -122,7 +122,7 @@ fn half_share() -> u32 {
     500
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SplitGroup {
     pub id: String,
@@ -144,7 +144,7 @@ pub struct SplitGroup {
     pub cross_ratio_milli: u32,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct KeyBinding {
     pub key: String,
@@ -185,7 +185,7 @@ impl KeyBinding {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
     pub version: u32,
@@ -1906,8 +1906,8 @@ fn next_id(ids: &[&str], prefix: &str) -> Result<u64> {
         .ok_or_else(|| domain_error("numeric ID space exhausted"))
 }
 
-fn domain_error(message: &str) -> UnikitError {
-    UnikitError::custom("browser.invalid_state", message)
+fn domain_error(message: &str) -> CoreError {
+    CoreError::custom("browser.invalid_state", message)
 }
 
 fn validate_folder_parent(
