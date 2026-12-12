@@ -23,6 +23,26 @@ test("an unreadable settings store must not hydrate and overwrite saved preferen
   expect(writes).toEqual([]);
 });
 
+test("toolbar keeps hidden buttons in order across restart and resets independently of colors", async () => {
+  const toolbar = [...defaultUiPreferences.toolbar].reverse().map((item) => ({ ...item, visible: item.id !== "forward" }));
+  const custom = reduceUiPreferences(defaultUiPreferences, { type: "setToolbar", toolbar });
+  let saved = "";
+  await saveUiPreferences(async (json) => { saved = json; }, custom);
+  const restored = await loadUiPreferences(async () => saved);
+  expect(restored.toolbar).toEqual(toolbar);
+  for (const type of ["toggleSidebar", "toggleToolbar", "resetColors"] as const) {
+    expect(reduceUiPreferences(restored, { type }).toolbar).toEqual(toolbar);
+  }
+  expect(reduceUiPreferences(restored, { type: "resetLayout" }).toolbar).toEqual(defaultUiPreferences.toolbar);
+  for (const invalid of [undefined, null, [], [...toolbar.slice(1), toolbar[1]],
+    [null, ...toolbar.slice(1)], [{ id: "split", visible: 1 }, ...toolbar.slice(1)],
+    [{ id: "bogus", visible: true }, ...toolbar.slice(1)]]) {
+    const loaded = await loadUiPreferences(async () => JSON.stringify({ ...custom, toolbar: invalid, sidebarWidth: 288 }));
+    expect(loaded.toolbar).toEqual(defaultUiPreferences.toolbar);
+    expect(loaded.sidebarWidth).toBe(288);
+  }
+});
+
 test("hiding navigation survives reopening without collapsing the sidebar", async () => {
   const hidden = reduceUiPreferences(defaultUiPreferences, { type: "toggleToolbar" });
   const restored = reduceUiPreferences(hidden, { type: "showToolbar" });
