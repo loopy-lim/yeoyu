@@ -1,5 +1,6 @@
 import { phoneSize, size, space, TOUCH_TARGET } from "@/shared/ui/constants/theme";
 import { defaultFramePadding } from "@/domains/settings/lib/uiPreferences";
+import { defaultToolbar, type ToolbarLayout } from "@/domains/settings/lib/toolbar";
 
 // Touch-target policy runtime (issue #24). The baseline lives in
 // theme.ts (TOUCH_TARGET + phoneSize) so it stays next to the size tokens
@@ -12,63 +13,50 @@ export const LITTLE_ARC_PROMOTE_HEIGHT = 32;
 // px-lg (10dp * 2) + 14dp pin icon + 1dp border each side
 export const LITTLE_ARC_PROMOTE_COMPACT_WIDTH = 2 * space.lg + 14 + 2;
 
-/**
- * Horizontal budget remaining for the flex-1 AddressTrigger inside compact
- * `canvasToolbar` at `viewportWidth` (default outer frame horizontal padding +
- * 48dp rail + 4dp content margin + 2dp card border + compact px-md padding +
- * four 44dp icon buttons [back, forward, reload, split] + four 4dp gaps +
- * extension actions). Reader mode stays in the rail `+` menu and expanded
- * sidebar on compact windows. Keeping this at or above TOUCH_TARGET.floor
- * prevents the address trigger from collapsing into an untappable sliver on
- * 360-390dp phones.
- */
 export function compactToolbarAddressWidth(
   viewportWidth: number = COMPACT_TOOLBAR_VIEWPORT_WIDTH,
   extensionCount: number = 0,
   frameHorizontalDp: number = defaultFramePadding.left + defaultFramePadding.right,
+  toolbar: ToolbarLayout = defaultToolbar,
+  bottom = false,
 ): number {
-  const railColumn = size.rail + space.sm + 2;
-  const toolbarChrome = 2 * space.md + 4 * space.sm;
-  const iconButtons =
-    (4 + extensionCount) * phoneSize.iconButton + extensionCount * space.sm;
-  return (
-    viewportWidth -
-    frameHorizontalDp -
-    railColumn -
-    toolbarChrome -
-    iconButtons
-  );
+  const chrome = bottom
+    ? 2 * space.lg + phoneSize.iconButton + space.sm
+    : 2 * space.md + size.rail + space.sm + 2;
+  const icons = toolbar.filter(({ visible, id }) =>
+    visible && id !== "address" && id !== "extensions"
+  ).length;
+  return viewportWidth - frameHorizontalDp - chrome -
+    (icons + extensionCount) * (phoneSize.iconButton + space.sm);
 }
 
-/**
- * Maximum ExtensionActionsBar buttons that fit inside compact `canvasToolbar`
- * while keeping AddressTrigger at or above TOUCH_TARGET.floor. Overflowing
- * actions stay accessible in the expanded sidebar and rail `+` menu.
- */
+
 export function compactToolbarMaxExtensions(
   viewportWidth: number = COMPACT_TOOLBAR_VIEWPORT_WIDTH,
   frameHorizontalDp: number = defaultFramePadding.left + defaultFramePadding.right,
+  toolbar: ToolbarLayout = defaultToolbar,
+  bottom = false,
 ): number {
-  const baseBudget = compactToolbarAddressWidth(
-    viewportWidth,
-    0,
-    frameHorizontalDp,
-  );
-  if (baseBudget < TOUCH_TARGET.floor) return 0;
-  return Math.floor(
-    (baseBudget - TOUCH_TARGET.floor) / (phoneSize.iconButton + space.sm),
-  );
+  const available = compactToolbarAddressWidth(viewportWidth, 0, frameHorizontalDp, toolbar, bottom);
+  const address = toolbar.some(({ id, visible }) => id === "address" && visible);
+  const free = address ? available - TOUCH_TARGET.floor : available + space.sm;
+  return Math.max(0, Math.floor(free / (phoneSize.iconButton + space.sm)));
 }
 
-export function compactToolbarVisibleExtensions<T>(
+export function compactToolbarItems<T>(
   actions: readonly T[],
-  viewportWidth: number = COMPACT_TOOLBAR_VIEWPORT_WIDTH,
-  frameHorizontalDp: number = defaultFramePadding.left + defaultFramePadding.right,
-): T[] {
-  return actions.slice(
-    0,
-    compactToolbarMaxExtensions(viewportWidth, frameHorizontalDp),
-  );
+  { width, frame, toolbar, bottom, canToggleReader }: {
+    width: number;
+    frame: number;
+    toolbar: ToolbarLayout;
+    bottom: boolean;
+    canToggleReader: boolean;
+  },
+) {
+  const slots = compactToolbarMaxExtensions(width, frame, toolbar, bottom);
+  const showReader = bottom && canToggleReader && slots > 0 &&
+    toolbar.some(({ id, visible }) => id === "address" && visible);
+  return { actions: actions.slice(0, slots - Number(showReader)), showReader };
 }
 
 /**

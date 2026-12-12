@@ -176,8 +176,7 @@ import { SpaceColorPicker } from "@/domains/workspaces/component/SpaceColorPicke
 import type { SpacePalette } from "@/domains/workspaces/lib/spacePalette";
 import { initialSpacePalette, spacePaletteColor, motion as motionTokens, phoneSize, resolveTheme, size, space } from "@/shared/ui/constants/theme";
 import {
-  compactToolbarMaxExtensions,
-  compactToolbarVisibleExtensions,
+  compactToolbarItems,
   denseVerticalHitSlop,
   hitSlopForTarget,
   iconButtonHitSlop,
@@ -3510,14 +3509,15 @@ function BrowserApp() {
       : 0;
   const toolbarControls = (inSidebar: boolean) => {
     const compact = compactWindow && !inSidebar;
-    const spareSlots = compactToolbarMaxExtensions(windowWidth, canvasToolbarFrameDp);
-    const showReader = !compact || (bottomChrome && canToggleReader && spareSlots > 0);
-    const actions = compact
-      ? compactToolbarVisibleExtensions(
-          extensionActions, windowWidth,
-          canvasToolbarFrameDp + (showReader ? phoneSize.iconButton + space.sm : 0)
-        )
-      : extensionActions;
+    const { actions, showReader } = compact
+      ? compactToolbarItems(extensionActions, {
+          width: windowWidth - safeInsets.left - safeInsets.right,
+          frame: canvasToolbarFrameDp,
+          toolbar: ui.toolbar,
+          bottom: bottomChrome,
+          canToggleReader,
+        })
+      : { actions: extensionActions, showReader: true };
     return ui.toolbar.map(({ id, visible }) => {
       if (!visible) return null;
       switch (id) {

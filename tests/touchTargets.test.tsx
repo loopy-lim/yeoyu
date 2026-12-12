@@ -6,12 +6,13 @@ import { URL } from "node:url";
 import { resolveTestClassNames } from "./uniwindTestHarness";
 import { phoneSize, size, space, themes, TOUCH_TARGET } from "../src/shared/ui/constants/theme";
 import { defaultFramePadding } from "../src/domains/settings/lib/uiPreferences";
+import { defaultToolbar } from "../src/domains/settings/lib/toolbar";
 import {
   COMPACT_TOOLBAR_VIEWPORT_WIDTH,
   compactLittleArcAddressWidth,
   compactToolbarAddressWidth,
   compactToolbarMaxExtensions,
-  compactToolbarVisibleExtensions,
+  compactToolbarItems,
   denseVerticalHitSlop,
   failedTouchTargetGates,
   hitSlopForTarget,
@@ -123,13 +124,46 @@ test("every phone-tier primary control passes the touch-target gates", () => {
   expect(app).toContain("c.littleArcToolbarCompact");
   expect(app).toContain("c.littleArcActionsCompact");
   expect(app).toContain("littleArcPromoteHitSlop(compactWindow)");
-  expect(app).toContain("compactToolbarVisibleExtensions(");
+  expect(app).toContain("compactToolbarItems(extensionActions,");
   expect(bar).not.toContain("hitSlopForTarget(size.iconButton)");
   expect(collections).not.toContain("hitSlopForTarget(36)");
   expect(extensionBar).not.toContain("hitSlop={8}");
   expect(addressTrigger).not.toContain("hitSlop={8}");
   expect(appClasses.spaceHeader).toContain("min-h-space-header");
   expect(appClasses.spaceHeader).not.toContain("min-h-[32px]");
+});
+
+const compactLayout = {
+  width: COMPACT_TOOLBAR_VIEWPORT_WIDTH,
+  frame: defaultFramePadding.left + defaultFramePadding.right,
+  toolbar: defaultToolbar,
+  bottom: false,
+  canToggleReader: false,
+};
+
+test("hidden controls release extension slots on both compact bars", () => {
+  const toolbar = defaultToolbar.map(({ id }) => ({
+    id, visible: id === "address" || id === "extensions",
+  }));
+  const actions = ["one", "two", "three", "four", "five", "six"];
+  for (const bottom of [false, true]) {
+    const layout = { ...compactLayout, toolbar, bottom };
+    expect(compactToolbarItems(["one"], layout).actions).toEqual(["one"]);
+    const items = compactToolbarItems(actions, { ...layout, canToggleReader: true });
+    expect(items.showReader).toBe(bottom);
+    const slots = items.actions.length + Number(items.showReader);
+    const address = (count: number) =>
+      compactToolbarAddressWidth(layout.width, count, layout.frame, toolbar, bottom);
+    expect(address(1)).toBe(bottom ? 224 : 222);
+    expect(address(slots)).toBeGreaterThanOrEqual(TOUCH_TARGET.floor);
+    expect(address(slots + 1)).toBeLessThan(TOUCH_TARGET.floor);
+  }
+  const onlyExtensions = toolbar.map(({ id }) => ({ id, visible: id === "extensions" }));
+  const items = compactToolbarItems(actions, {
+    ...compactLayout, toolbar: onlyExtensions, bottom: true, canToggleReader: true,
+  });
+  expect(items.showReader).toBe(false);
+  expect(items.actions).toEqual(actions.slice(0, 5));
 });
 
 test("compact canvasToolbar accounts for default frame padding and overflows extensions at 360dp", () => {
@@ -155,27 +189,15 @@ test("compact canvasToolbar accounts for default frame padding and overflows ext
     compactToolbarAddressWidth(COMPACT_TOOLBAR_VIEWPORT_WIDTH, 1),
   ).toBeLessThan(TOUCH_TARGET.floor);
   expect(compactToolbarMaxExtensions(COMPACT_TOOLBAR_VIEWPORT_WIDTH)).toBe(0);
-  expect(
-    compactToolbarVisibleExtensions(
-      ["ext-1", "ext-2"],
-      COMPACT_TOOLBAR_VIEWPORT_WIDTH,
-    ),
-  ).toEqual([]);
-  expect(
-    compactToolbarAddressWidth(
-      COMPACT_TOOLBAR_VIEWPORT_WIDTH,
-      compactToolbarVisibleExtensions(
-        ["ext-1", "ext-2"],
-        COMPACT_TOOLBAR_VIEWPORT_WIDTH,
-      ).length,
-    ),
-  ).toBeGreaterThanOrEqual(TOUCH_TARGET.floor);
+  const { actions } = compactToolbarItems(["ext-1", "ext-2"], compactLayout);
+  expect(actions).toEqual([]);
+  expect(compactToolbarAddressWidth(compactLayout.width, actions.length))
+    .toBeGreaterThanOrEqual(TOUCH_TARGET.floor);
 
   // Wider phones (390dp) retain room for one extension while keeping >=44dp.
   expect(compactToolbarMaxExtensions(390)).toBe(1);
-  expect(compactToolbarVisibleExtensions(["ext-1", "ext-2"], 390)).toEqual([
-    "ext-1",
-  ]);
+  expect(compactToolbarItems(["ext-1", "ext-2"], { ...compactLayout, width: 390 }).actions)
+    .toEqual(["ext-1"]);
   expect(compactToolbarAddressWidth(390, 1)).toBeGreaterThanOrEqual(
     TOUCH_TARGET.floor,
   );

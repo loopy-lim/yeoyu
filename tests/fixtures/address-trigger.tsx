@@ -6,11 +6,14 @@ import { readFileSync } from "node:fs";
 import { URL } from "node:url";
 import { parse } from "@babel/parser";
 import { sidebarAddressLabel } from "../../src/domains/workspaces/lib/sidebarModel";
+import { compactToolbarItems } from "../../src/shared/ui/lib/touchTargets";
+import { defaultToolbar } from "../../src/domains/settings/lib/toolbar";
 import type { BrowserSecurity } from "../../src/app/hooks/useBrowserWorkflows";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 mock.module("react-native", () => ({
   View: "View",
+  Image: "Image",
   Text: "Text",
   Pressable: "Pressable",
   Animated: { View: "View" },
@@ -31,9 +34,12 @@ const ast = parse(source, {
 const entries: string[] = [];
 const placements: boolean[] = [];
 let toolbarAddress = "";
+let toolbarExpression = "";
 let addressExpression = "";
 function visit(node: any) {
   if (!node || typeof node !== "object") return;
+  if (node.type === "VariableDeclarator" && node.id.name === "toolbarControls")
+    toolbarExpression = source.slice(node.init.start, node.init.end);
   if (node.type === "VariableDeclarator" && node.id.name === "addressValue")
     addressExpression = source.slice(node.init.start, node.init.end);
   if (node.type === "CallExpression" && node.callee.name === "toolbarControls")
@@ -118,6 +124,30 @@ const labels = (tree: ReactTestRenderer) =>
   tree.root
     .findAllByType("Text" as React.ElementType)
     .map((node) => node.children.join(""));
+
+test("App keeps an installed extension beside the address when navigation is hidden", async () => {
+  const { ExtensionActionsBar } = await import("../../src/domains/extensions/component/ExtensionActionsBar");
+  const compiled = require("@babel/core").transformSync(`const render = ${toolbarExpression};`, {
+    filename: "App.tsx", babelrc: false, configFile: false,
+    presets: [require.resolve("@react-native/babel-preset")],
+  }).code;
+  const toolbar = defaultToolbar.map(({ id }) => ({
+    id, visible: id === "address" || id === "extensions",
+  }));
+  const bindings = {
+    React, require, View: "View", ExtensionActionsBar, AddressTrigger, compactToolbarItems,
+    ui: { toolbar }, compactWindow: true, windowWidth: 360, canvasToolbarFrameDp: 20,
+    safeInsets: { left: 0, right: 0 }, canToggleReader: false, target: null, addressValue: "",
+    extensionActions: [{ id: "example", name: "Example", actionEnabled: true, icon: "", badge: "" }],
+    openExtensionAction: () => {},
+  };
+  const controls = new Function(...Object.keys(bindings), "bottomChrome", compiled + "\nreturn render(false);");
+  for (const bottom of [false, true]) {
+    const tree = await mount(<>{controls(...Object.values(bindings), bottom)}</>);
+    const buttons = tree.root.findAllByType("Pressable" as React.ElementType);
+    expect(buttons.some((button) => button.props.accessibilityLabel?.includes("Example"))).toBe(true);
+  }
+});
 
 test("expanded and compact App addresses show verified trust while displaying a short host", async () => {
   expect(placements).toEqual([true, false, false]);
