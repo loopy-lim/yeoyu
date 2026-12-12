@@ -150,7 +150,7 @@ test("hidden controls release extension slots on both compact bars", () => {
     const layout = { ...compactLayout, toolbar, bottom };
     expect(compactToolbarItems(["one"], layout).actions).toEqual(["one"]);
     const items = compactToolbarItems(actions, { ...layout, canToggleReader: true });
-    expect(items.showReader).toBe(bottom);
+    expect(items.showReader).toBe(false);
     const slots = items.actions.length + Number(items.showReader);
     const address = (count: number) =>
       compactToolbarAddressWidth(layout.width, count, layout.frame, toolbar, bottom);
@@ -164,6 +164,17 @@ test("hidden controls release extension slots on both compact bars", () => {
   });
   expect(items.showReader).toBe(false);
   expect(items.actions).toEqual(actions.slice(0, 5));
+});
+
+test("reader mode only uses a slot left after visible extensions", () => {
+  const layout = { ...compactLayout, bottom: true, width: 400, canToggleReader: true };
+  expect(compactToolbarItems(["installed"], layout))
+    .toEqual({ actions: ["installed"], showReader: false });
+  expect(compactToolbarItems(["installed"], { ...layout, width: 440 }))
+    .toEqual({ actions: ["installed"], showReader: true });
+  const toolbar = defaultToolbar.map(({ id }) => ({ id, visible: id !== "extensions" }));
+  expect(compactToolbarItems(["installed"], { ...layout, toolbar }))
+    .toEqual({ actions: [], showReader: true });
 });
 
 test("compact canvasToolbar accounts for default frame padding and overflows extensions at 360dp", () => {

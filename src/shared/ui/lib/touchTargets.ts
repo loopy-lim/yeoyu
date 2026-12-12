@@ -54,9 +54,12 @@ export function compactToolbarItems<T>(
   },
 ) {
   const slots = compactToolbarMaxExtensions(width, frame, toolbar, bottom);
-  const showReader = bottom && canToggleReader && slots > 0 &&
+  const visibleActions = toolbar.some(({ id, visible }) => id === "extensions" && visible)
+    ? actions.slice(0, slots)
+    : [];
+  const showReader = bottom && canToggleReader && slots > visibleActions.length &&
     toolbar.some(({ id, visible }) => id === "address" && visible);
-  return { actions: actions.slice(0, slots - Number(showReader)), showReader };
+  return { actions: visibleActions, showReader };
 }
 
 /**
