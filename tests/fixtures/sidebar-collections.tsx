@@ -1,7 +1,7 @@
 import { afterEach, expect, mock, test } from "bun:test";
 import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import "../uniwindTestHarness";
+import { resolveTestClassNames } from "../uniwindTestHarness";
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 mock.module("react-native", () => ({
   View: "View",
@@ -14,6 +14,7 @@ mock.module("react-native", () => ({
     React.createElement(
       "NativeList",
       props,
+      props.ListHeaderComponent,
       props.data
         .slice(0, props.initialNumToRender)
         .map((item: unknown, index: number) =>
@@ -29,6 +30,7 @@ mock.module("react-native-svg", () => ({ default: "Svg", Path: "Path" }));
 const { SplitSidebarItem, SidebarFolderItem, SidebarPageMenu } = await import(
   "../../src/domains/workspaces/component/SidebarCollections"
 );
+const { RailList } = await import("../../src/domains/workspaces/component/RailList");
 const { SidebarLayer } = await import("../../src/domains/workspaces/component/SidebarInteraction");
 const { Favicon } = await import("../../src/domains/navigation/component/Favicon");
 const trees: ReactTestRenderer[] = [];
@@ -81,6 +83,19 @@ const pair = {
 };
 const buttons = (tree: ReactTestRenderer) =>
   tree.root.findAllByType("Pressable" as React.ElementType);
+
+test("a short rail scrolls actions with tabs and restores the pinned groups when tall", async () => {
+  const tree = await mount(
+    <RailList data={[]} renderItem={() => null} bookmarks="bookmarks" header="tabs" actions="actions" />
+  );
+  const container = tree.root.findByType("View" as React.ElementType);
+  for (const height of [160, 170, 640, 60]) {
+    await act(() => container.props.onLayout({ nativeEvent: { layout: { height } } }));
+    const list = tree.root.findByType("NativeList" as React.ElementType);
+    expect(list.children).toEqual(height === 640 ? ["tabs"] : ["bookmarks", "tabs", "actions"]);
+    expect(tree.root.findAllByType("ScrollView" as React.ElementType)).toHaveLength(height === 640 ? 1 : 0);
+  }
+});
 
 test("collapsed pair has one target, places focused favicon in front, and never persists private favicons", async () => {
   let opens = 0;
@@ -154,6 +169,13 @@ test("folder icon reflects disclosure and count is bounded without losing its ac
     .props.d;
   expect(buttons(tree)[0]!.props.accessibilityLabel).toContain("123");
   expect(buttons(tree)[0]!.props.accessibilityState.expanded).toBe(false);
+  const badge = tree.root
+    .findAllByType("Text" as React.ElementType)
+    .find((node) => node.children.join("") === "99+")!.parent!;
+  expect(resolveTestClassNames(badge.props.className).alignSelf).toBe("center");
+  expect(resolveTestClassNames(buttons(tree)[0]!.props.className).alignItems).toBe(
+    "center"
+  );
   await act(() => tree.update(<SidebarFolderItem {...props} open />));
   expect(
     tree.root.findAllByType("Path" as React.ElementType)[0]!.props.d

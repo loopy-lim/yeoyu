@@ -1,6 +1,7 @@
 import { afterEach, expect, mock, test } from "bun:test";
 import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { resolveTestClassNames } from "../uniwindTestHarness";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let reply = JSON.stringify({ busy: false, catalog: [], extensions: [] });
@@ -223,4 +224,19 @@ test("compatibility or permission rejection preserves the link, reports failure 
   installBehavior = async () => reply;
   await press();
   expect(installRequests).toEqual([source, source]);
+});
+
+test("extension cards keep their own padding and gap over the settings group neutralizers", async () => {
+  await mount();
+  const cards = tree!.root
+    .findAllByType("View" as React.ElementType)
+    .filter((node) => String(node.props.className).includes("p-xxl gap-lg"));
+  expect(cards.length).toBeGreaterThan(0);
+  for (const card of cards) {
+    const resolved = resolveTestClassNames(card.props.className);
+    expect(
+      Object.keys(resolved).filter((key) => /gap|padding/i.test(key)).sort()
+    ).toEqual(["gap", "padding"]);
+    expect(resolved).toMatchObject({ padding: 16, gap: 10 });
+  }
 });

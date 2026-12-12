@@ -45,7 +45,7 @@ const c = {
   headerTitleRow: "flex-row items-center gap-md flex-1 min-w-0",
   title: "text-[20px] font-bold text-ink",
   statusPill:
-    "px-md py-xs rounded-chip bg-sunken border border-hairline flex-row items-center gap-sm",
+    "px-md py-xs rounded-chip bg-sunken border border-hairline flex-row items-center gap-sm native:self-center",
   statusText: "text-small font-semibold text-ink-muted",
   retryButton:
     "min-h-[32px] px-lg rounded-control bg-sunken border border-hairline justify-center active:bg-sunken-strong",

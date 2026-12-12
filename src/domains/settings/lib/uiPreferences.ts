@@ -1,4 +1,4 @@
-import { readSpacePalettes, type SpacePalette } from "@/domains/workspaces/lib/spacePalette";
+import { readSpacePalettes, type SpaceStyle } from "@/domains/workspaces/lib/spacePalette";
 import { clampSidebarWidth } from "@/domains/workspaces/lib/sidebarSizing";
 import { defaultToolbar, readToolbar, type ToolbarLayout } from "./toolbar";
 
@@ -7,6 +7,34 @@ export type ColorSource = "appearance" | "space" | "custom";
 export type ColorMode = "system" | "light" | "dark";
 export type ResolvedColorMode = Exclude<ColorMode, "system">;
 export type LanguagePreference = "system" | "ko" | "en";
+
+export type ThemePreset = {
+  appearance: Appearance;
+  colorMode: ColorMode;
+  colorSource: ColorSource;
+  customColor?: string;
+};
+
+export function currentThemePreset(ui: UiPreferences): ThemePreset {
+  return {
+    appearance: ui.appearance,
+    colorMode: ui.colorMode ?? "system",
+    colorSource: ui.colorSource ?? "space",
+    customColor: ui.customColor,
+  };
+}
+
+function readThemePreset(value: unknown): ThemePreset | undefined {
+  if (!value || typeof value !== "object") return;
+  const { appearance, colorMode, colorSource, customColor } = value as Partial<ThemePreset>;
+  if (appearance !== "lavender" && appearance !== "warm") return;
+  if (colorMode !== "system" && colorMode !== "light" && colorMode !== "dark") return;
+  const color = normalizeCustomColor(customColor);
+  if (colorSource === "space" || colorSource === "appearance")
+    return { appearance, colorMode, colorSource, customColor: color ?? undefined };
+  if (colorSource === "custom" && color)
+    return { appearance, colorMode, colorSource, customColor: color };
+}
 
 export function normalizeLanguage(value: unknown): LanguagePreference {
   return value === "ko" || value === "en" ? value : "system";
@@ -219,11 +247,14 @@ export interface UiPreferences {
   // Missing fields preserve the original behavior: follow the current Space.
   colorSource?: ColorSource;
   customColor?: string;
-  spacePalettes?: Record<string, SpacePalette>;
+  spacePalettes?: Record<string, SpaceStyle>;
+  savedTheme?: ThemePreset;
   fullscreen: boolean;
   autoPictureInPicture: boolean;
+  externalLinksInLittleArc: boolean;
   searchEngine: SearchEngine;
   siteSearches: SiteSearchEntry[];
+  remoteSuggestions: boolean;
   boosts: SiteBoost[];
   newTabShortcuts: NewTabShortcut[];
   framePx: FramePadding;
@@ -254,13 +285,17 @@ export type UiPreferenceAction =
   | { type: "setColorMode"; colorMode: ColorMode }
   | { type: "setColorSource"; source: ColorSource }
   | { type: "setCustomColor"; color: string }
-  | { type: "setSpacePalette"; id: string; palette: SpacePalette | null }
+  | { type: "setSpacePalette"; id: string; palette: SpaceStyle | null }
+  | { type: "saveTheme" }
+  | { type: "applyTheme"; preset: ThemePreset }
   | { type: "resetColors" }
   | { type: "resetLayout" }
   | { type: "setFullscreen"; fullscreen: boolean }
   | { type: "setAutoPictureInPicture"; enabled: boolean }
+  | { type: "setExternalLinksInLittleArc"; enabled: boolean }
   | { type: "setSearchEngine"; searchEngine: SearchEngine }
   | { type: "setSiteSearches"; siteSearches: SiteSearchEntry[] }
+  | { type: "setRemoteSuggestions"; enabled: boolean }
   | { type: "setBoosts"; boosts: SiteBoost[] }
   | { type: "setNewTabShortcuts"; shortcuts: NewTabShortcut[] }
   | { type: "setFramePx"; side: FrameSide; value: number }
@@ -279,8 +314,10 @@ export const defaultUiPreferences: UiPreferences = {
   colorMode: "system",
   fullscreen: true,
   autoPictureInPicture: true,
+  externalLinksInLittleArc: true,
   searchEngine: "google",
   siteSearches: [],
+  remoteSuggestions: false,
   boosts: [],
   newTabShortcuts: [],
   framePx: { ...defaultFramePadding },
@@ -347,15 +384,9 @@ export function reduceUiPreferences(
   action: UiPreferenceAction
 ): UiPreferences {
   if (action.type === "restore") {
-    // Hydration can race an external launch: a cold boot from another app's
-    // link can set the live overlay marker before the async preferences read
-    // resolves. The marker set since boot outranks the stored one, which
-    // describes the dead session being replaced.
-    return preferences.littleArcActiveTabId
-      ? {
-          ...action.preferences,
-          littleArcActiveTabId: preferences.littleArcActiveTabId,
-        }
+    const livePreviewId = preferences.littleArcActiveTabId;
+    return livePreviewId
+      ? { ...action.preferences, littleArcActiveTabId: livePreviewId }
       : action.preferences;
   }
   if (action.type === "setSidebarPanel") {
@@ -391,8 +422,16 @@ export function reduceUiPreferences(
     else delete spacePalettes[action.id];
     return { ...preferences, spacePalettes };
   }
+  if (action.type === "saveTheme")
+    return { ...preferences, savedTheme: currentThemePreset(preferences) };
+  if (action.type === "applyTheme") {
+    const preset = readThemePreset(action.preset);
+    if (!preset) return preferences;
+    const savedTheme = preferences.savedTheme ?? currentThemePreset(preferences);
+    return { ...preferences, ...preset, savedTheme };
+  }
   if (action.type === "resetColors") {
-    const { colorSource: _source, customColor: _color, ...rest } = preferences;
+    const { colorSource: _source, customColor: _color, savedTheme: _saved, ...rest } = preferences;
     return { ...rest, appearance: defaultUiPreferences.appearance, colorMode: "system" };
   }
   if (action.type === "resetLayout") {
@@ -428,6 +467,9 @@ export function reduceUiPreferences(
   if (action.type === "setAutoPictureInPicture") {
     return { ...preferences, autoPictureInPicture: action.enabled };
   }
+  if (action.type === "setExternalLinksInLittleArc") {
+    return { ...preferences, externalLinksInLittleArc: action.enabled };
+  }
   if (action.type === "setSearchEngine") {
     return { ...preferences, searchEngine: resolveSearchEngine(action.searchEngine, preferences.siteSearches) };
   }
@@ -438,6 +480,8 @@ export function reduceUiPreferences(
   if (action.type === "setBoosts") {
     return { ...preferences, boosts: action.boosts };
   }
+  if (action.type === "setRemoteSuggestions")
+    return { ...preferences, remoteSuggestions: action.enabled };
   if (action.type === "setNewTabShortcuts") {
     return { ...preferences, newTabShortcuts: action.shortcuts };
   }
@@ -591,7 +635,9 @@ export async function loadUiPreferences(
       return {
         ...existing,
         toolbarHidden: prefs.toolbarHidden === true,
+        externalLinksInLittleArc: prefs.externalLinksInLittleArc !== false,
         colorMode: normalizeColorMode(prefs.colorMode),
+        savedTheme: readThemePreset(prefs.savedTheme),
         language: normalizeLanguage(prefs.language),
         ...(spacePalettes ? { spacePalettes } : {}),
         ...(colorSource ? { colorSource } : {}),
@@ -605,6 +651,7 @@ export async function loadUiPreferences(
         searchEngine: resolveSearchEngine(prefs.searchEngine, siteSearches),
         siteSearches,
         boosts: sanitizeBoosts(prefs.boosts),
+        remoteSuggestions: prefs.remoteSuggestions === true,
         newTabShortcuts: sanitizeNewTabShortcuts(prefs.newTabShortcuts),
         framePx: sanitizeFramePadding(prefs.framePx),
         sidebarWidth: sanitizeSidebarWidth(prefs.sidebarWidth),

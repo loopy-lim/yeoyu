@@ -31,6 +31,7 @@ export type ContentAction = "open" | "privateOpen" | "split" | "preview" | "down
 export function useBrowserWorkflows(options: {
   onError(message: string): void;
   onNotice(message: string): void;
+  externalLinksReady: boolean;
   onExternalTab(snapshot: Snapshot): void;
   onContentTab(snapshot: Snapshot, sourceId: string, mode: "tab" | "split" | "preview"): void;
   canPreviewTab?(tabId: string): boolean;
@@ -104,10 +105,8 @@ export function useBrowserWorkflows(options: {
     if (!ready) return;
     let live = true;
     const report = (error: unknown) => { if (live) callbacks.current.onError(String(error)); };
-    const drain = () => { void links.run().catch(report); };
     const valid = (id: string) => controller.snapshot?.tabs.some((tab) => tab.id === id && !tab.suspended) === true;
     const subscriptions = [
-      DeviceEventEmitter.addListener("BrowserExternalLinksChanged", drain),
       DeviceEventEmitter.addListener("BrowserSecurity", (event: BrowserSecurity) => {
         if (valid(event.tabId)) setSecurity((old) => ({ ...old, [event.tabId]: event }));
       }),
@@ -148,7 +147,6 @@ export function useBrowserWorkflows(options: {
       DeviceEventEmitter.addListener("BrowserSessionBlocked", (event: { tabId: string; reason: string }) => {
         if (valid(event.tabId)) callbacks.current.onError(`Page recovery paused: ${event.reason}. Use Reload to try again.`);
       }),
-      AppState.addEventListener("change", (state) => { if (state === "active") drain(); }),
     ];
     const unsubscribe = controller.subscribe(() => {
       const tabs = controller.snapshot?.tabs;
@@ -159,9 +157,20 @@ export function useBrowserWorkflows(options: {
         setReaderStates((old) => retainLiveTabs(old, activeIds));
       }
     });
-    drain();
     return () => { live = false; unsubscribe(); subscriptions.forEach((subscription) => subscription.remove()); };
-  }, [links, ready, settings]);
+  }, [ready, settings]);
+
+  useEffect(() => {
+    if (!ready || !options.externalLinksReady) return;
+    let live = true;
+    const drain = () => {
+      void links.run().catch(error => { if (live) callbacks.current.onError(String(error)); });
+    };
+    const changed = DeviceEventEmitter.addListener("BrowserExternalLinksChanged", drain);
+    const app = AppState.addEventListener("change", state => { if (state === "active") drain(); });
+    drain();
+    return () => { live = false; changed.remove(); app.remove(); };
+  }, [links, options.externalLinksReady, ready]);
 
   const saveConfig = useCallback((update: BrowserToolsUpdate) => settings.save(update), [settings]);
 

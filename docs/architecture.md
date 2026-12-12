@@ -65,6 +65,16 @@ Uniwind compiles Tailwind styles from `global.css`. Define shared variants with 
 
 [Theme](../src/shared/ui/constants/theme.ts) · [Contrast checks](../src/shared/ui/lib/themeGates.ts) · [Motion](../src/shared/ui/lib/motion.ts) · [Swipe rules](swipe-gestures-policy.md)
 
+#### Use window colors in UniKit components
+
+Import components from `@unikit-bridge/ui`. The `@source` rule in [global.css](../global.css) includes the package's default classes. `@theme inline` maps their colors to roles in the current `ThemeScope`. `<Separator />` and the border of `<Input />` use the window's `cardBorder` without a `className` override. The `border-input` utility avoids defining `--color-input`, which would override the font size of `text-input`. When introducing a color role, update the mapping and the [theme tests](../tests/themeScope.test.tsx) together.
+
+`@source` also activates the package's spacing and alignment. Settings cards use `gap-0 py-0` so rows meet at their dividers. Badges in centered rows override `native:self-start` with the matching prefix, `native:self-center`. Dialog buttons use `h-auto min-h-[44px]` to accommodate long labels. For cards with their own padding, merge classes with `cn` as in [ExtensionsSettings](../src/domains/extensions/component/ExtensionsSettings.tsx) rather than concatenating strings.
+
+- Build each Space's palette with `resolveTheme`. It starts from `themes[appearance]` or `darkThemes[appearance]` in the [app theme](../src/shared/ui/constants/theme.ts), then applies the selected color source. UniKit 0.6.0's `UnikitThemeProvider` manages light and dark modes but doesn't accept a palette per window. Add a new color role to the `Theme` type and both records.
+- Start with the package's `variant` for UniKit components. For browser controls, combine local CVA variants with [cn](../src/shared/ui/lib/cn.ts). It distinguishes font sizes such as `text-input` from text colors.
+- The npm package exports every component we use. Keep a single copy. Consider maintaining a registry copy only if a required component is absent from the package.
+
 ### Rust and TypeScript bindings
 
 [unikit.json](../unikit.json) configures the bindings. Don't edit generated files in `generated/` or `modules/unikit-jsi/` by hand. After [setup](development.md), regenerate and check them:

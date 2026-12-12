@@ -4,6 +4,7 @@ import { useResolveClassNames } from "uniwind";
 import { cn } from "@/shared/ui/lib/cn";
 
 const paths = {
+  tabs: ["M8 3h11a2 2 0 0 1 2 2v11", "M5 7h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"],
   sidebar: [
     "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
     "M9 3v18",

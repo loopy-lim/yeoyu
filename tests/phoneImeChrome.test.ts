@@ -14,6 +14,9 @@ const ast = parse(source, {
 });
 
 let liftStyle = "";
+let barVisible = "";
+let newTabHeight = "";
+let heightProp = "";
 let hostStart = -1;
 let hostEnd = -1;
 let bars: { name: string; start: number }[] = [];
@@ -25,6 +28,16 @@ function visit(node: any) {
     node.init
   )
     liftStyle = source.slice(node.init.start, node.init.end);
+  if (node.type === "VariableDeclarator" && node.id?.name === "dockedBarVisible")
+    barVisible = source.slice(node.init.start, node.init.end);
+  if (node.type === "VariableDeclarator" && node.id?.name === "newTabVisibleHeight")
+    newTabHeight = source.slice(node.init.start, node.init.end);
+  if (node.type === "JSXOpeningElement" && node.name?.name === "NewTabPage") {
+    const height = node.attributes.find(
+      (attribute: any) => attribute.name?.name === "visibleHeight"
+    )?.value?.expression;
+    if (height) heightProp = source.slice(height.start, height.end);
+  }
   if (node.type === "JSXOpeningElement" && node.name?.name === "PhoneBottomBar")
     bars.push({ name: "PhoneBottomBar", start: node.start });
   if (node.type === "JSXOpeningElement" && node.name?.name === "PhoneHybridBar")
@@ -95,7 +108,23 @@ test("both compact chrome bars mount inside the lift host", () => {
 test("the lift only mounts for the compact bottom chrome tiers", () => {
   // Tablets resolve phoneChromeLayout to "top" and never enter this gate,
   // so the transform cannot reach the tablet layout (issue #25 scope).
-  expect(enclosingGate).toContain("bottomChrome || hybridChrome");
-  expect(enclosingGate).toContain("!contentFullscreen");
-  expect(enclosingGate).toContain("!isLittleArc");
+  expect(enclosingGate).toContain("dockedBarVisible &&");
+  expect(barVisible).toContain("bottomChrome || hybridChrome");
+  expect(barVisible).toContain("!ui.toolbarHidden");
+  expect(barVisible).toContain("!contentFullscreen");
+  expect(barVisible).toContain("!isLittleArc");
+});
+
+test("the shortcut form stays above the lifted toolbar without reserving it twice", () => {
+  expect(heightProp).toBe("newTabVisibleHeight");
+  const height = new Function(
+    "inputViewport", "windowHeight", "keyboardInset", "dockedBarVisible",
+    "phoneSize", "safeInsets", "frameStyle",
+    `return (${newTabHeight});`
+  );
+  const chrome = [{ toolbar: 48 }, { bottom: 24 }, { paddingBottom: 10 }];
+  expect(height({ visibleHeight: 460 }, 800, 320, true, ...chrome)).toBe(378);
+  expect(height({}, 800, 320, true, ...chrome)).toBe(398);
+  expect(height({ visibleHeight: 460 }, 800, 320, false, ...chrome)).toBe(460);
+  expect(height({}, 800, 0, true, ...chrome)).toBe(800);
 });

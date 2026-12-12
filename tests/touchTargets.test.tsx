@@ -111,6 +111,9 @@ test("every phone-tier primary control passes the touch-target gates", () => {
   const collections = read("../src/domains/workspaces/component/SidebarCollections.tsx");
   const extensionBar = read("../src/domains/extensions/component/ExtensionActionsBar.tsx");
   const addressTrigger = read("../src/domains/navigation/component/AddressTrigger.tsx");
+  const externalLinksSwitch = app.match(/<(?:Haptic)?Switch\s+accessibilityLabel=\{tr\("browsing\.externalLinks"\)\}[\s\S]*?\/>/)?.[0];
+  expect(externalLinksSwitch).toContain("minWidth: TOUCH_TARGET.target");
+  expect(externalLinksSwitch).toContain("minHeight: TOUCH_TARGET.target");
   expect(app).toContain("toolbarLayerHeight(compactWindow)");
   expect(app).toContain("outputRange: [14 + toolbarLayerHeight(compactWindow), 14]");
   expect(app).toContain("outputRange: [0, -toolbarLayerHeight(compactWindow)]");

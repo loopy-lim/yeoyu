@@ -2,7 +2,7 @@ import { cva } from "class-variance-authority";
 import { cn } from "@/shared/ui/lib/cn";
 import { ThemeScope } from "@/shared/ui/component/ThemeScope";
 import React, { useMemo, useState } from "react";
-import { Pressable, Text, TextInput, useColorScheme, View } from "react-native";
+import { Alert, Pressable, Text, TextInput, useColorScheme, View } from "react-native";
 import { resolveTheme, WORKSPACE_PALETTE } from "@/shared/ui/constants/theme";
 import { useTheme } from "@/shared/ui/lib/themeContext";
 import { ChromeIcon } from "@/shared/ui/component/ChromeIcon";
@@ -10,7 +10,9 @@ import { useI18n } from "@/shared/i18n/component/i18nContext";
 import { SettingsGroup, settingsClasses } from "@/domains/settings/component/kit";
 import { defaultToolbar, minimalToolbar, type ToolbarLayout } from "../lib/toolbar";
 import {
+  currentThemePreset,
   normalizeCustomColor,
+  type ThemePreset,
   resolveColorMode,
   type PhoneChromeLayout,
   type ResolvedColorMode,
@@ -20,6 +22,8 @@ import {
 } from "@/domains/settings/lib/uiPreferences";
 
 const PRESETS = [...WORKSPACE_PALETTE, "#808080", "#202020"];
+const sage: ThemePreset = { appearance: "warm", colorMode: "light", colorSource: "custom", customColor: "#82b478" };
+const midnight: ThemePreset = { appearance: "lavender", colorMode: "dark", colorSource: "custom", customColor: "#7d94d4" };
 
 const c = {
   group: "",
@@ -67,9 +71,8 @@ export function AppearanceSettings({
   const { tr } = useI18n();
   const systemScheme = useColorScheme();
   const resolvedMode = resolveColorMode(ui.colorMode, systemScheme);
-  const [editorVersion, setEditorVersion] = useState(0);
-  // A new saved seed remounts the editor below, while ordinary app renders
-  // preserve the draft. Typing never changes the persisted appearance.
+  const [draft, setDraft] = useState<string | null>(null);
+  const initial = ui.customColor ?? WORKSPACE_PALETTE[0];
   const source = ui.colorSource ?? "space";
   const sourceDescriptions: Record<ColorSource, string> = {
     space: tr("color.spaceHelp", {
@@ -104,9 +107,72 @@ export function AppearanceSettings({
       </View>
     </Pressable>
   );
+  const action = (label: string, onPress: () => void, disabled = false) => {
+    const unavailable = !hydrated || disabled;
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: unavailable }}
+        disabled={unavailable}
+        onPress={unavailable ? undefined : onPress}
+        className={cn(settingsClasses.action, choiceClasses({ disabled: unavailable }))}
+      >
+        <Text className={c.text}>{label}</Text>
+      </Pressable>
+    );
+  };
+  const current = currentThemePreset(ui);
+  const matches = (preset: ThemePreset) =>
+    current.appearance === preset.appearance && current.colorMode === preset.colorMode &&
+    current.colorSource === preset.colorSource && current.customColor === preset.customColor;
+  const saved = ui.savedTheme;
+  const savedActive = !!saved && matches(saved);
+  const hasDraft = draft !== null && draft !== initial;
+  const apply = (preset: ThemePreset) => {
+    if (matches(preset)) return;
+    const confirm = () => {
+      onChange({ type: "applyTheme", preset });
+      setDraft(null);
+    };
+    const unsavedTheme = saved && !savedActive && !matches(sage) && !matches(midnight);
+    if (unsavedTheme || hasDraft) {
+      Alert.alert(tr("color.replaceColor"), tr("color.replaceColorHelp"), [
+        { text: tr("common.cancel"), style: "cancel" },
+        { text: tr("color.discardColor"), style: "destructive", onPress: confirm },
+      ]);
+      return;
+    }
+    confirm();
+  };
   return (
     <>
-      <SettingsGroup first className={c.group} heading={tr("color.mode")}>
+      <SettingsGroup first heading={tr("color.themes")}>
+        <View className={c.groupBody}>
+          <View className={c.choices}>
+            {choice(tr("color.sage"), matches(sage), () => apply(sage))}
+            {choice(tr("color.midnight"), matches(midnight), () => apply(midnight))}
+          </View>
+          <Text className={c.detail}>{tr("color.themeHelp")}</Text>
+          {hasDraft && (
+            <Text accessibilityLiveRegion="polite" className={c.detail}>
+              {tr("color.themeDraftHelp")}
+            </Text>
+          )}
+          <View className={c.choices}>
+            {saved && action(
+              tr(savedActive ? "color.themeApplied" : "color.restoreTheme"),
+              () => apply(saved),
+              savedActive
+            )}
+            {action(
+              tr(saved ? "color.replaceTheme" : "color.saveTheme"),
+              () => onChange({ type: "saveTheme" }),
+              hasDraft || savedActive
+            )}
+          </View>
+        </View>
+      </SettingsGroup>
+      <SettingsGroup className={c.group} heading={tr("color.mode")}>
         <View className={c.groupBody}>
           <View className={c.choices}>
             {(["system", "light", "dark"] as const).map((colorMode) => (
@@ -169,10 +235,14 @@ export function AppearanceSettings({
         </View>
       </SettingsGroup>
       <CustomColorEditor
-        key={`${ui.customColor ?? "unset"}:${editorVersion}`}
         ui={ui}
         hydrated={hydrated}
-        onChange={onChange}
+        draft={draft ?? initial}
+        setDraft={setDraft}
+        onApply={(color) => {
+          onChange({ type: "setCustomColor", color });
+          setDraft(null);
+        }}
         resolvedMode={resolvedMode}
       />
       <SettingsGroup className={cn(c.group, c.groupUnheaded)}>
@@ -180,21 +250,10 @@ export function AppearanceSettings({
           <Text className={cn(c.detail, "flex-1 min-w-[180px]")}>
             {tr("color.resetHelp")}
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            disabled={!hydrated}
-            accessibilityState={{ disabled: !hydrated }}
-            onPress={() => {
-              onChange({ type: "resetColors" });
-              setEditorVersion((version) => version + 1);
-            }}
-            className={cn(
-              settingsClasses.action,
-              choiceClasses({ disabled: !hydrated })
-            )}
-          >
-            <Text className={c.text}>{tr("color.reset")}</Text>
-          </Pressable>
+          {action(tr("color.reset"), () => {
+            onChange({ type: "resetColors" });
+            setDraft(null);
+          })}
         </View>
       </SettingsGroup>
       <ToolbarSettings
@@ -295,17 +354,20 @@ function ToolbarSettings({ layout, hydrated, onChange }: {
 function CustomColorEditor({
   ui,
   hydrated,
-  onChange,
+  draft,
+  setDraft,
+  onApply,
   resolvedMode,
 }: {
   ui: UiPreferences;
   hydrated: boolean;
-  onChange(action: UiPreferenceAction): void;
+  draft: string;
+  setDraft(value: string | null): void;
+  onApply(color: string): void;
   resolvedMode: ResolvedColorMode;
 }) {
   const initial = ui.customColor ?? WORKSPACE_PALETTE[0];
   const { tr } = useI18n();
-  const [draft, setDraft] = useState(initial);
   const color = normalizeCustomColor(draft);
   const preview = useMemo(
     () =>
@@ -363,7 +425,7 @@ function CustomColorEditor({
           maxLength={32}
           className={c.input}
           onSubmitEditing={() => {
-            if (hydrated && color) onChange({ type: "setCustomColor", color });
+            if (hydrated && color) onApply(color);
           }}
         />
         {!color && (
@@ -409,7 +471,7 @@ function CustomColorEditor({
             accessibilityRole="button"
             disabled={!hydrated || !color || applied}
             accessibilityState={{ disabled: !hydrated || !color || applied }}
-            onPress={() => color && onChange({ type: "setCustomColor", color })}
+            onPress={() => color && onApply(color)}
             className={cn(
               c.choice,
               choiceClasses({
@@ -426,7 +488,7 @@ function CustomColorEditor({
             accessibilityRole="button"
             disabled={!hydrated || draft === initial}
             accessibilityState={{ disabled: !hydrated || draft === initial }}
-            onPress={() => setDraft(initial)}
+            onPress={() => setDraft(null)}
             className={cn(
               c.choice,
               choiceClasses({ disabled: !hydrated || draft === initial })

@@ -38,6 +38,7 @@ import NativeSurface, {
 } from "@modules/browser-surface/src/BrowserSurfaceNativeComponent";
 import { controller } from "@/app/lib/controllerRuntime";
 import { focusBrowserWindow } from "@/domains/windows/lib/browserFocus";
+import { useBrowserPreferences } from "@/app/hooks/useBrowserPreferences";
 import { useBrowserWorkflows } from "@/app/hooks/useBrowserWorkflows";
 import { usePictureInPicture } from "@/domains/media/hooks/usePictureInPicture";
 import { useExternalPictureInPicture } from "@/domains/media/hooks/useExternalPictureInPicture";
@@ -74,6 +75,7 @@ import { retainLiveTabs, updateSitePreference } from "@/app/lib/browserWorkflows
 import { NavigationEventOrder } from "@/domains/navigation/lib/navigationEvents";
 import { NEW_TAB_URL } from "@/domains/tabs/constants/tabDefaults";
 import { useClosedTabs } from "@/domains/tabs/hooks/useClosedTabs";
+import { TabOverview } from "@/domains/tabs/component/TabOverview";
 import { favicons } from "@/domains/navigation/lib/favicons";
 import { platform } from "@/shared/platform/lib/platform";
 import { SyncSettingsSection } from "@/domains/sync/component/SyncSettingsSection";
@@ -92,16 +94,13 @@ import {
 import { CommandRegistry, type ProductCommand } from "@/domains/settings/lib/commandRegistry";
 import { KeyboardSettings } from "@/domains/settings/component/KeyboardSettings";
 import {
-  defaultUiPreferences,
   resolveColorMode,
   resolvePhoneChromeLayout,
   FRAME_PX_MAX,
   FRAME_PX_MIN,
   FRAME_PX_STEP,
   FRAME_SIDES,
-  loadUiPreferences,
   normalizeBoostHost,
-  reduceUiPreferences,
   type PermissionKind,
 } from "@/domains/settings/lib/uiPreferences";
 import { peekToolbar } from "@/domains/settings/lib/toolbar";
@@ -174,8 +173,9 @@ import { controlVariants, rowVariants } from "@/shared/ui/lib/variants";
 import { ThemeScope, useTierSizes } from "@/shared/ui/component/ThemeScope";
 import { withUniwind } from "uniwind";
 import { SpaceColorPicker } from "@/domains/workspaces/component/SpaceColorPicker";
+import { RailList } from "@/domains/workspaces/component/RailList";
 import type { SpacePalette } from "@/domains/workspaces/lib/spacePalette";
-import { initialSpacePalette, spacePaletteColor, motion as motionTokens, phoneSize, resolveTheme, size, space } from "@/shared/ui/constants/theme";
+import { TOUCH_TARGET, editedSpaceStyle, initialSpacePalette, spacePaletteColor, motion as motionTokens, phoneSize, resolveTheme, size, space } from "@/shared/ui/constants/theme";
 import {
   compactToolbarItems,
   denseVerticalHitSlop,
@@ -199,6 +199,7 @@ import {
   type SidebarFolder,
 } from "@/domains/workspaces/query/sidebarPresentation";
 import { AddressBox } from "@/domains/navigation/component/AddressBox";
+import { suggestionScope } from "@/domains/navigation/query/remoteSuggestions";
 import { NewTabPage } from "@/domains/navigation/component/NewTabPage";
 import { PaperSurface } from "@/shared/ui/component/PaperSurface";
 import { SettingsGroup } from "@/domains/settings/component/kit";
@@ -275,7 +276,7 @@ const Button = ({
       disabled={disabled}
       accessibilityLabel={label}
       onPress={onPress}
-      className={className}
+      className={cn(c.actionButton, className)}
     >
       {label}
     </UnikitButton>
@@ -431,6 +432,7 @@ function BrowserApp() {
   const [quickOpenSoft, setQuickOpenSoft] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [spaceSwitcher, setSpaceSwitcher] = useState(false);
+  const [tabSwitcher, setTabSwitcher] = useState(false);
   const [ctxMenuTabId, setCtxMenuTabId] = useState<string | null>(null);
   const [ctxMenuAnchor, setCtxMenuAnchor] = useState<MenuAnchor | undefined>();
   const [sidebarMenu, setSidebarMenu] = useState<{
@@ -511,7 +513,14 @@ function BrowserApp() {
       else next.add(id);
       return next;
     });
-  const [ui, updateUi] = useReducer(reduceUiPreferences, defaultUiPreferences);
+  const { ui, updateUi, uiHydrated, readFailed, setReadFailed, externalLinks } =
+    useBrowserPreferences((id, overlay) => {
+      setLinkPreview(null);
+      setSplitLayout(null);
+      setFocused(id);
+      setLittleArcTabId(overlay);
+      isExternalLaunchRef.current = overlay !== null;
+    });
   const [toolbarPeek, setToolbarPeek] = useState(false);
   const [deviceLocale, setDeviceLocale] = useState("en");
   const language = resolveLanguage(ui.language, deviceLocale);
@@ -544,7 +553,6 @@ function BrowserApp() {
   useLayoutEffect(() => {
     currentUi.current = ui;
   }, [ui]);
-  const [uiHydrated, setUiHydrated] = useState(false);
   useEffect(() => {
     if (uiHydrated) platform.setAppLanguage?.(ui.language ?? "system");
   }, [ui.language, uiHydrated]);
@@ -564,9 +572,14 @@ function BrowserApp() {
   useEffect(() => { if (editingId && editingId !== activeWorkspace?.id) closeSpaces(); }, [editingId, activeWorkspace?.id, closeSpaces]);
   const draft = spaceSwitcher && editingId === activeWorkspace?.id ? spaceEdit?.value : undefined;
   const savedPalette = activeWorkspace && ui.spacePalettes?.[activeWorkspace.id];
+  const activeStyle = useMemo(
+    () => draft ? editedSpaceStyle(draft, savedPalette, activeWorkspace?.color) : savedPalette,
+    [draft, savedPalette, activeWorkspace?.color]
+  );
+  const hasWallpaper = !!activeStyle?.wallpaper;
   const markerColor = (w: { id: string; color?: string }) => {
-    const palette = w.id === activeWorkspace?.id && draft ? draft : ui.spacePalettes?.[w.id];
-    return palette ? spacePaletteColor(palette) : w.color;
+    const palette = w.id === activeWorkspace?.id ? activeStyle : ui.spacePalettes?.[w.id];
+    return palette && "hue" in palette ? spacePaletteColor(palette) : w.color;
   };
   const activeColor = activeWorkspace && markerColor(activeWorkspace);
   const systemColorScheme = useColorScheme();
@@ -593,8 +606,9 @@ function BrowserApp() {
     ]
   );
   const theme = useMemo(() => draft
-    ? resolveTheme({ appearance: ui.appearance, colorMode: ui.colorMode, colorSource: 'space' }, '', systemColorScheme, draft)
-    : committedTheme, [draft, committedTheme, ui.appearance, ui.colorMode, systemColorScheme]);
+    ? resolveTheme(activeStyle && "hue" in activeStyle ? { ...ui, colorSource: "space" } : ui,
+        activeWorkspace?.color, systemColorScheme, activeStyle)
+    : committedTheme, [draft, committedTheme, ui, activeWorkspace?.color, systemColorScheme, activeStyle]);
   // BrowserApp owns the provider, so useContext here would lag one render
   // behind a theme change; feed the fresh theme straight into the sheet.
   useEffect(() => {
@@ -973,20 +987,10 @@ function BrowserApp() {
     run,
   ]);
   const browser = useBrowserWorkflows({
+    ...externalLinks,
     onError: setError,
     onNotice: flashNotice,
     onCommand: (command) => registry.execute(command),
-    onExternalTab: (snapshot) => {
-      setLinkPreview(null);
-      setSplitLayout(null);
-      const id = snapshot.activeTabId ?? null;
-      setFocused(id);
-      setLittleArcTabId(id);
-      isExternalLaunchRef.current = true;
-      // Persist the overlay tab so a session that dies with the card open
-      // restores as the overlay, never as sidebar pollution.
-      updateUi({ type: "setLittleArcActiveTab", id });
-    },
     canPreviewTab: id => fullscreenPaneIds.includes(id),
     onContentTab: (snapshot, sourceId, mode) => {
       const id = snapshot.activeTabId ?? null;
@@ -1044,6 +1048,7 @@ function BrowserApp() {
     settings ||
     keys ||
     spaceSwitcher ||
+    tabSwitcher ||
     historyOpen ||
     boostsOpen ||
     !!ctxMenuTabId ||
@@ -1457,7 +1462,7 @@ function BrowserApp() {
     ? {
         workspaces: state.workspaces.map(w => ({ ...w, color: markerColor(w) })),
         onEditColor: uiHydrated && activeWorkspace ? () => {
-          setSpaceEdit({ id: activeWorkspace.id, value: savedPalette ?? initialSpacePalette(activeWorkspace.color) });
+          setSpaceEdit({ id: activeWorkspace.id, value: { ...initialSpacePalette(activeWorkspace.color), ...savedPalette } });
         } : undefined,
         activeWorkspaceId: state.activeWorkspaceId,
         counts: Object.fromEntries(
@@ -2373,30 +2378,6 @@ function BrowserApp() {
     });
     return () => subscription.remove();
   }, []);
-  useEffect(() => {
-    let mounted = true;
-    const read =
-      typeof platform.readUiPreferences === "function"
-        ? platform.readUiPreferences.bind(platform)
-        : undefined;
-    void loadUiPreferences(read)
-      .then((preferences) => {
-        if (!mounted) return;
-        updateUi({ type: "restore", preferences });
-        setUiHydrated(true);
-      })
-      .catch((failure) => {
-        if (mounted)
-          setError(
-            `Settings could not be read. Restart to retry; saved settings have been kept. ${String(
-              failure
-            )}`
-          );
-      });
-    return () => {
-      mounted = false;
-    };
-  }, []);
   // Site boosts stream to the native side as a flat host→css list; GeckoView
   // injects the matching css each time a page finishes loading.
   useEffect(() => {
@@ -2477,6 +2458,9 @@ function BrowserApp() {
     windowWidth,
   ]);
   const compactWindow = windowWidth < 840;
+  useEffect(() => {
+    if (!compactWindow || isLittleArc || contentFullscreen) setTabSwitcher(false);
+  }, [compactWindow, isLittleArc, contentFullscreen]);
   // Issue #19: only the compact tier re-layouts — wider windows resolve to
   // "top" no matter what the stored phone preference says, so the tablet
   // path keeps today's structure.
@@ -2486,6 +2470,8 @@ function BrowserApp() {
   );
   const bottomChrome = phoneChromeLayout === "bottom";
   const hybridChrome = phoneChromeLayout === "hybrid";
+  const dockedBarVisible =
+    (bottomChrome || hybridChrome) && !ui.toolbarHidden && !contentFullscreen && !isLittleArc;
   const spaceBottomSheet = phoneChromeLayout !== "top";
   const hybridBarTabs: HybridBarTab[] = hybridChrome
     ? Array.from(
@@ -2582,6 +2568,10 @@ function BrowserApp() {
     setAppLifecycleState(AppState.currentState);
     return () => subscription.remove();
   }, []);
+  const remoteScope = suggestionScope(
+    uiHydrated && ui.remoteSuggestions && appLifecycleState === "active" && !activePrivate && !isLittleArc,
+    targetTab
+  );
   const sidebarWindow = useRef({
     acceptedCompact: compactWindow,
     recovering: false,
@@ -2799,6 +2789,7 @@ function BrowserApp() {
     const modals: [boolean, () => void][] = [
       [!!permissionRequest, () => decidePermission("dismiss")],
       [quickOpen, closeQuickOpen],
+      [tabSwitcher, () => setTabSwitcher(false)],
       [!!findTab, closeFind],
       [!!ctxMenuTabId, () => setCtxMenuTabId(null)],
       [!!sidebarMenu, () => setSidebarMenu(null)],
@@ -2901,6 +2892,7 @@ function BrowserApp() {
     splitPickerTabId,
     newFolderOpen,
     spaceSwitcher,
+    tabSwitcher,
     closeSpaces,
     historyOpen,
     palette,
@@ -3504,6 +3496,11 @@ function BrowserApp() {
     paddingTop: Math.max(0, framePxToDp(ui.framePx.top) - (safeInsets.top > 0 ? 6 : 0)),
     paddingBottom: framePxToDp(ui.framePx.bottom),
   };
+  const newTabVisibleHeight =
+    (inputViewport.visibleHeight || windowHeight - keyboardInset) -
+    (dockedBarVisible && keyboardInset > 0
+      ? safeInsets.bottom + frameStyle.paddingBottom + phoneSize.toolbar
+      : 0);
   const canvasToolbarFrameDp =
     !contentFullscreen && !isLittleArc
       ? frameStyle.paddingLeft + frameStyle.paddingRight
@@ -4213,10 +4210,10 @@ function BrowserApp() {
             style={{ backgroundColor: isLittleArc ? "transparent" : contentFullscreen ? theme.chrome : theme.paperEdge }}
             edges={contentFullscreen ? ["left", "right", "bottom"] : undefined}
           >
-            {!!error && !contentFullscreen && (
-              <Pressable onPress={() => setError("")}>
+            {(!!error || readFailed) && !contentFullscreen && (
+              <Pressable onPress={() => error ? setError("") : setReadFailed(false)}>
                 <Text selectable className={c.error}>
-                  {error}
+                  {error || tr("settings.readFailed")}
                 </Text>
               </Pressable>
             )}
@@ -4315,7 +4312,7 @@ function BrowserApp() {
                   isLittleArc && { width: 0, display: "none" },
                 ]}
               >
-                {!contentFullscreen && !isLittleArc && <PaperSurface />}
+                {!contentFullscreen && !isLittleArc && <PaperSurface wash={hasWallpaper} />}
                 <SidebarLayer
                   visible={
                     sidebarMotion.expanded && !contentFullscreen && !isLittleArc
@@ -4339,6 +4336,17 @@ function BrowserApp() {
                     },
                   ]}
                 >
+                  {compactWindow && (
+                    <SidebarPressable
+                      accessibilityRole="button"
+                      accessibilityLabel={tr("chrome.openTabs")}
+                      className={cn(c.newTab, "mb-md active:bg-field-on-chrome")}
+                      onPress={() => setTabSwitcher(true)}
+                    >
+                      <ChromeIcon name="tabs" />
+                      <Text className={c.newTabText}>{tr("chrome.openTabs")}</Text>
+                    </SidebarPressable>
+                  )}
                   <View className={c.sidebarTop}>
                     {activePrivate && (
                       <View
@@ -4974,72 +4982,89 @@ function BrowserApp() {
                       disabled={!uiHydrated}
                     />
                   </View>
-                  {sidebar.looseBookmarks.length > 0 && (
-                    <View className="items-center gap-[3px] pt-xs">
-                      {sidebar.looseBookmarks.map((bookmark) => {
-                        const tab = bookmarkTabs.get(bookmark.id);
-                        if (tab && (tab.favorite || !tab.pinned)) return null;
-                        const isActive =
-                          !!tab && !tab.suspended && splitPaneIds.includes(tab.id);
-                        const title = bookmark.title || bookmark.url;
-                        return (
-                          <ContextPressable
-                            key={bookmark.id}
-                            accessibilityRole="button"
-                            accessibilityLabel={tr("chrome.pinnedTabLabel", {
-                              name: title,
-                            })}
-                            accessibilityState={{ selected: isActive }}
-                            hitSlop={denseVerticalHitSlop()}
-                            className={cn(
-                              c.railItem,
-                              isActive && c.railTabActive,
-                              "active:bg-field-on-chrome"
-                            )}
-                            onPress={() =>
-                              tab ? revealTab(tab.id) : openBookmark(bookmark)
-                            }
-                            contextOpen={
-                              sidebarMenu?.kind === "bookmark" &&
-                              sidebarMenu.id === bookmark.id
-                            }
-                            onContextMenu={(x, y) =>
-                              setSidebarMenu({
-                                kind: "bookmark",
-                                id: bookmark.id,
-                                anchor: { x, y },
-                              })
-                            }
-                          >
-                            <View className={c.railIcon}>
-                              {tab && playing.includes(tab.id) ? (
-                                <ChromeIcon
-                                  className={cn("size-[14px]")}
-                                  name="play"
-                                />
-                              ) : (
-                                <Favicon
-                                  url={tab?.url || bookmark.url}
-                                  fallback="globe"
-                                  size={16}
-                                  radius={4}
-                                />
-                              )}
-                            </View>
-                          </ContextPressable>
-                        );
-                      })}
-                      {(!!sidebar.split ||
-                        sidebar.favorites.length > 0 ||
-                        sidebar.folders.length > 0 ||
-                        sidebar.railTabs.length > 0) && (
-                        <UnikitSeparator className="w-[24px] self-center bg-hairline-on-chrome my-xs" />
-                      )}
+                  {compactWindow && (
+                    <View className="items-center">
+                      <IconButton label={tr("chrome.openTabs")} icon="tabs" onPress={() => setTabSwitcher(true)} />
                     </View>
                   )}
                   <View className={c.tabScrollWrap}>
-                    <FlatList
+                    <RailList
                       key={state?.activeWorkspaceId}
+                      bookmarks={
+                        sidebar.looseBookmarks.length > 0 && (
+                          <View className="items-center gap-[3px] pt-xs">
+                            {sidebar.looseBookmarks.map((bookmark) => {
+                              const tab = bookmarkTabs.get(bookmark.id);
+                              if (tab && (tab.favorite || !tab.pinned))
+                                return null;
+                              const isActive =
+                                !!tab &&
+                                !tab.suspended &&
+                                splitPaneIds.includes(tab.id);
+                              const title = bookmark.title || bookmark.url;
+                              return (
+                                <ContextPressable
+                                  key={bookmark.id}
+                                  accessibilityRole="button"
+                                  accessibilityLabel={tr(
+                                    "chrome.pinnedTabLabel",
+                                    {
+                                      name: title,
+                                    }
+                                  )}
+                                  accessibilityState={{
+                                    selected: isActive,
+                                  }}
+                                  hitSlop={denseVerticalHitSlop()}
+                                  className={cn(
+                                    c.railItem,
+                                    isActive && c.railTabActive,
+                                    "active:bg-field-on-chrome"
+                                  )}
+                                  onPress={() =>
+                                    tab
+                                      ? revealTab(tab.id)
+                                      : openBookmark(bookmark)
+                                  }
+                                  contextOpen={
+                                    sidebarMenu?.kind === "bookmark" &&
+                                    sidebarMenu.id === bookmark.id
+                                  }
+                                  onContextMenu={(x, y) =>
+                                    setSidebarMenu({
+                                      kind: "bookmark",
+                                      id: bookmark.id,
+                                      anchor: { x, y },
+                                    })
+                                  }
+                                >
+                                  <View className={c.railIcon}>
+                                    {tab && playing.includes(tab.id) ? (
+                                      <ChromeIcon
+                                        className={cn("size-[14px]")}
+                                        name="play"
+                                      />
+                                    ) : (
+                                      <Favicon
+                                        url={tab?.url || bookmark.url}
+                                        fallback="globe"
+                                        size={16}
+                                        radius={4}
+                                      />
+                                    )}
+                                  </View>
+                                </ContextPressable>
+                              );
+                            })}
+                            {(!!sidebar.split ||
+                              sidebar.favorites.length > 0 ||
+                              sidebar.folders.length > 0 ||
+                              sidebar.railTabs.length > 0) && (
+                              <UnikitSeparator className="w-[24px] self-center bg-hairline-on-chrome my-xs" />
+                            )}
+                          </View>
+                        )
+                      }
                       data={sidebar.railTabs}
                       keyExtractor={(tab) => tab.id}
                       renderItem={({ item: t }) => (
@@ -5086,10 +5111,8 @@ function BrowserApp() {
                       maxToRenderPerBatch={8}
                       windowSize={3}
                       removeClippedSubviews={false}
-                      className={c.tabScroll}
-                      contentContainerClassName={c.railContent}
                       showsVerticalScrollIndicator={false}
-                      ListHeaderComponent={
+                      header={
                         <View className={c.railHeader}>
                           {sidebar.split && (
                             <SplitSidebarItem
@@ -5103,9 +5126,12 @@ function BrowserApp() {
                             <DragSource
                               reducedMotion={reducedMotion}
                               key={tab.id}
-                              accessibilityLabel={tr("chrome.favoriteLabel", {
-                                name: tabLabel(tab),
-                              })}
+                              accessibilityLabel={tr(
+                                "chrome.favoriteLabel",
+                                {
+                                  name: tabLabel(tab),
+                                }
+                              )}
                               hitSlop={denseVerticalHitSlop()}
                               className={cn(
                                 c.railItem,
@@ -5120,7 +5146,9 @@ function BrowserApp() {
                               onDragMove={moveDrag}
                               onDragRelease={finishDrag}
                               onDragCancel={cancelDrag}
-                              onLongPress={(x, y) => openTabMenu(tab.id, x, y)}
+                              onLongPress={(x, y) =>
+                                openTabMenu(tab.id, x, y)
+                              }
                             >
                               <View className={c.railIcon}>
                                 {playing.includes(tab.id) ? (
@@ -5148,64 +5176,69 @@ function BrowserApp() {
                           {sidebar.folders.map(renderRailFolder)}
                         </View>
                       }
-                    />
-                  </View>
-                  <UnikitSeparator className="w-[24px] self-center bg-hairline-on-chrome my-xs" />
-                  <View className={c.sidebarBottomCollapsed}>
-                    {/* Rail-bottom Spaces button rides the icon-button token
-                        (issue #24): a 24dp chip missed the target floor in
-                        the rail's primary phone-tier control cluster. */}
-                    <SidebarPressable
-                      accessibilityRole="button"
-                      accessibilityLabel={tr("chrome.openSpaces")}
-                      hitSlop={iconButtonHitSlop(compactWindow)}
-                      className={cn(
-                        controlVariants({ size: "icon" }),
-                        c.iconButton,
-                        c.spaceChipActive
-                      )}
-                      onPress={() => setSpaceSwitcher(true)}
-                    >
-                      <View
-                        className={cn(
-                          "size-[8px] rounded-full",
-                          !activeColor && "bg-ink"
-                        )}
-                        style={
-                          activeColor
-                            ? { backgroundColor: activeColor }
-                            : undefined
-                        }
-                      />
-                    </SidebarPressable>
-                    <IconButton
-                      label={tr("chrome.androidHome")}
-                      icon="home"
-                      onPress={goHome}
-                    />
-                    <IconButton
-                      label={tr("chrome.settings")}
-                      icon="settings"
-                      onPress={() => setSettings(true)}
-                    />
-                    <SidebarPressable
-                      accessibilityRole="button"
-                      accessibilityLabel={tr("chrome.newTab")}
-                      hitSlop={iconButtonHitSlop(compactWindow)}
-                      className={cn(controlVariants({ size: "icon" }), c.iconButton)}
-                      onPress={() => openQuickOpen("touch")}
-                      onLongPress={(event) =>
-                        setSidebarMenu({
-                          kind: "create",
-                          anchor: {
-                            x: event.nativeEvent.pageX,
-                            y: event.nativeEvent.pageY,
-                          },
-                        })
+                      actions={
+                        <View className={c.sidebarBottomCollapsed}>
+                          <UnikitSeparator className="w-[24px] self-center bg-hairline-on-chrome my-xs" />
+                          <SidebarPressable
+                            accessibilityRole="button"
+                            accessibilityLabel={tr("chrome.openSpaces")}
+                            hitSlop={iconButtonHitSlop(compactWindow)}
+                            className={cn(
+                              controlVariants({ size: "icon" }),
+                              c.iconButton,
+                              c.spaceChipActive
+                            )}
+                            onPress={() => setSpaceSwitcher(true)}
+                          >
+                            <View
+                              className={cn(
+                                "size-[8px] rounded-full",
+                                !activeColor && "bg-ink"
+                              )}
+                              style={
+                                activeColor
+                                  ? { backgroundColor: activeColor }
+                                  : undefined
+                              }
+                            />
+                          </SidebarPressable>
+                          <IconButton
+                            label={tr("chrome.androidHome")}
+                            icon="home"
+                            onPress={goHome}
+                          />
+                          <IconButton
+                            label={tr("chrome.settings")}
+                            icon="settings"
+                            onPress={() => setSettings(true)}
+                          />
+                          <SidebarPressable
+                            accessibilityRole="button"
+                            accessibilityLabel={tr("chrome.newTab")}
+                            hitSlop={iconButtonHitSlop(compactWindow)}
+                            className={cn(
+                              controlVariants({ size: "icon" }),
+                              c.iconButton
+                            )}
+                            onPress={() => openQuickOpen("touch")}
+                            onLongPress={(event) =>
+                              setSidebarMenu({
+                                kind: "create",
+                                anchor: {
+                                  x: event.nativeEvent.pageX,
+                                  y: event.nativeEvent.pageY,
+                                },
+                              })
+                            }
+                          >
+                            <ChromeIcon
+                              className="size-[16px]"
+                              name="plus"
+                            />
+                          </SidebarPressable>
+                        </View>
                       }
-                    >
-                      <ChromeIcon className="size-[16px]" name="plus" />
-                    </SidebarPressable>
+                    />
                   </View>
                 </SidebarLayer>
                 {!ui.sidebarCollapsed && (
@@ -5476,6 +5509,7 @@ function BrowserApp() {
                     renderSplit?.orientation === "vertical" && c.panesVertical
                   )}
                 >
+                  {hasWallpaper && !first && !second && !gridTabs.length && <PaperSurface wash />}
                   {[first, second, ...gridTabs].filter(Boolean).map((tab, index) => {
                     const item = tab!;
                     const hiddenByFullscreen =
@@ -5701,12 +5735,10 @@ function BrowserApp() {
                                       })
                                     }
                                     keyboardInset={keyboardInset}
-                                    visibleHeight={
-                                      inputViewport.visibleHeight ||
-                                      windowHeight - keyboardInset
-                                    }
+                                    visibleHeight={newTabVisibleHeight}
                                     reducedMotion={reducedMotion}
                                     engine={ui.searchEngine}
+                                    remoteScope={!quickOpen && item.id === remoteScope ? remoteScope : undefined}
                                     siteSearches={ui.siteSearches}
                                     suggestions={suggestionSources}
                                     commands={registry.entries(language)}
@@ -5802,31 +5834,29 @@ function BrowserApp() {
                 so it never sits behind the soft keyboard (issue #25). The
                 translate keeps the column layout — and the tablet's top
                 chrome, which never reaches this branch — untouched. */}
-            {(bottomChrome || hybridChrome) &&
-              !ui.toolbarHidden && !contentFullscreen &&
-              !isLittleArc && (
-                <View
-                  collapsable={false}
-                  style={imeLiftStyle(keyboardInset)}
-                >
-                  {bottomChrome ? (
-                    <PhoneBottomBar
-                      onOpenSpaces={() => setSpaceSwitcher(true)}
-                      tabSwipe={toolbarTabSwipe}
-                    >
-                      {toolbarControls(false)}
-                    </PhoneBottomBar>
-                  ) : (
-                    <PhoneHybridBar
-                      tabs={hybridBarTabs}
-                      onSelectTab={revealTab}
-                      onLongPressTab={openTabMenu}
-                      onNewTab={() => openQuickOpen("touch")}
-                      onOpenSettings={() => setSettings(true)}
-                      onOpenSpaces={() => setSpaceSwitcher(true)}
-                    />
-                  )}
-                </View>
+            {dockedBarVisible && (
+              <View
+                collapsable={false}
+                style={imeLiftStyle(keyboardInset)}
+              >
+                {bottomChrome ? (
+                  <PhoneBottomBar
+                    onOpenSpaces={() => setSpaceSwitcher(true)}
+                    tabSwipe={toolbarTabSwipe}
+                  >
+                    {toolbarControls(false)}
+                  </PhoneBottomBar>
+                ) : (
+                  <PhoneHybridBar
+                    tabs={hybridBarTabs}
+                    onSelectTab={revealTab}
+                    onLongPressTab={openTabMenu}
+                    onNewTab={() => openQuickOpen("touch")}
+                    onOpenSettings={() => setSettings(true)}
+                    onOpenSpaces={() => setSpaceSwitcher(true)}
+                  />
+                )}
+              </View>
               )}
             </View>
             <Overlay
@@ -6421,7 +6451,7 @@ function BrowserApp() {
                   followsSpace={!ui.colorSource || ui.colorSource === 'space'}
                   onClose={closeSpaces} onChange={(value) => setSpaceEdit(current => current?.id === activeWorkspace.id ? { ...current, value } : current)}
                   onApply={() => {
-                    updateUi({ type: 'setSpacePalette', id: activeWorkspace.id, palette: draft });
+                    updateUi({ type: 'setSpacePalette', id: activeWorkspace.id, palette: activeStyle ?? null });
                     closeSpaces();
                   }} />
               ) : spaceSwitcherProps && (spaceBottomSheet ? (
@@ -6429,6 +6459,32 @@ function BrowserApp() {
                 ) : (
                   <SpaceSwitcherDialog {...spaceSwitcherProps} />
                 ))}
+            </OverlaySheet>
+            <OverlaySheet
+              open={tabSwitcher}
+              position="bottom"
+              onClose={() => setTabSwitcher(false)}
+              bottomInset={keyboardInset}
+              reducedMotion={reducedMotion}
+            >
+              <DialogCard variant="sheet" className="max-h-[82%]">
+                <DialogHeader
+                  title={<Text className={cn(c.dialogTitle, "flex-1")}>
+                    {tr(activePrivate ? "chrome.privateTabs" : "chrome.openTabs")}
+                  </Text>}
+                  closeLabel={tr("chrome.closeTabSwitcher")}
+                  onClose={() => setTabSwitcher(false)}
+                />
+                <TabOverview
+                  tabs={state?.tabs ?? []}
+                  workspaces={state?.workspaces ?? []}
+                  privateMode={activePrivate}
+                  activeId={target}
+                  label={tabLabel}
+                  onSelect={(id) => { setTabSwitcher(false); revealTab(id); }}
+                  onCloseTab={(id) => { setTabSwitcher(false); closeTab(id); }}
+                />
+              </DialogCard>
             </OverlaySheet>
             <OverlaySheet
               open={!!historyOpen}
@@ -6490,6 +6546,7 @@ function BrowserApp() {
                     softInput={quickOpenSoft}
                     reducedMotion={reducedMotion}
                     engine={ui.searchEngine}
+                    remoteScope={remoteScope}
                     siteSearches={ui.siteSearches}
                     value={
                       quickOpenEdit && targetUrl !== NEW_TAB_URL
@@ -7002,12 +7059,11 @@ function BrowserApp() {
                       title: tr("category.browsing"),
                       description: tr("category.browsingDetail"),
                       keywords:
-                        "language 언어 한국어 English search engine google naver duckduckgo restore pages text scale default browser 검색 엔진 기본 브라우저 글자 크기",
+                        "language 언어 한국어 English search engine google naver duckduckgo restore pages text scale default browser 검색 엔진 기본 브라우저 글자 크기 external links Little Arc 외부 링크 리틀 아크",
                       content: (
                         <>
                           <SettingsGroup first>
                           <SettingsRow
-                            last
                             title={tr("language.title")}
                             summary={tr("language.detail")}
                             value={tr("language.current", {
@@ -7050,6 +7106,23 @@ function BrowserApp() {
                                 }
                               )}
                             </View>
+                          </SettingsRow>
+                          <SettingsRow
+                            last
+                            title={tr("browsing.externalLinks")}
+                            summary={tr("browsing.externalLinksHelp")}
+                          >
+                            <Switch
+                              accessibilityLabel={tr("browsing.externalLinks")}
+                              style={{ minWidth: TOUCH_TARGET.target, minHeight: TOUCH_TARGET.target }}
+                              disabled={!uiHydrated}
+                              value={ui.externalLinksInLittleArc}
+                              onValueChange={(enabled) =>
+                                updateUi({ type: "setExternalLinksInLittleArc", enabled })
+                              }
+                              trackColor={{ false: theme.switchOff, true: theme.accent }}
+                              thumbColor={theme.surfaceElevated}
+                            />
                           </SettingsRow>
                           </SettingsGroup>
                           <BrowserToolsPanel
@@ -7118,6 +7191,22 @@ function BrowserApp() {
                               }
                             )}
                           </SettingsGroup>
+                          <SettingsGroup>
+                            <SettingsRow
+                              last
+                              title={tr("browsing.remoteSuggestions")}
+                              summary={tr("browsing.remoteSuggestionsHelp")}
+                            >
+                              <Switch
+                                accessibilityLabel={tr("browsing.remoteSuggestions")}
+                                disabled={!uiHydrated}
+                                value={ui.remoteSuggestions}
+                                onValueChange={(enabled) => updateUi({ type: "setRemoteSuggestions", enabled })}
+                                trackColor={{ false: theme.switchOff, true: theme.accent }}
+                                thumbColor={theme.surfaceElevated}
+                              />
+                            </SettingsRow>
+                          </SettingsGroup>
                           <SiteSearchSettings
                             entries={ui.siteSearches}
                             disabled={!uiHydrated}
@@ -7133,7 +7222,7 @@ function BrowserApp() {
                       title: tr("category.appearance"),
                       description: tr("category.appearanceDetail"),
                       keywords:
-                        "custom hex colour color theme palette space lavender warm padding px dp size layout display fullscreen toolbar bottom hybrid top 하단 하이브리드 상단 툴바 색 컬러 테마 여백 사이드바 크기 화면",
+                        "custom hex colour color theme palette space lavender warm sage midnight 세이지 한밤 padding px dp size layout display fullscreen toolbar bottom hybrid top 하단 하이브리드 상단 툴바 색 컬러 테마 여백 사이드바 크기 화면",
                       content: (
                         <>
                           <AppearanceSettings
