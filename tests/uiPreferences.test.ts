@@ -98,6 +98,57 @@ test("mode changes persist independently of tint and layout, and reset colors re
   }
 });
 
+test("Sage and Midnight preserve the last applied custom color without an explicit save", async () => {
+  const custom = reduceUiPreferences(defaultUiPreferences, { type: "setCustomColor", color: "#123456" });
+  const sage = { appearance: "warm", colorMode: "light", colorSource: "custom", customColor: "#82b478" } as const;
+  const midnight = { appearance: "lavender", colorMode: "dark", colorSource: "custom", customColor: "#7d94d4" } as const;
+  for (const colorSource of ["custom", "space", "appearance"] as const) {
+    const initial = { ...custom, colorSource };
+    expect(initial.savedTheme).toBeUndefined();
+    const first = reduceUiPreferences(initial, { type: "applyTheme", preset: sage });
+    expect(first).toMatchObject(sage);
+    const second = reduceUiPreferences(first, { type: "applyTheme", preset: midnight });
+    expect(second).toMatchObject(midnight);
+    const loaded = await loadUiPreferences(async () => JSON.stringify(second));
+    expect(loaded.savedTheme).toEqual({ appearance: "lavender", colorMode: "system", colorSource, customColor: "#123456" });
+    const restored = reduceUiPreferences(loaded, { type: "applyTheme", preset: loaded.savedTheme! });
+    expect(restored).toMatchObject(initial);
+  }
+});
+
+test("a saved theme restores only colors, survives restart and resets separately from Space palettes", async () => {
+  const custom = reduceUiPreferences(defaultUiPreferences, { type: "setCustomColor", color: "#17c" });
+  const saved = reduceUiPreferences({ ...custom, appearance: "warm", colorMode: "dark" }, { type: "saveTheme" });
+  let json = "";
+  await saveUiPreferences(async (value) => { json = value; }, saved);
+  const restored = await loadUiPreferences(async () => json);
+  expect(restored.savedTheme).toEqual({
+    appearance: "warm", colorMode: "dark", colorSource: "custom", customColor: "#1177cc",
+  });
+  const spacePalettes = {
+    home: { hue: 180, saturation: 70, intensity: 40 },
+    travel: { wallpaper: "lagoon" },
+  } as const;
+  const applied = reduceUiPreferences({ ...restored, appearance: "lavender", sidebarCollapsed: true, spacePalettes }, {
+    type: "applyTheme", preset: restored.savedTheme!,
+  });
+  expect(applied).toMatchObject({ ...restored.savedTheme, sidebarCollapsed: true, spacePalettes });
+  const reset = reduceUiPreferences(applied, { type: "resetColors" });
+  expect(reset.savedTheme).toBeUndefined();
+  expect(reset.spacePalettes).toEqual(spacePalettes);
+  expect(reset.sidebarCollapsed).toBe(true);
+});
+
+test("saved themes ignore unrelated fields and reject an invalid custom color", async () => {
+  const read = (savedTheme: unknown) => loadUiPreferences(async () =>
+    JSON.stringify({ ...defaultUiPreferences, savedTheme })
+  );
+  const base = { appearance: "warm", colorMode: "light", colorSource: "space" } as const;
+  expect((await read({ ...base, sidebarWidth: 500 })).savedTheme).toEqual(base);
+  expect((await read({ ...base, colorSource: "custom", customColor: "bad!" })).savedTheme).toBeUndefined();
+  expect((await read({ ...base, appearance: "invalid" })).savedTheme).toBeUndefined();
+});
+
 test("fullscreen toggle flips only the immersive preference", () => {
   expect(
     reduceUiPreferences(defaultUiPreferences, {

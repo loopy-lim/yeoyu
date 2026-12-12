@@ -7224,7 +7224,7 @@ function BrowserApp() {
                       title: tr("category.appearance"),
                       description: tr("category.appearanceDetail"),
                       keywords:
-                        "custom hex colour color theme palette space lavender warm padding px dp size layout display fullscreen toolbar bottom hybrid top 하단 하이브리드 상단 툴바 색 컬러 테마 여백 사이드바 크기 화면",
+                        "custom hex colour color theme palette space lavender warm sage midnight 세이지 한밤 padding px dp size layout display fullscreen toolbar bottom hybrid top 하단 하이브리드 상단 툴바 색 컬러 테마 여백 사이드바 크기 화면",
                       content: (
                         <>
                           <AppearanceSettings

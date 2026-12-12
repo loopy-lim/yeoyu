@@ -7,6 +7,34 @@ export type ColorMode = "system" | "light" | "dark";
 export type ResolvedColorMode = Exclude<ColorMode, "system">;
 export type LanguagePreference = "system" | "ko" | "en";
 
+export type ThemePreset = {
+  appearance: Appearance;
+  colorMode: ColorMode;
+  colorSource: ColorSource;
+  customColor?: string;
+};
+
+export function currentThemePreset(ui: UiPreferences): ThemePreset {
+  return {
+    appearance: ui.appearance,
+    colorMode: ui.colorMode ?? "system",
+    colorSource: ui.colorSource ?? "space",
+    customColor: ui.customColor,
+  };
+}
+
+function readThemePreset(value: unknown): ThemePreset | undefined {
+  if (!value || typeof value !== "object") return;
+  const { appearance, colorMode, colorSource, customColor } = value as Partial<ThemePreset>;
+  if (appearance !== "lavender" && appearance !== "warm") return;
+  if (colorMode !== "system" && colorMode !== "light" && colorMode !== "dark") return;
+  const color = normalizeCustomColor(customColor);
+  if (colorSource === "space" || colorSource === "appearance")
+    return { appearance, colorMode, colorSource, customColor: color ?? undefined };
+  if (colorSource === "custom" && color)
+    return { appearance, colorMode, colorSource, customColor: color };
+}
+
 export function normalizeLanguage(value: unknown): LanguagePreference {
   return value === "ko" || value === "en" ? value : "system";
 }
@@ -218,6 +246,7 @@ export interface UiPreferences {
   colorSource?: ColorSource;
   customColor?: string;
   spacePalettes?: Record<string, SpaceStyle>;
+  savedTheme?: ThemePreset;
   fullscreen: boolean;
   autoPictureInPicture: boolean;
   searchEngine: SearchEngine;
@@ -253,6 +282,8 @@ export type UiPreferenceAction =
   | { type: "setColorSource"; source: ColorSource }
   | { type: "setCustomColor"; color: string }
   | { type: "setSpacePalette"; id: string; palette: SpaceStyle | null }
+  | { type: "saveTheme" }
+  | { type: "applyTheme"; preset: ThemePreset }
   | { type: "resetColors" }
   | { type: "resetLayout" }
   | { type: "setFullscreen"; fullscreen: boolean }
@@ -390,8 +421,16 @@ export function reduceUiPreferences(
     else delete spacePalettes[action.id];
     return { ...preferences, spacePalettes };
   }
+  if (action.type === "saveTheme")
+    return { ...preferences, savedTheme: currentThemePreset(preferences) };
+  if (action.type === "applyTheme") {
+    const preset = readThemePreset(action.preset);
+    if (!preset) return preferences;
+    const savedTheme = preferences.savedTheme ?? currentThemePreset(preferences);
+    return { ...preferences, ...preset, savedTheme };
+  }
   if (action.type === "resetColors") {
-    const { colorSource: _source, customColor: _color, ...rest } = preferences;
+    const { colorSource: _source, customColor: _color, savedTheme: _saved, ...rest } = preferences;
     return { ...rest, appearance: defaultUiPreferences.appearance, colorMode: "system" };
   }
   if (action.type === "resetLayout") {
@@ -592,6 +631,7 @@ export async function loadUiPreferences(
         ...existing,
         toolbarHidden: prefs.toolbarHidden === true,
         colorMode: normalizeColorMode(prefs.colorMode),
+        savedTheme: readThemePreset(prefs.savedTheme),
         language: normalizeLanguage(prefs.language),
         ...(spacePalettes ? { spacePalettes } : {}),
         ...(colorSource ? { colorSource } : {}),

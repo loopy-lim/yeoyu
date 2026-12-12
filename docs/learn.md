@@ -46,6 +46,14 @@ Switch to another Space and check the sidebar. The favorite is still there. The 
 
 To spot your travel Space by its background, open the Space list, choose **Edit this space’s colors → Space background → Lagoon**, then tap **Apply**. The gradient appears on new tabs, the empty canvas and the sidebar. You can give another Space a different background. Select **Default** to return just this Space’s background to its usual colors.
 
+## Keep your theme when switching Spaces
+
+In **Settings → Appearance**, choose a color mode and base appearance. To use the same tint everywhere, apply a custom color and choose **Save current theme**. To follow each Space's palette, select **Current Space** as the color source before saving.
+
+**Sage** and **Midnight** replace the color mode, base appearance, color source and custom color. If you haven’t saved a theme, the app saves your current combination automatically, using the last color you applied rather than any HEX draft. Choose **Restore my theme** to switch back.
+
+This device keeps one combination. If you’re editing a HEX value, choose **Apply custom color** or **Discard draft** before saving. Choose **Replace my theme** to overwrite the saved combination. **Restore default colors** removes it and your custom color without deleting individual Space palettes.
+
 ## Default shortcuts
 
 | Action | Keys |
