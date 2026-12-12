@@ -7,6 +7,7 @@ import { BrowserController, type BrowserCommands } from "../../src/app/lib/Brows
 import type { BrowserToolsConfig } from "../../src/app/lib/browserWorkflows";
 import { partitionTabs } from "../../src/domains/tabs/lib/tabArchive";
 import { batchCloseTargets } from "../../src/domains/workspaces/lib/sidebarModel";
+import { paneIds } from "../../src/domains/workspaces/lib/splitLayout";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 mock.module("react-native", () => ({ AppState: { addEventListener: () => ({ remove() {} }) } }));
@@ -63,7 +64,6 @@ const block = (start: string, end: string) => {
 };
 const body = new Bun.Transpiler({ loader: "tsx" }).transformSync(`function actions(state, validSplit) {
   const active = state.tabs.find(tab => tab.id === state.activeTabId);
-  const gridTabs = state.tabs.filter(tab => validSplit?.gridTail.includes(tab.id));
   const ui = {tabArchiveDays: 1}, windowTabsLoaded = true, windowedTabs = ["window"], playing = [];
   const selectedTabIds = new Set(${panes ? "[]" : '["active", "side"]'}), target = active?.id, linkPreview = null;
   const haptic = () => {}, setFocused = haptic, setSplitLayout = haptic, exitSelectionMode = haptic;
@@ -76,8 +76,8 @@ const body = new Bun.Transpiler({ loader: "tsx" }).transformSync(`function actio
   return { archived, closeSelectedTabs, switchSpace };
 }`);
 const queued: Promise<unknown>[] = [];
-const actions = new Function("controller", "browser", "useMemo", "useTabArchive", "batchCloseTargets", "run", "setError", `${body}; return actions;`)(
-  controller, { config }, useMemo, useTabArchive, batchCloseTargets, (work: Promise<unknown>) => queued.push(work), assert.fail,
+const actions = new Function("controller", "browser", "useMemo", "useTabArchive", "batchCloseTargets", "paneIds", "run", "setError", `${body}; return actions;`)(
+  controller, { config }, useMemo, useTabArchive, batchCloseTargets, paneIds, (work: Promise<unknown>) => queued.push(work), assert.fail,
 );
 let latest!: { archived: Snapshot["tabs"]; closeSelectedTabs(): void; switchSpace(id: string): void };
 function Scene({ shown }: { shown: boolean }) {
