@@ -939,6 +939,10 @@ function BrowserApp() {
   const [linkPreview, setLinkPreview] = useState<{ source: string; preview: string } | null>(null);
   const littleArcTranslateY = useRef(new Animated.Value(0)).current;
   const littleArcOpacity = useRef(new Animated.Value(1)).current;
+  const contentOpacity = useMemo(
+    () => Animated.multiply(spaceMotion.opacity, littleArcOpacity),
+    [spaceMotion.opacity, littleArcOpacity]
+  );
   const littleArcHeaderCollapsed = useRef(new Animated.Value(0)).current;
   const [littleArcHeaderHidden, setLittleArcHeaderHidden] = useState(false);
   const littleArcHeaderHiddenRef = useRef(false);
@@ -946,7 +950,10 @@ function BrowserApp() {
     if (Platform.OS === "android") {
       platform.setWindowTranslucent?.(!!littleArcTabId);
     }
-    if (littleArcTabId) {
+    if (!littleArcTabId) {
+      littleArcTranslateY.setValue(0);
+      littleArcOpacity.setValue(1);
+    } else {
       littleArcTranslateY.setValue(40);
       littleArcOpacity.setValue(0);
       littleArcHeaderCollapsed.setValue(0);
@@ -5345,12 +5352,8 @@ function BrowserApp() {
                   isLittleArc && c.contentLittleArc
                 )}
                 style={[
-                  { opacity: spaceMotion.opacity, transform: [{ translateY: 0 }] },
-                  isLittleArc && littleArcCardStyle,
-                  isLittleArc && {
-                    opacity: littleArcOpacity,
-                    transform: [{ translateY: littleArcTranslateY }],
-                  },
+                  littleArcCardStyle,
+                  { opacity: contentOpacity, transform: [{ translateY: littleArcTranslateY }] },
                 ]}
               >
                 {isLittleArc && (

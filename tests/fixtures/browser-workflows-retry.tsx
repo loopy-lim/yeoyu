@@ -58,6 +58,11 @@ const runtime = {
 mock.module("@generated/react-native", () => ({
   unikit: { ready: async () => {} },
   snapshotRestore: async ({ json }: { json: string }) => JSON.parse(json),
+  tabClose: async ({ tabId }: { tabId: string }) => {
+    assert.equal(tabId, "warm");
+    snapshot = { ...snapshot, activeTabId: "cold", tabs: snapshot.tabs.filter(tab => tab.id !== tabId) };
+    return snapshot;
+  },
   tabOpenExternal: async ({ requestId, url, workspaceId }: TabOpenExternalInput) => {
     assert.equal(workspaceId, routes ? requestId === "cold" ? "work" : "space" : null);
     const destination = workspaceId ?? snapshot.activeWorkspaceId;
@@ -67,7 +72,15 @@ mock.module("@generated/react-native", () => ({
   },
 }));
 const subscription = () => ({ remove() {} });
-const animation = () => ({ start() {}, stop() {} });
+class Value {
+  constructor(public value: number) {}
+  setValue(value: number) { this.value = value; }
+  stopAnimation() {}
+  interpolate() { return 0; }
+}
+const animation = (value: Value, options: { toValue: number }) => ({
+  start() { value.setValue(options.toValue); }, stop() {},
+});
 mock.module("react-native", () => ({
   NativeModules: { BrowserRuntime: runtime },
   AppState: { addEventListener(_: string, listener: (state: string) => void) {
@@ -88,8 +101,14 @@ mock.module("react-native", () => ({
   Easing: { bezier: () => (v: number) => v },
   Animated: {
     View: "View", createAnimatedComponent: (host: string) => host,
-    Value: class { setValue() {} stopAnimation() {} interpolate() { return 0; } },
-    ValueXY: class {}, timing: animation, spring: animation, parallel: animation,
+    Value, ValueXY: class {}, timing: animation, spring: animation,
+    multiply: (a: Value, b: Value) => ({ get value() { return a.value * b.value; } }),
+    parallel: (group: ReturnType<typeof animation>[]) => ({
+      start(done?: (result: { finished: boolean }) => void) {
+        group.forEach(item => item.start());
+        done?.({ finished: true });
+      }, stop() {},
+    }),
   },
 }));
 mock.module("react-native-safe-area-context", () => ({
@@ -136,4 +155,22 @@ assert.equal(saved[0], littleArc);
 assert.ok(saved.every(value => value === littleArc));
 await act(async () => activate());
 assert.equal(reads, 2);
+if (littleArc && !routes) {
+  const contentStyle = () => {
+    const view = tree.root.findAllByType("View" as React.ElementType).find(node => {
+      const style = Object.assign({}, ...[node.props.style].flat(Infinity));
+      return style.opacity?.value !== undefined && style.transform?.[0]?.translateY instanceof Value;
+    });
+    assert.ok(view);
+    return Object.assign({}, ...[view.props.style].flat(Infinity));
+  };
+  const card = contentStyle();
+  await act(async () => tree.root.findAllByProps({ accessibilityLabel: "Close Little Arc" })[0].props.onPress());
+  await act(async () => activate());
+  checkTab("cold", "https://example.com", false);
+  const restored = contentStyle();
+  assert.equal(restored.opacity, card.opacity);
+  assert.equal(restored.opacity.value, 1);
+  assert.equal(restored.transform[0].translateY.value, 0);
+}
 await act(async () => tree.unmount());
