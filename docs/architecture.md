@@ -59,7 +59,7 @@ Uniwind compiles Tailwind styles from `global.css`. Define shared variants with 
 
 #### Use window colors in UniKit components
 
-Import components from `@unikit-bridge/ui`. The `@source` rule in [global.css](../global.css) includes the package's default classes. `@theme inline` maps their colors to roles in the current `ThemeScope`. For example, `<Separator />` uses the window's `cardBorder` without a `className` override. When introducing a color role, update the mapping and the [theme tests](../tests/themeScope.test.tsx) together.
+Import components from `@unikit-bridge/ui`. The `@source` rule in [global.css](../global.css) includes the package's default classes. `@theme inline` maps their colors to roles in the current `ThemeScope`. `<Separator />` and the border of `<Input />` use the window's `cardBorder` without a `className` override. The `border-input` utility avoids defining `--color-input`, which would override the font size of `text-input`. When introducing a color role, update the mapping and the [theme tests](../tests/themeScope.test.tsx) together.
 
 `@source` also activates the package's spacing and alignment. Settings cards use `gap-0 py-0` so rows meet at their dividers. Badges in centered rows override `native:self-start` with the matching prefix, `native:self-center`. Dialog buttons use `h-auto min-h-[44px]` to accommodate long labels. For cards with their own padding, merge classes with `cn` as in [ExtensionsSettings](../src/domains/extensions/component/ExtensionsSettings.tsx) rather than concatenating strings.
 

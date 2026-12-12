@@ -59,7 +59,7 @@ Uniwind가 `global.css`의 Tailwind 스타일을 컴파일합니다. 공통 모�
 
 #### UniKit 컴포넌트에 창의 색 적용하기
 
-`@unikit-bridge/ui`에서 컴포넌트를 가져오면 [global.css](../global.css)의 `@source`가 패키지의 기본 클래스까지 수집합니다. `@theme inline`은 그 클래스가 쓰는 색을 현재 `ThemeScope`의 역할에 연결합니다. 예를 들어 `<Separator />`는 별도 `className` 없이 해당 창의 `cardBorder` 색을 씁니다. 새 색 역할이 필요하면 이 매핑과 [테마 테스트](../tests/themeScope.test.tsx)를 함께 갱신하세요.
+`@unikit-bridge/ui`에서 컴포넌트를 가져오면 [global.css](../global.css)의 `@source`가 패키지의 기본 클래스까지 수집합니다. `@theme inline`은 그 클래스가 쓰는 색을 현재 `ThemeScope`의 역할에 연결합니다. `<Separator />`와 `<Input />`의 테두리는 별도 `className` 없이 해당 창의 `cardBorder` 색을 씁니다. `text-input`의 글자 크기를 유지하려고 `--color-input` 대신 `border-input` 유틸리티를 씁니다. 새 색 역할이 필요하면 이 매핑과 [테마 테스트](../tests/themeScope.test.tsx)를 함께 갱신하세요.
 
 `@source`는 패키지의 여백과 정렬도 적용합니다. 설정 카드에서는 행 구분선 사이가 벌어지지 않도록 `gap-0 py-0`으로 기본 여백을 없앱니다. 가운데 정렬한 행의 배지는 `native:self-start`와 접두사가 같은 `native:self-center`로 덮어씁니다. 대화상자 버튼은 `h-auto min-h-[44px]`로 긴 문구에 맞춰 늘어납니다. [확장 설정](../src/domains/extensions/component/ExtensionsSettings.tsx)처럼 카드에 별도 여백을 줄 때는 문자열을 이어 붙이지 말고 `cn`으로 합치세요.
 

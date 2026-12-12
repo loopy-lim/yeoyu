@@ -5,7 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Keyboard, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { PaperSurface } from "@/shared/ui/component/PaperSurface";
 import { Button as UnikitButton } from "@unikit-bridge/ui";
 import { appClasses as c } from "@/shared/ui/constants/appStyles";
@@ -152,6 +152,8 @@ export function NewTabPage({
     setDraftError("");
   };
   const cancelAdding = () => {
+    if (!adding) return;
+    Keyboard.dismiss();
     setAdding(false);
     setDraftUrl("");
     setDraftTitle("");

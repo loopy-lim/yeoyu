@@ -14,7 +14,9 @@ const probe = `
     React.useImperativeHandle(ref, () => ({ measureInWindow: () => {} }));
     return React.createElement('View', props, props.children);
   });
+  let dismissals = 0;
   mock.module('react-native', () => ({
+    Keyboard: { dismiss: () => dismissals++ },
     View,
     ScrollView: 'ScrollView',
     Text: 'Text',
@@ -142,10 +144,12 @@ const probe = `
       press(button(tree, 'Add shortcut'));
       assert(textContent(tree).includes('Enter a valid http(s) address.'), 'invalid message missing');
       assert(updates.length === 0, 'invalid add persisted');
+      assert(dismissals === 0, 'keyboard dismissed while editing');
       changeText(url, 'github.com');
       changeText(textInput(tree, 'Name (optional)'), 'Code');
       press(button(tree, 'Add shortcut'));
       assert(updates.length === 1, 'valid add did not persist');
+      assert(dismissals === 1, 'keyboard stayed open after save');
       const added = updates[0][0];
       assert(/^shortcut-/.test(added.id), 'id prefix: ' + added.id);
       assert(added.title === 'Code', 'title: ' + added.title);
@@ -171,6 +175,7 @@ const probe = `
       changeText(textInput(tree, 'Address'), 'example.com');
       press(button(tree, 'Cancel'));
       assert(updates.length === 0, 'cancel persisted');
+      assert(dismissals === 1, 'keyboard stayed open after cancel');
       let missing = false;
       try { textInput(tree, 'Address'); } catch { missing = true; }
       assert(missing, 'form stayed open after cancel');
@@ -199,6 +204,7 @@ const probe = `
   ];
   const results = [];
   for (const [name, run] of scenarios) {
+    dismissals = 0;
     let error = null;
     try {
       run();

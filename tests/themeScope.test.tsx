@@ -4,6 +4,7 @@ import {
   buttonTextVariants,
   buttonVariants,
   cardVariants,
+  Input,
   separatorVariants,
 } from "@unikit-bridge/ui";
 import { act, create } from "react-test-renderer";
@@ -121,6 +122,22 @@ test("sibling roots and nested Spaces resolve their own theme without changing g
     backgroundColor: "#ebebf0",
     color: "#1c1c21",
   });
+  await act(() => tree.unmount());
+});
+
+test("the default UniKit Input follows the Space border without changing text-input size", async () => {
+  let tree!: ReturnType<typeof create>;
+  await act(() => {
+    tree = create(<Input />);
+  });
+  const classes = tree.root.findByType("input").props.className;
+  for (const theme of [themes.warm, darkThemes.lavender]) {
+    expect(resolveTestClassNames(classes, theme)).toMatchObject({
+      borderColor: theme.cardBorder,
+      color: theme.ink,
+    });
+    expect(resolveTestClassNames("text-input", theme).fontSize).toBe(14);
+  }
   await act(() => tree.unmount());
 });
 
