@@ -47,6 +47,7 @@ const modalStates = [
   "settings",
   "keys",
   "spaceSwitcher",
+  "tabSwitcher",
   "historyOpen",
   "boostsOpen",
   "ctxMenuTabId",

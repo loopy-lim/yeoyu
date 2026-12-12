@@ -42,6 +42,8 @@ A Space is a collection of related tabs. Press and hold a regular tab in the sid
 
 ![The expanded sidebar with tabs](images/expanded.png)
 
+On a phone, tap **Open tabs** in the sidebar or collapsed rail, then tap a card to switch tabs. Each card previews the title, site and Space. Tap × on a card to close just that tab. Private tabs have their own overview. The overview doesn't capture or store page screenshots.
+
 Switch to another Space and check the sidebar. The favorite is still there. The tab pinned in the original Space isn't.
 
 ## Default shortcuts
