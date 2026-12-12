@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import Svg, { Circle, Path, Polyline } from "react-native-svg";
 import { useI18n } from "@/shared/i18n/component/i18nContext";
+import { ChromeIcon } from "@/shared/ui/component/ChromeIcon";
 import { DialogCard } from "@/shared/ui/component/DialogCard";
 import { DialogHeader } from "@/shared/ui/component/DialogHeader";
 import { dialogControls as controls } from "@/shared/ui/constants/dialogControls";
@@ -19,6 +20,7 @@ import {
   movePalettePoint,
   palettePoint,
   percent,
+  wallpapers,
   wrapHue,
   type SpacePalette,
 } from "../lib/spacePalette";
@@ -141,14 +143,15 @@ export function SpaceColorPicker({
         end,
       );
   };
-  const adjust = (field: keyof SpacePalette, delta: number) => {
+  type Channel = "hue" | "saturation" | "intensity";
+  const adjust = (field: Channel, delta: number) => {
     const n = value[field] + delta;
     emit(
       { ...value, [field]: field === "hue" ? wrapHue(n) : percent(n) },
       true,
     );
   };
-  const step = (field: keyof SpacePalette, amount: number, label: string) => (
+  const step = (field: Channel, amount: number, label: string) => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={tr(
@@ -316,7 +319,30 @@ export function SpaceColorPicker({
             />
           </View>
         </View>
-        {!followsSpace && (
+        <Text className="text-body font-medium text-ink">{tr("spaceColor.wallpaper")}</Text>
+        <View className="flex-row flex-wrap gap-sm py-sm">
+          {([undefined, ...wallpapers] as const).map((wallpaper) => {
+            const key = wallpaper ?? "default";
+            const checked = value.wallpaper === wallpaper;
+            return (
+              <Pressable
+                key={key}
+                accessibilityRole="radio"
+                accessibilityLabel={tr(`spaceColor.${key}`)}
+                accessibilityState={{ checked }}
+                className={cn(
+                  "min-h-[44px] flex-row items-center gap-xs rounded-control border px-md",
+                  checked ? "border-accent-strong bg-sunken-strong" : "border-hairline",
+                )}
+                onPress={() => emit({ ...value, wallpaper }, true)}
+              >
+                {checked && <ChromeIcon name="check" size={14} color={t.accentStrong} />}
+                <Text className="text-body text-ink">{tr(`spaceColor.${key}`)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {!followsSpace && !value.wallpaper && (
           <Text className="text-body text-ink-muted pb-md">
             {tr("spaceColor.sourceNote")}
           </Text>

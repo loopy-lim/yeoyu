@@ -1,4 +1,4 @@
-import { readSpacePalettes, type SpacePalette } from "@/domains/workspaces/lib/spacePalette";
+import { readSpacePalettes, type SpaceStyle } from "@/domains/workspaces/lib/spacePalette";
 import { clampSidebarWidth } from "@/domains/workspaces/lib/sidebarSizing";
 
 export type Appearance = "lavender" | "warm";
@@ -217,7 +217,7 @@ export interface UiPreferences {
   // Missing fields preserve the original behavior: follow the current Space.
   colorSource?: ColorSource;
   customColor?: string;
-  spacePalettes?: Record<string, SpacePalette>;
+  spacePalettes?: Record<string, SpaceStyle>;
   fullscreen: boolean;
   autoPictureInPicture: boolean;
   searchEngine: SearchEngine;
@@ -252,7 +252,7 @@ export type UiPreferenceAction =
   | { type: "setColorMode"; colorMode: ColorMode }
   | { type: "setColorSource"; source: ColorSource }
   | { type: "setCustomColor"; color: string }
-  | { type: "setSpacePalette"; id: string; palette: SpacePalette | null }
+  | { type: "setSpacePalette"; id: string; palette: SpaceStyle | null }
   | { type: "resetColors" }
   | { type: "resetLayout" }
   | { type: "setFullscreen"; fullscreen: boolean }
