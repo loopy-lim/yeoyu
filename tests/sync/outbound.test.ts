@@ -139,8 +139,33 @@ describe("buildUploadSet", () => {
     noteRemoteRecord(state, "f", { type: "folder", parentid: "mobile", children: ["separator"] }, 1);
     assignGuidMapping(state, "local", "f");
     markDeleted(state, "local", 2);
-    await expect(buildUploadSet(state, snap([]), { pool })).rejects.toThrow("unrepresented");
+    expect(await buildUploadSet(state, snap([]), { pool })).toEqual([]);
     expect(state.pendingDeletes.local?.guid).toBe("f");
+  });
+
+  for (const stale of [false, true]) test(`unrepresented children defer ancestor deletion but not unrelated writes after restart (stale: ${stale})`, async () => {
+    const pool = poolOf(fixedPoolSource(1).source);
+    const state = emptyOutboundState();
+    noteRemoteRecord(state, "mobile", { type: "folder", children: ["p"] }, 1);
+    noteRemoteRecord(state, "p", { type: "folder", parentid: "mobile", children: ["f"] }, 1);
+    noteRemoteRecord(state, "f", { type: "folder", parentid: "p", children: ["sep"] }, 1);
+    if (!stale) noteRemoteRecord(state, "sep", { type: "separator", parentid: "f" }, 1);
+    for (const id of ["p", "f"]) {
+      assignGuidMapping(state, id, id);
+      markDeleted(state, id, 2);
+    }
+    const restored = deserializeOutbound(serializeOutbound(state))!;
+    const snapshot = snap([], [{ id: "new", title: "New" }]);
+    const records = await buildUploadSet(restored, snapshot, { pool });
+    expect(records.map(r => r.guid)).toEqual(["mobile", restored.guidByLocalId.new!]);
+    expect(records[0]!.cleartext.children).toEqual(["p", restored.guidByLocalId.new!]);
+    ackSuccess(restored, records.map(r => r.guid), 3, records);
+    expect(restored.pendingDeletes).toEqual(state.pendingDeletes);
+    expect(restored.remoteRaw.f).toEqual(state.remoteRaw.f!);
+    noteRemoteRecord(restored, "sep", { type: "separator", parentid: "toolbar" }, 4);
+    const released = await buildUploadSet(restored, snapshot, { pool });
+    expect(released.map(r => r.guid)).toEqual(["mobile", "p", "f"]);
+    expect(released[0]!.cleartext.children).toEqual([restored.guidByLocalId.new!]);
   });
 
   test("root bookmark + mobile record carry the exact wire fields", async () => {

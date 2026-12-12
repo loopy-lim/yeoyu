@@ -46,6 +46,7 @@ import {
   DecryptedRecord,
 } from "./bookmarkTree";
 import {
+  LocalBookmarkSnapshot,
   SyncedDeviceTabs,
   SyncedHistoryVisit,
   SyncedSpacesTree,
@@ -74,7 +75,8 @@ import {
   UploadRecord,
   ackSuccess,
   assignGuidMapping,
-  buildUploadSet,
+  buildUploadStage,
+  localBookmarkTitle,
   deserializeOutbound,
   emptyOutboundState,
   forgetGuid,
@@ -92,6 +94,7 @@ import {
   serializeOutbound,
   MOBILE_ROOT_ID,
 } from "./outbound";
+import { outboundBookmarkChanges } from "./changeDetector";
 import { PostQueue, PostQueueError } from "./postQueue";
 import type { KeyBundle } from "./crypto";
 
@@ -376,6 +379,17 @@ export class SyncStore {
   }
 
   // -- local change hooks (T-4) --------------------------------------------
+
+  noteBookmarkChanges(before: LocalBookmarkSnapshot, after: LocalBookmarkSnapshot, received = false): boolean {
+    const diff = outboundBookmarkChanges(before, after, received);
+    if (!diff.changed.length && !diff.deleted.length) return false;
+    const changedAtMs = received ? 0 : this.nowMs();
+    for (const id of diff.changed) markDirty(this.outbound, id, changedAtMs);
+    for (const id of diff.deleted) markDeleted(this.outbound, id, changedAtMs);
+    this.publishPending();
+    void this.persistOutbound(this.generation);
+    return true;
+  }
 
   /** Record a local create/update/move for the next upload. */
   noteLocalChange(localId: string, changedAtMs: number = this.nowMs()): void {
@@ -963,13 +977,7 @@ export class SyncStore {
         if (generation !== this.generation) {
           return { kind: "ok", atMs: this.nowMs(), received: 0, uploaded: 0 };
         }
-        const union: DecryptedRecord[] = Object.entries(
-          this.outbound.remoteRaw
-        ).map(([guid, entry]) => ({
-          guid,
-          payload: entry.cleartext as BookmarkRecord,
-        }));
-        tree = buildSyncTree(union, bookmarksModified ?? null);
+        tree = this.currentBookmarkTree(bookmarksModified ?? null);
         this.state = { ...this.state, tree };
         this.changed();
         await this.persistTree(tree, generation);
@@ -1393,6 +1401,7 @@ export class SyncStore {
       if (!payload.deleted) noteRemoteRecord(this.outbound, guid, payload as Record<string, unknown>, Math.round(modifiedSeconds * 1000));
     }
     if (adapter && !Object.keys(this.outbound.guidByLocalId).length && !Object.keys(this.outbound.pendingDeletes).length) {
+      this.outbound.retryUpload = true;
       reconcileLocalToRemote(this.outbound, adapter.getLocalSnapshot());
     }
     const deleted = new Set(tombstones.map(record => record.guid));
@@ -1455,7 +1464,7 @@ export class SyncStore {
       }
       const localChanged = localId ? this.outbound.dirty[localId]?.changedAtMs : null;
       if (resolveValueConflict(localChanged, modifiedMs) === "local") continue;
-      const title = typeof payload.title === "string" ? payload.title : "";
+      const title = localBookmarkTitle(payload);
       let repairParent = false;
       let op: LocalApplyOp;
       if (payload.type === "folder") {
@@ -1591,6 +1600,12 @@ export class SyncStore {
     return raw?.type === "folder";
   }
 
+  private currentBookmarkTree(modified: number | null): SyncTree {
+    return buildSyncTree(Object.entries(this.outbound.remoteRaw).map(([guid, entry]) => ({
+      guid, payload: entry.cleartext as BookmarkRecord,
+    })), modified);
+  }
+
   private async uploadDirty(
     context: StorageContext,
     bookmarkBundle: KeyBundle,
@@ -1608,63 +1623,51 @@ export class SyncStore {
     }
     this.publishPending();
 
-    const records = await buildUploadSet(this.outbound, snapshot, {
-      pool: this.guidPool,
-      remoteTree: tree,
-      nowMs: this.nowMs(),
-    });
-    if (records.length) this.outbound.retryUpload = true;
-    else delete this.outbound.retryUpload;
-    // Persist GUID assignments before POST so a 412/crash cannot lose them
-    // and force re-issuance on retry (G3 Security P2).
-    await this.persistOutbound(generation);
-    if (records.length === 0) return { uploaded: 0, quotaExhausted: false };
+    let queue: PostQueue | undefined;
+    let uploaded = 0;
+    const maxStages = snapshot.bookmarkFolders.length + 1;
+    for (let stage = 0; stage < maxStages && generation === this.generation; stage++) {
+      const dirtyAtStart = { ...this.outbound.dirty };
+      const { records, deferred } = await buildUploadStage(this.outbound, stage ? adapter.getLocalSnapshot() : snapshot, {
+        pool: this.guidPool, remoteTree: tree, nowMs: this.nowMs(),
+      });
+      if (records.length) this.outbound.retryUpload = true;
+      else delete this.outbound.retryUpload;
+      await this.persistOutbound(generation);
+      if (!records.length) break;
 
-    const envelopeRandom = this.randomSource
-      ? await drawPoolRandom(this.guidPool, records.length * 16)
-      : (n: number) => randomBytes(n);
+      const envelopeRandom = this.randomSource
+        ? await drawPoolRandom(this.guidPool, records.length * 16)
+        : (n: number) => randomBytes(n);
+      if (!queue) {
+        const { limits } = await fetchInfoConfiguration(context);
+        queue = new PostQueue(context, "bookmarks", { limits, xiusSeconds });
+      }
+      for (const record of records) {
+        if (queue.quotaExhausted) break;
+        await queue.enqueue(toOutgoingBso(record, bookmarkBundle, envelopeRandom));
+      }
+      await queue.flush(true);
 
-    const bsos: OutgoingBso[] = records.map((record) =>
-      toOutgoingBso(record, bookmarkBundle, envelopeRandom)
-    );
-
-    const { limits } = await fetchInfoConfiguration(context);
-    const queue = new PostQueue(context, "bookmarks", {
-      limits,
-      xiusSeconds,
-    });
-    for (const bso of bsos) {
-      // Stop feeding the queue once the account is over quota — the flush
-      // below still commits whatever the server already accepted.
-      if (queue.quotaExhausted) break;
-      await queue.enqueue(bso);
+      const reported = queue.successIds.slice(uploaded);
+      const accepted = new Set(reported);
+      const successIds = records.filter(record => accepted.has(record.guid)).map(record => record.guid);
+      const complete = successIds.length === records.length && reported.length === records.length;
+      uploaded += successIds.length;
+      ackSuccess(this.outbound, successIds, Math.round(queue.lastModifiedSeconds * 1000), records, dirtyAtStart);
+      if (complete && !deferred) delete this.outbound.retryUpload;
+      this.publishPending();
+      await this.persistOutbound(generation);
+      if (generation !== this.generation) break;
+      if (tree && successIds.length) {
+        tree = this.currentBookmarkTree(queue.lastModifiedSeconds);
+        this.state = { ...this.state, tree };
+        this.changed();
+        await this.persistTree(tree, generation);
+      }
+      if (!complete || !deferred || queue.quotaExhausted) break;
     }
-    await queue.flush(true);
-
-    const successIds = queue.successIds;
-    const modifiedMs = Math.round(queue.lastModifiedSeconds * 1000);
-    ackSuccess(this.outbound, successIds, modifiedMs, records);
-    if (successIds.length === records.length) delete this.outbound.retryUpload;
-    this.publishPending();
-    // disconnect() awaits syncFlight before bumping generation/clearing, so
-    // this persist lands while generation still matches.
-    await this.persistOutbound(generation);
-
-    if (generation !== this.generation) return { uploaded: successIds.length, quotaExhausted: queue.quotaExhausted };
-
-    // Advance the cached collection modified so early-skip does not miss
-    // our own upload (research-codebase constraint 10).
-    if (tree && successIds.length > 0) {
-      const nextTree: SyncTree = {
-        ...tree,
-        bookmarksModified: queue.lastModifiedSeconds,
-      };
-      this.state = { ...this.state, tree: nextTree };
-      this.changed();
-      await this.persistTree(nextTree, generation);
-    }
-
-    return { uploaded: successIds.length, quotaExhausted: queue.quotaExhausted };
+    return { uploaded, quotaExhausted: queue?.quotaExhausted ?? false };
   }
 
   private async ensureTokenserver(): Promise<TokenserverInfo> {

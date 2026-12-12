@@ -59,6 +59,22 @@ test("opposite folder moves preserve the newer edge and remote title, then uploa
   expect(await f.batch()).toEqual([]);
 });
 
+test("crossed reversals cannot close a children cycle while old edges await ACK", async () => {
+  const f = fixture({ bookmarkFolders: [local("a", "d"), local("b", "c"), local("c"), local("d")], bookmarks: [] });
+  f.seed("a", "mobile", ["c"]); f.seed("b", "mobile", ["d"]); f.seed("c", "a"); f.seed("d", "b");
+  for (const id of ["a", "b", "c", "d"]) markDirty(f.state, id, 10);
+  const first = await f.batch();
+  expect(first.filter(r => r.guid === "c" || r.guid === "d").flatMap(r => r.cleartext.children)).toHaveLength(1);
+  ackSuccess(f.state, ["c", "d"], 20, first);
+  for (let stage = 0; stage < 2; stage++) {
+    const records = await f.batch();
+    ackSuccess(f.state, records.map(r => r.guid), 30 + stage, records);
+  }
+  expect(f.state.remoteRaw.c?.cleartext.children).toEqual(["b"]);
+  expect(f.state.remoteRaw.d?.cleartext.children).toEqual(["a"]);
+  expect(await f.batch()).toEqual([]);
+});
+
 test("the same opposing moves received by the other client keep the same newer edge", async () => {
   const f = fixture({ bookmarkFolders: [local("a", "b", "one", "renamed"), local("b")], bookmarks: [] });
   f.seed("a"); f.seed("b"); markDirty(f.state, "a", 20_000);

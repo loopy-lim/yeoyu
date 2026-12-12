@@ -6,7 +6,6 @@ import { platform } from "@/shared/platform/lib/platform";
 import { history } from "@/domains/navigation/lib/history";
 import type { OptionalEngine } from "../lib/optionalUploads";
 import { decodeBase64Url } from "../lib/base64";
-import { outboundBookmarkChanges } from "../lib/changeDetector";
 import {
   buildAuthorizationFlow,
   FXA_ORIGIN,
@@ -190,17 +189,7 @@ export function useFirefoxSync({
       }
       const prev = syncBookmarkPrevRef.current;
       syncBookmarkPrevRef.current = next;
-      const diff = outboundBookmarkChanges(prev, next, receivedBookmark);
-      const changedAtMs = Date.now();
-      let dirty = false;
-      for (const id of diff.changed) {
-        syncStore.noteLocalChange(id, changedAtMs);
-        dirty = true;
-      }
-      for (const id of diff.deleted) {
-        syncStore.noteLocalDelete(id, changedAtMs);
-        dirty = true;
-      }
+      const dirty = syncStore.noteBookmarkChanges(prev, next, receivedBookmark);
       if (dirty && syncStore.getState().connection === "connected")
         scheduleSyncFromLocalChange();
     };
