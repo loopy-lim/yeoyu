@@ -1,39 +1,34 @@
-[English](swipe-gestures-policy.md)
+[문서](README.ko.md) / 스와이프 · [English](swipe-gestures-policy.md)
 
-# 스와이프 제스처 및 충돌 회피 정책
+# 가로로 밀면 무엇이 움직이나요?
 
-이슈 `#22`는 Android 예측 백(predictive back)과 웹의 가로 스크롤·캐러셀 동작을 훼손하지 않으면서 폰과 컴팩트 크롬에서 제스처 탐색을 지원하기 위한 정책을 정의합니다.
+사진 목록을 넘기려는데 이전 페이지로 돌아가면 읽던 곳을 잃게 됩니다. 여유는 손가락을 댄 위치와 웹 페이지가 그 방향으로 더 움직일 수 있는지를 먼저 확인합니다.
 
-## 1. 제스처 영역 및 역할
+| 시작 위치 | 움직임 | 결과 |
+| --- | --- | --- |
+| 웹 페이지 가운데 | 좌우 | 페이지가 처리합니다. 탭은 바뀌지 않습니다. |
+| 페이지 왼쪽 가장자리 | 오른쪽 | 리더 모드라면 먼저 종료합니다. 아니면 이전 페이지로 갑니다. |
+| 페이지 오른쪽 가장자리 | 왼쪽 | 다음 페이지가 있을 때만 앞으로 갑니다. |
+| 도구 모음 | 왼쪽 또는 오른쪽 | 다음 탭 또는 이전 탭으로 순환합니다. |
 
-| 제스처 | 대상 표면 | 방향 | 동작 |
-| --- | --- | --- | --- |
-| 엣지 뒤로가기 | `BrowserSurfaceView` (`EdgeSwipeHelper`) | 좌측 엣지 → 오른쪽 드래그 | 리더 모드가 켜져 있으면 먼저 종료, 아니면 `Commands.goBack` 실행 |
-| 엣지 앞으로가기 | `BrowserSurfaceView` (`EdgeSwipeHelper`) | 우측 엣지 → 왼쪽 드래그 | `canGoForward`일 때 `Commands.goForward` 실행 |
-| 탭 전환 | `PhoneBottomBar` 및 상단 `canvasToolbar` (`useToolbarTabSwipe`) | 툴바 가로 드래그 | 활성 워크스페이스·즐겨찾기 탭 순환 전환(왼쪽 드래그 `+1`, 오른쪽 `-1`) |
+## 탭을 전환할 때
 
-`PhoneHybridBar`는 자체 가로 탭 칩 `ScrollView`를 소유하므로, `hybrid` 및 `top` 레이아웃에서는 상단 `canvasToolbar`가, `bottom` 레이아웃에서는 `PhoneBottomBar`가 탭 전환 스와이프를 담당합니다. 웹 캔버스 중앙에서의 가로 스와이프에는 탭 전환을 걸지 않습니다.
+[도구 모음 훅](../src/domains/tabs/hooks/useToolbarTabSwipe.ts)은 [전환 후보](../src/domains/tabs/query/tabSwipe.ts)에서 현재 Space의 탭과 즐겨찾기를 찾습니다. 웹 패널과 일시 중단한 탭은 제외합니다. 후보가 하나뿐이면 전환하지 않습니다.
 
-## 2. Android 예측 백(Predictive Back) 공존 정책
+`bottom` 배치는 `PhoneBottomBar`에서, `top`과 `hybrid`는 상단 `canvasToolbar`에서 전환합니다. `PhoneHybridBar`의 탭 목록은 좌우로 스크롤해야 하므로 전환 동작을 붙이지 않습니다.
 
-`AndroidManifest.xml`에 `android:enableOnBackInvokedCallback="true"`가 활성화되어 있으며, `MainActivity`는 `OnBackPressedDispatcher`를 RN `BackHandler`로 연결합니다. Android 제스처 내비게이션 환경에서는 OS가 화면 최외곽 좌우 베젤(`WindowInsetsCompat.Type.systemGestures()`)을 점유합니다.
+## 페이지 가장자리에서 시작할 때
 
-`EdgeSwipePolicy`와 `EdgeSwipeHelper`는 다음 규칙으로 공존합니다.
+Android의 예측 뒤로 가기를 유지하기 위해 웹 화면 전체에 `setSystemGestureExclusionRects`를 지정하지 않습니다. [가장자리 판정 코드](../android/app/src/main/java/dev/browser/EdgeSwipePolicy.kt)는 화면 전체가 아니라 각 웹 뷰의 좌표로 판단합니다.
 
-1. **웹뷰 가장자리 전체에 `setSystemGestureExclusionRects`를 일괄 등록하지 않습니다.** 화면 최외곽 OS 예측 백 영역을 유지해야 모달 닫기, Little Arc 닫기, 리더 모드 종료, 루트 뒤로가기 및 홈 복귀가 OS 제스처와 일관되게 동작합니다.
-2. **뷰 좌표 기준 시스템 인셋 중첩 계산.** `EdgeSwipeBounds`는 `BrowserSurfaceView.getLocationInWindow()`와 `WindowInsetsCompat.Type.systemGestures()`의 실제 중첩(`overlap`)을 계산합니다.
-   - 캔버스가 OS 시스템 제스처 베젤과 맞닿아 있으면(`overlap > 0`), OS 베젤 바로 안쪽까지 `[0 .. min(viewWidth * 0.25, overlap + 28dp)]` 구간을 브라우저 엣지 레인으로 인식해 플로팅 쉐브론 필 피드백을 제공합니다.
-   - 사이드바가 열린 태블릿, 분할 우측 패인, 또는 3버튼 내비게이션처럼 중첩이 없으면(`overlap == 0`) 기본 `32dp` 엣지 레인(최대 `viewWidth * 0.25`)을 사용합니다.
-3. **이동 가능할 때만 엣지 제스처 활성화.** `canEdgeBack`과 `canEdgeForward`가 모두 `false`이면(새 탭 루트, `about:blank` 등) 터치를 가로채지 않고 OS·웹에 그대로 전달합니다.
-4. **입력·오버레이 상태 차단.** IME(소프트 키보드) 표시 중, `GeckoResizeCover` 표시 중, 멀티터치, 콘텐츠 전체화면, 탭 다중 선택 모드, 모달·권한 프롬프트 표시 중에는 제스처를 비활성화합니다.
+1. **시작할 수 있는가?** 이동할 곳이 없거나 세션이 닫혀 있으면 가로채지 않습니다. 화면 키보드, 크기 조정용 가림 화면, 여러 손가락, 전체 화면, 탭 다중 선택, 대화상자와 권한 요청 중에도 중단합니다.
+2. **가장자리인가?** 시스템 제스처 영역과 뷰가 겹치면 겹친 폭에 `28dp`를 더합니다. 겹치지 않으면 `32dp`를 씁니다. 어느 쪽이든 뷰 너비의 25%를 넘기지 않습니다. 따라서 분할 화면의 안쪽 경계도 별도로 계산합니다.
+3. **페이지가 처리할 수 있는가?** Gecko가 `INPUT_RESULT_HANDLED_CONTENT` 또는 `INPUT_RESULT_IGNORED`를 반환하면 양보합니다. 뒤로 갈 때 `SCROLLABLE_FLAG_LEFT`, 앞으로 갈 때 `SCROLLABLE_FLAG_RIGHT`가 켜져 있어도 페이지가 우선입니다.
+4. **방향이 분명한가?** 최소 이동량을 넘은 뒤 세로 이동량이 가로의 0.85배보다 크거나 반대로 움직이면 취소합니다. 의도한 방향의 이동량이 최소 이동량과 세로 이동량의 1.4배를 모두 넘어야 가로채기 시작합니다.
+5. **이동을 확정할까?** 충분히 멀리 밀거나 최소 거리와 속도를 모두 만족하는 빠른 동작일 때만 페이지를 바꿉니다.
 
-## 3. 웹 가로 스크롤·캐러셀 충돌 회피 규칙
+[BrowserSurfaceView](../android/app/src/main/java/dev/browser/BrowserSurfaceView.kt)는 가장자리 탐색과 당겨서 새로고침에 같은 터치 정보를 전달합니다. 한쪽이 드래그를 시작하면 다른 쪽을 취소합니다. `GeckoView`의 직접 부모는 계속 `BrowserSurfaceView`입니다.
 
-`EdgeSwipeHelper`는 `PullToRefreshHelper`와 `StableGeckoView.touchDetailObserver`를 공유하여 `ACTION_DOWN`과 첫 가로 `ACTION_MOVE`에서만 Gecko의 `PanZoomController.onTouchEventForDetailResult()`로 `InputResultDetail`을 조회합니다.
+## 변경 후 확인하기
 
-1. **웹 페이지 JS 터치 소비 존중 (`INPUT_RESULT_HANDLED_CONTENT` / `INPUT_RESULT_IGNORED`).** 캐러셀, 이미지 슬라이더, 지도 위젯 등이 `touchstart`/`touchmove`에서 `preventDefault()`를 호출하거나 `touch-action: none` / `pan-y`를 선언하면 `EdgeSwipePolicy.canEdgeNavigate()`가 즉시 제스처를 양보합니다.
-2. **가로 스크롤 가능 컨테이너 우선 (`SCROLLABLE_FLAG_LEFT` / `SCROLLABLE_FLAG_RIGHT`).**
-   - 왼쪽에서 오른쪽으로 스와이프하는 `BACK` 제스처는 `(scrollableDirections & SCROLLABLE_FLAG_LEFT) != 0`(왼쪽으로 더 스크롤 가능)일 때 거부합니다.
-   - 오른쪽에서 왼쪽으로 스와이프하는 `FORWARD` 제스처는 `(scrollableDirections & SCROLLABLE_FLAG_RIGHT) != 0`일 때 거부합니다.
-3. **방향 히스테리시스 및 조기 포기.** 세로 스크롤(`|dy| > touchSlop && |dy| > |dx| * 0.85`), 반대 방향 이동, 멀티터치(`ACTION_POINTER_DOWN`)는 즉시 거부합니다. 가로 이동량이 `|dx| > touchSlop && |dx| > |dy| * 1.4`를 만족할 때만 인터셉트합니다.
-4. **Pull-to-Refresh와의 상호 배제.** `EdgeSwipeHelper`가 `DRAGGING`에 진입하면 `PullToRefreshHelper.cancelActivePull()`을 호출(반대 방향도 동일)하며, `gecko.parent === BrowserSurfaceView` 직접 소유 불변식을 항상 유지합니다.
+[Android 판정 테스트](../android/app/src/test/java/dev/browser/EdgeSwipePolicyTest.kt)와 [탭 전환 테스트](../tests/tabSwipe.test.ts)를 확인하세요. 기기에서는 가로 사진 목록의 중간과 끝에서 같은 동작을 반복합니다. 목록이 더 움직이면 사진이 먼저 넘어가야 합니다. 시스템 뒤로 가기와 분할 안쪽 경계도 각각 확인하세요.

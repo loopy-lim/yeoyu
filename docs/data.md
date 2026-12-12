@@ -1,0 +1,40 @@
+[Docs](README.md) / Data and sync · [한국어](data.ko.md)
+
+# Where does my data go?
+
+Use separate Spaces to sign in to the same site with two accounts. Use a private tab to keep a visit out of your history. They solve different problems.
+
+## Will I stay signed in when I switch Spaces?
+
+Each Space has its own login cookies. Sign in to a map in your travel Space and the same site may ask you to sign in again in your work Space. Switch back to use the original cookies.
+
+Yeoyu doesn't copy previously shared cookies into the new containers. You may need to sign in again after an update. Spaces don't create separate Firefox account profiles.
+
+## What survives a private tab?
+
+Private tabs stay out of normal session snapshots and browsing history. Site permissions are one time only. Files you download and bookmarks you create can remain after you close the tab.
+
+## How do I move to a new device?
+
+For bookmarks alone, choose **Export bookmarks as HTML**. Use a work archive to move Spaces, regular and pinned tabs, folders, bookmarks, favorites, and shortcuts.
+
+1. On the old device, open **Settings → Your data and downloads → Your data → Export work archive**.
+2. Transfer the file privately. It contains site addresses, so keep it out of public repositories.
+3. On the new device, choose **Import bookmarks or work archive** in the same section.
+4. Check the Space and tab counts and duplicate addresses in the preview. Review the options to add favorites, replace your current shortcuts, and apply appearance settings.
+5. Choose **Add imported data**, then **Import**. Open the tabs on the new device before clearing the old one.
+
+Imported items get new IDs. The archive excludes private tabs, cookies, passwords, site permissions, history, and unfinished forms. You'll need to sign in to sites again.
+
+## What goes to my Firefox account?
+
+| Item | During sync | With separate approval |
+| --- | --- | --- |
+| Bookmarks | Send and receive changes. | No extra step. |
+| Open tabs | Send regular tabs and receive tabs from other devices. | No extra step. |
+| History | Receive account history without uploading local history. | Send up to 100 recent regular visits. |
+| Zen Spaces | Receive Spaces. | Create empty Spaces or rename existing ones. Layouts and deletions stay local. |
+
+Each approval sends history or Spaces once. It doesn't enable ongoing uploads. Quick Open shows up to five recent tabs per device. History shows up to 20 entries from other devices.
+
+**Next:** [Feature support and device limits](project-status.md)

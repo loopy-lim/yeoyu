@@ -1,26 +1,28 @@
-[한국어](README.ko.md)
+[Yeoyu](../README.md) / Docs · [한국어](README.ko.md)
 
-# Yeoyu documentation
+# Yeoyu docs
 
-The public documentation is intentionally small and current. Raw device captures, local paths, credentials-adjacent build records, and dated internal session logs are not published here.
+New to Yeoyu? Start with [Read two pages side by side](learn.md). You'll open a link next to the original page and save both tabs so you can reopen them together.
 
-## Start here
+## Learn
 
-| Document | Use it for |
-| --- | --- |
-| [Architecture](architecture.md) | Ownership boundaries, runtime components, persistence, privacy, and generated code |
-| [Development](development.md) | Toolchain setup, checks, Android builds, device runs, and release inputs |
-| [Project status](project-status.md) | Implemented scope, verification boundaries, limitations, and roadmap |
-| [Swipe gestures policy](swipe-gestures-policy.md) | Edge back/forward, toolbar tab swipe, predictive back & carousel conflict rules |
-| [Website](website.md) | Preview the English landing page and connect its Cloudflare Pages domain |
-| [Contributing](../CONTRIBUTING.md) | Pull request expectations and validation |
-| [Security](../SECURITY.md) | Reporting vulnerabilities and handling sensitive data |
+- [Quick start](learn.md) covers Spaces, saved split groups, and default shortcuts.
+- [Data and sync](data.md) explains separate logins, private tabs, moving devices, and Firefox accounts.
+- [Feature support](project-status.md) lists what works on Android and what needs device testing.
 
-## Documentation principles
+## Develop
 
-- Describe the current public source, not an earlier APK or a private device session.
-- Keep source, unit-test, build, emulator, physical-device, and public-release evidence distinct.
-- Do not publish browsing history, account data, device identifiers, local filesystem paths, signing material, or raw diagnostic captures.
-- Update the relevant document when a boundary, dependency, build profile, or known limitation changes.
+1. [Build and run](development.md) a debug APK.
+2. [Follow a tab through the code](architecture.md) to find the right place to make a change.
+3. [Run the checks](development.md#check-your-changes) and read [Contributing](../CONTRIBUTING.md).
 
-Implementation details remain discoverable next to the code. Public docs explain stable boundaries and supported workflows rather than preserving every implementation session.
+## Reference
+
+- [Swipe gestures](swipe-gestures-policy.md): How Android back gestures interact with scrolling on a page.
+- [Build profiles and signing](development.md#build-profiles-and-signing): How to install a test build alongside the regular app.
+- [Publish the website](website.md): How to update the English and Korean landing pages.
+- [Security](../SECURITY.md): Where to report a vulnerability and what to keep private.
+
+## Comparisons and records
+
+The [Zen checklist](zen-parity.ko.md) describes scenarios to try on a device. The [Arc comparison](arc-gap-analysis.md), [research](research/), and [plans and captures](plans/) reflect the project at the time of writing. Some records are in Korean. For current behavior, see [Feature support](project-status.md). For a specific APK, see the [release notes](https://github.com/loopy-lim/yeoyu/releases).

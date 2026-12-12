@@ -1,16 +1,10 @@
-[English](arc-gap-analysis.md)
+[문서](README.ko.md) / 비교 자료 · [English](arc-gap-analysis.md)
 
----
-date: 2026-10-11
-compared_at: 2026-10-11
-updated_at: 2026-11-06
-arc_status: 유지보수 모드 — 2024-10부터 신규 기능 개발 중단, 주간 Chromium 보안 패치만 제공. 안드로이드에는 Arc Search만 존재
-yeoyu_source: docs/project-status.ko.md
-arc_census: docs/research/2026-10-11-version-upgrade-arc-gap.md §6
-status: complete
----
+# Arc와 여유의 기능 비교
 
-# Arc 기능 갭 분석
+> **2026년 11월 6일 기준 기록입니다.** 아래 판정과 경로는 이후 변경 사항을 반영하지 않습니다. 지금 지원하는 기능은 [지원 범위와 한계](project-status.ko.md)를 보세요.
+
+[비교에 사용한 조사 자료](research/2026-10-11-version-upgrade-arc-gap.md) · [기능별 비교](#2-갭-매트릭스) · [당시 확인한 차이](#3-확정-갭) · [추가 검증 항목](#4-검증-필요-갭-아님)
 
 이 문서는 Yeoyu를 Arc의 동결된 기능 목록과 비교합니다. 2026-11-06에 전 행을 소스 기준으로 재판정했습니다(독립 조사 6섹션, 2섹션은 교차 검증 — 판정 불일치 0). Arc는 유지보수 모드입니다. 2024년 10월에 신규 기능 개발이 중단되었고 2025년 5월에 공식 확인되었으며, 그 이후 릴리스는 주간 Chromium 보안 패치만 담습니다. 안드로이드에는 데스크톱급 Arc가 없고, 사이드바·Spaces가 없는 검색 우선 모바일 브라우저인 Arc Search만 존재합니다.
 

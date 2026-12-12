@@ -1,39 +1,34 @@
-[한국어](swipe-gestures-policy.ko.md)
+[Docs](README.md) / Gestures · [한국어](swipe-gestures-policy.ko.md)
 
-# Swipe gestures & coexistence policy
+# What moves when you swipe?
 
-Issue `#22` implements gesture-driven navigation across phone and compact chrome surfaces while preserving Android predictive back and avoiding conflicts with horizontal web scrollers and carousels.
+Swiping through photos shouldn't send you back to the previous page. Yeoyu checks where the gesture started and whether the page can scroll farther in that direction.
 
-## 1. Gesture surfaces
+| Start | Motion | Result |
+| --- | --- | --- |
+| Middle of a page | Either way | The page handles it. Tabs don't switch. |
+| Left page edge | Right | Exit reader mode first, otherwise go back. |
+| Right page edge | Left | Go forward only if there's a next page. |
+| Toolbar | Left or right | Cycle to the next or previous tab. |
 
-| Gesture | Surface | Direction | Outcome |
-| --- | --- | --- | --- |
-| Edge Back | `BrowserSurfaceView` (`EdgeSwipeHelper`) | Left bezel, drag right | Exits Reader Mode if active; otherwise invokes `Commands.goBack` |
-| Edge Forward | `BrowserSurfaceView` (`EdgeSwipeHelper`) | Right bezel, drag left | Invokes `Commands.goForward` when `canGoForward` is true |
-| Tab switch | `PhoneBottomBar` & compact `canvasToolbar` (`useToolbarTabSwipe`) | Horizontal drag on toolbar row | Switches between active non-suspended workspace/favorite tabs (`-1` right, `+1` left) |
+## Switching tabs
 
-`PhoneHybridBar` owns a horizontal `ScrollView` of tab chips, so toolbar tab-swipe stays anchored to the top `canvasToolbar` in `hybrid` and `top` modes and to `PhoneBottomBar` in `bottom` mode. Full-canvas horizontal swipes over web content never trigger tab switching.
+The [toolbar hook](../src/domains/tabs/hooks/useToolbarTabSwipe.ts) uses [tab selection rules](../src/domains/tabs/query/tabSwipe.ts) to find tabs in the active Space and favorites. It skips web panels and suspended tabs. A single candidate can't trigger a switch.
 
-## 2. Android predictive back coexistence policy
+The `bottom` layout uses `PhoneBottomBar`. The `top` and `hybrid` layouts use the upper `canvasToolbar`. The tab strip in `PhoneHybridBar` keeps horizontal scrolling for itself.
 
-`AndroidManifest.xml` enables `android:enableOnBackInvokedCallback="true"` and `MainActivity` bridges `OnBackPressedDispatcher` into React Native `BackHandler`. On Android gesture navigation, the OS claims outer screen-edge bezels (`WindowInsetsCompat.Type.systemGestures()`).
+## Starting at a page edge
 
-Rules enforced by `EdgeSwipePolicy` and `EdgeSwipeHelper`:
+Yeoyu leaves Android predictive back available by avoiding a blanket `setSystemGestureExclusionRects` on the web surface. The [edge policy](../android/app/src/main/java/dev/browser/EdgeSwipePolicy.kt) uses each web view's position in the window.
 
-1. **Never apply blanket `setSystemGestureExclusionRects` over webview edges.** Outer screen bezels remain owned by Android OS predictive back so users can always dismiss dialogs, exit Little Arc sheets, exit Reader Mode, navigate back at the root boundary, or return home predictably.
-2. **Coordinate-space overlap calculation.** `EdgeSwipeBounds` compares `BrowserSurfaceView.getLocationInWindow()` against `WindowInsetsCompat.Type.systemGestures()`:
-   - When the surface hugs a system-gesture screen edge (`overlap > 0`), the browser edge corridor spans `[0 .. min(viewWidth * 0.25, overlap + 28dp)]` from that edge so an inward stroke right beside the OS bezel is captured cleanly with a floating chevron pill.
-   - When the surface is offset from screen edges (tablet with expanded sidebar, split right pane, or 3-button navigation where `overlap == 0`), the edge corridor defaults to `32dp` (capped at `viewWidth * 0.25`).
-3. **Arm only when history/reader back is available.** If `canEdgeBack` and `canEdgeForward` are both `false` (such as a fresh tab root or `about:blank` / New Tab), `EdgeSwipeHelper` never intercepts touches on either edge.
-4. **Input & overlay suppression.** Edge gestures and toolbar tab swipes are disabled while IME is visible, while `GeckoResizeCover` is active, during multi-touch, in fullscreen content, in tab selection mode, or while modal overlays/permission prompts are open.
+1. **Is navigation available?** Skip closed sessions and pages with nowhere to go. Also skip while the keyboard, resize cover, fullscreen content, tab selection, dialogs, or permission prompts are active. A second pointer cancels the gesture.
+2. **Is this an edge?** Add `28dp` to the overlap between the view and the system gesture inset. With no overlap, use `32dp`. Cap either width at 25% of the view. This lets an interior edge of a split pane work independently.
+3. **Does the page take priority?** Yield if Gecko returns `INPUT_RESULT_HANDLED_CONTENT` or `INPUT_RESULT_IGNORED`. Also yield to `SCROLLABLE_FLAG_LEFT` for back and `SCROLLABLE_FLAG_RIGHT` for forward.
+4. **Is the direction clear?** Beyond touch slop, reject reverse motion or vertical movement greater than 0.85 times horizontal movement. Intercept only when movement in the intended direction exceeds both touch slop and 1.4 times the vertical movement.
+5. **Should the page change?** Commit after a long enough drag or a fling that meets both minimum distance and velocity.
 
-## 3. Web horizontal scroll & carousel conflict avoidance
+[BrowserSurfaceView](../android/app/src/main/java/dev/browser/BrowserSurfaceView.kt) shares touch details between edge navigation and pull to refresh. When one starts dragging, it cancels the other. `BrowserSurfaceView` stays the direct parent of `GeckoView`.
 
-`EdgeSwipeHelper` shares `StableGeckoView.touchDetailObserver` with `PullToRefreshHelper` so Gecko processes each `ACTION_DOWN` and initial horizontal `ACTION_MOVE` through `PanZoomController.onTouchEventForDetailResult()` exactly once, returning `InputResultDetail`:
+## Check a change
 
-1. **JS touch interception (`INPUT_RESULT_HANDLED_CONTENT` / `INPUT_RESULT_IGNORED`).** If a page carousel, image gallery, map widget, or slider calls `preventDefault()` on `touchstart`/`touchmove` or sets `touch-action: none` / `pan-y`, `EdgeSwipePolicy.canEdgeNavigate()` immediately rejects the gesture so page controls keep ownership.
-2. **Scrollable horizontal containers (`SCROLLABLE_FLAG_LEFT` / `SCROLLABLE_FLAG_RIGHT`).**
-   - Left-to-right `BACK` swipes are rejected whenever `(scrollableDirections & SCROLLABLE_FLAG_LEFT) != 0` (the container or carousel still has horizontal scroll room to the left).
-   - Right-to-left `FORWARD` swipes are rejected whenever `(scrollableDirections & SCROLLABLE_FLAG_RIGHT) != 0`.
-3. **Strict directional hysteresis.** Vertical scrolling (`|dy| > touchSlop && |dy| > |dx| * 0.85`), reverse drags, and multi-pointer gestures (`ACTION_POINTER_DOWN`) reject immediately. Dragging requires `|dx| > touchSlop && |dx| > |dy| * 1.4` before locking horizontal ownership.
-4. **Mutual exclusion with Pull-to-Refresh.** Once `EdgeSwipeHelper` commits to `DRAGGING`, `PullToRefreshHelper.cancelActivePull()` resets vertical pull tracking (and vice-versa), while preserving direct `gecko.parent === BrowserSurfaceView` surface ownership.
+See the [Android policy tests](../android/app/src/test/java/dev/browser/EdgeSwipePolicyTest.kt) and [tab switching tests](../tests/tabSwipe.test.ts). On a device, repeat the same swipe in the middle and at the end of a photo carousel. The photos should move first whenever the carousel can scroll. Check system back and the interior edge of a split pane separately.

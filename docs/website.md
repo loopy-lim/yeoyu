@@ -1,6 +1,12 @@
+[Docs](README.md) / Website
+
 # Publish yeoyu.ll3.kr
 
-`site/` is the English landing page. Open `site/index.html` locally to preview it; no dependencies or build step are needed. The site links to [GitHub Releases](https://github.com/loopy-lim/yeoyu/releases) for APKs and their validation notes.
+## Check both languages locally
+
+Open the [English page](../site/index.html) and the [Korean page](../site/ko/index.html) locally. Neither needs a build. Check the language switch, screenshots, and links to the intended [GitHub release](https://github.com/loopy-lim/yeoyu/releases).
+
+If you change [style.css](../site/style.css), update its version in both HTML files. Run `bun test tests/siteStylesheet.test.ts` to check both references.
 
 ## Connect the GitHub repository
 
@@ -14,7 +20,7 @@ Once `site/` is on `main`, create a **Pages** project under **Workers & Pages** 
 | Build command | Leave empty |
 | Build output directory | `.` (the site root) |
 
-Open the assigned `*.pages.dev` address first. Check the screenshot and the **View Android builds** link. There is no GitHub Pages workflow or API token to configure in the repository.
+Open the assigned `*.pages.dev` address first. Check `/` and `/ko/` and follow the Android download link on each page. There is no GitHub Pages workflow or API token to configure in the repository.
 
 ## Attach the domain
 

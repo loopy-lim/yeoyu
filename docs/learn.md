@@ -1,0 +1,60 @@
+[Docs](README.md) / Quick start · [한국어](learn.ko.md)
+
+# Read two pages side by side
+
+Imagine you're reading a travel itinerary and find a link to a map. How do you check the route without losing your place? You'll open the map beside the itinerary, then save the layout for tomorrow.
+
+Use an Android 8 or newer tablet in landscape. Back up important data before opening a [test build](https://github.com/loopy-lim/yeoyu/releases). You can start a split by touch. The steps for saving it use a hardware keyboard.
+
+## 1. Open a link beside the page
+
+1. Open a page with links in a regular tab. If you don't have an itinerary, try an article in the [React docs](https://react.dev/learn).
+2. Press and hold a link to another article.
+3. Choose **Open link in split view**.
+
+The original article stays open beside the linked page. Scroll one page. The other keeps its place.
+
+![Two pages with a divider between them](images/split.png)
+
+Already have both pages open? Press and hold the first tab in the sidebar and choose **Open in Split View**. Under **Choose a tab to split with**, select the second tab. You can't pair a regular tab with a private one.
+
+## 2. Save the pair
+
+1. Drag the divider to give one page more room.
+2. Press `Ctrl+K` to search commands. Choose **Save Split View as group**.
+3. Enter `Trip planning` and choose **Save**.
+4. Press `Ctrl+Alt+U` to leave Split View. Both tabs stay open.
+
+**Can't save?** Use two regular tabs. If you're looking at a grid of three or four pages, press `Ctrl+Alt+H` to switch to two panes and try again.
+
+## 3. Open the layout again
+
+In the same Space, press `Ctrl+K`, choose **Saved Split Groups**, and select `Trip planning`. The pages open with the orientation and proportions you saved.
+
+A group remembers **addresses and layout**. It opens two new tabs rather than finding the original tabs. You can close the originals and still use the group, but it won't restore unfinished forms or scroll positions.
+
+## What if you only need one page?
+
+A Space is a collection of related tabs. Press and hold a regular tab in the sidebar and choose where it belongs:
+
+- **Pin to this Space** keeps the itinerary handy when you're planning a trip.
+- **Move to Favorites** makes the map available in every Space.
+
+![The expanded sidebar with tabs](images/expanded.png)
+
+Switch to another Space and check the sidebar. The favorite is still there. The tab pinned in the original Space isn't.
+
+## Default shortcuts
+
+| Action | Keys |
+| --- | --- |
+| Open a new tab | `Ctrl+T` |
+| Enter an address | `Ctrl+L` |
+| Search commands | `Ctrl+K` |
+| Split side by side or top to bottom | `Ctrl+Alt+H` or `Ctrl+Alt+V` |
+| Arrange up to four tabs in a grid | `Ctrl+Alt+G` |
+| Leave Split View and keep the tabs | `Ctrl+Alt+U` |
+
+If you've edited your shortcuts, check the current bindings in settings.
+
+**Next:** [Will I stay signed in when I switch Spaces?](data.md)

@@ -1,21 +1,21 @@
-[English](development.md)
+[문서](README.ko.md) / 개발 · [English](development.md)
 
-# 개발과 검증
+# 소스에서 여유 실행하기
 
-## Toolchain
+이 가이드에서는 `arm64-v8a` 기기에 개발용 APK를 설치하고 Metro에 연결합니다. 앱만 써 보려면 빌드할 필요 없이 [테스트 APK](https://github.com/loopy-lim/yeoyu/releases)를 받으세요.
 
-이 저장소는 Node, Bun, Rust, GeckoView, Android SDK, Build Tools, NDK 버전을 고정합니다. Generated JSI와 Android native build는 toolchain 차이에 민감하므로 고정 버전을 권장합니다.
+[변경 사항 검사하기](#변경-사항-검사하기) · [빌드 종류와 서명](#빌드-종류와-서명) · [데이터 이전](#개발용-앱의-데이터-옮기기)
 
-필요한 도구:
+## 1. 도구 준비하기
 
-- Node.js 26, Bun 1.4.3
-- `rustfmt`, `clippy`, `aarch64-linux-android`가 포함된 Rust 1.99.0
-- `cargo-ndk` 4.1.2
-- JDK 17 이상
-- Android SDK 37.1, Build Tools 37.0.0, NDK 27.1.12297006
-- emulator 또는 실기기용 `adb`
+| 용도 | 필요한 도구 |
+| --- | --- |
+| 앱과 개발 서버 | Git, Node.js 26.11.1, Bun 1.4.3 |
+| 브라우저 상태와 바인딩 | rustup, Rust 1.99.0, `cargo-ndk` 4.1.2 |
+| Android 빌드 | JDK 17 이상, Android SDK 37.1, Build Tools 37.0.0, NDK 27.1.12297006 |
+| 설치와 검사 | `adb`, Python 3 |
 
-## Bootstrap
+`JAVA_HOME`과 `ANDROID_HOME`이 각각 JDK와 Android SDK를 가리키도록 설정하세요. [빌드 스크립트](../scripts/build-android.sh)의 기본 경로는 macOS 기준입니다. 아래 명령은 저장소 최상위 폴더에서 실행합니다.
 
 ```sh
 rustup component add rustfmt clippy
@@ -24,116 +24,79 @@ cargo install cargo-ndk --version 4.1.2 --locked
 ./scripts/bootstrap.sh
 ```
 
-Bootstrap은 `scripts/bootstrap.sh`에 선언된 정확한 Unikit revision을 `.deps/unikit-bridge`에 clone하고, Unikit과 이 저장소의 package를 설치한 뒤 binding을 생성·검사합니다. 이미 다른 revision인 Unikit checkout은 덮어쓰지 않습니다.
+[초기 설정 스크립트](../scripts/bootstrap.sh)는 `.deps/unikit-bridge`에 지정한 커밋을 받고 의존성을 설치한 뒤 바인딩을 생성하고 검사합니다. 폴더가 이미 다른 커밋을 가리키면 덮어쓰지 않고 중단합니다. 이때는 `git -C .deps/unikit-bridge status -sb`로 작업 중인 변경부터 확인하세요.
 
-## UI style과 import
+## 2. APK 빌드하고 Metro 시작하기
 
-React Native UI에는 Uniwind/Tailwind class, 공통 variant에는 CVA, 조건부 class에는 `cn`을 사용합니다. 전역 theme을 변경하는 대신 각 root 또는 중첩 Space를 `ThemeScope`로 감쌉니다. Animation 값, 측정한 geometry, 키보드 bounds, native adapter 속성은 runtime style에 유지합니다. Metro의 Uniwind wrapper가 `global.css`를 컴파일하고 `src/uniwind-types.d.ts`를 관리합니다.
+```sh
+./scripts/build-android.sh Debug
+bun start
+```
 
-TypeScript와 Metro는 다음 application import alias를 공유합니다.
+빌드가 끝나면 `dist/yeoyu-debug.apk`가 생깁니다. Metro는 실행해 둔 채로 다른 터미널을 엽니다.
 
-| Import | 대상 |
-| --- | --- |
-| `@/*` | `src/*` |
-| `@modules/*` | `modules/*` |
-| `@generated/*` | `generated/*` |
-| `@styles/global.css` | `global.css` (정확히 일치하는 import) |
+## 3. 기기에서 열기
 
-Metro는 dependency의 namespace를 분리하고 Unikit이 생성한 `.js` specifier를 TypeScript source로 해석합니다. `tsconfig.json`과 `metro.config.js`의 alias를 일치시킵니다.
+USB 디버깅을 허용하고 `adb devices`를 실행하세요. 목록에서 상태가 `device`인 대상의 일련번호로 아래 `DEVICE_ID`를 바꿉니다.
 
-## Host 검증
+```sh
+adb -s DEVICE_ID reverse tcp:8081 tcp:8081
+adb -s DEVICE_ID install -r dist/yeoyu-debug.apk
+adb -s DEVICE_ID shell am start -n ll3.kr.yeoyu/com.workspacebrowser.MainActivity
+```
+
+여유에서 새 탭을 열고 주소를 입력해 보세요. 앱이 개발 서버에 연결되지 않으면 Metro가 실행 중인지, 같은 기기에 8081 포트를 연결했는지 확인합니다.
+
+> [!IMPORTANT]
+> 서명이 달라 설치가 거부돼도 기존 앱을 지우거나 `pm clear`를 실행하지 마세요. 탭과 설정도 삭제됩니다. 기존 앱을 유지한 채 시험하려면 아래 `Acceptance` 빌드를 쓰세요.
+
+## 변경 사항 검사하기
 
 ```sh
 ./scripts/check.sh
 ```
 
-다음 gate를 순서대로 실행합니다.
+[검사 스크립트](../scripts/check.sh)는 Rust 포맷과 테스트, Clippy, Bun 테스트, Python 화면 배치와 테스트 도구 검사, 색상 대비, CSS 컴파일, TypeScript 타입, 생성 코드 일치 여부를 확인합니다.
 
-1. Rust formatting, test, warning을 허용하지 않는 Clippy.
-2. Controller, UI contract, policy, generated binding용 Bun test.
-3. Python geometry·acceptance-helper test.
-4. Theme contrast check.
-5. TypeScript type check.
-6. Generated-code consistency.
-
-## Android test
+Android 코드나 네이티브 동작을 바꿨다면 단위 테스트도 실행합니다.
 
 ```sh
-android/gradlew -p android \
-  :app:testDebugUnitTest \
-  --no-daemon \
-  -PreactNativeArchitectures=arm64-v8a
+android/gradlew -p android :app:testDebugUnitTest \
+  --no-daemon -PreactNativeArchitectures=arm64-v8a
 ```
 
-Native/unit gate이며 앱을 설치하거나 특정 Android 기기·외부 identity provider 동작을 검증하지 않습니다.
+이 명령은 앱을 설치하지 않습니다. [기여할 때](../CONTRIBUTING.md)는 변경한 동작의 테스트를 추가하고 기기와 실제 계정에서 확인한 범위를 따로 적으세요.
 
-## Build profile
+## 빌드 종류와 서명
 
-| 명령 | Application | 용도 |
+`./scripts/build-android.sh` 뒤에 아래 이름 하나를 붙입니다. APK는 `dist/`에 생깁니다.
+
+| 이름 | 기본 앱 ID | 용도 |
 | --- | --- | --- |
-| `./scripts/build-android.sh Debug` | `ll3.kr.yeoyu` | Metro에 연결되는 개발 APK |
-| `./scripts/build-android.sh LocalRelease` | `ll3.kr.yeoyu` | 이 기기의 Android debug key로 서명한 optimized test APK |
-| `./scripts/build-android.sh Acceptance` | `ll3.kr.yeoyu.acceptance` | destructive acceptance를 위한 별도 data slot |
-| `./scripts/build-android.sh Release` | `ll3.kr.yeoyu` | 실제 서명과 증가한 version이 필요한 distribution candidate |
+| `Debug` | `ll3.kr.yeoyu` | Metro에 연결해 개발 |
+| `LocalRelease` | `ll3.kr.yeoyu` | 최적화한 앱을 로컬 디버그 키로 시험 |
+| `Acceptance` | `ll3.kr.yeoyu.acceptance` | 기존 앱과 데이터를 분리해 시험 |
+| `Release` | `ll3.kr.yeoyu` | 별도 배포 키와 더 높은 버전 코드로 서명 |
 
-Build output은 Git에서 제외된 `dist/`로 복사됩니다. 저장소에는 signing key를 포함하지 않습니다. Debug, LocalRelease, Acceptance는 Android의 일반적인 기기별 debug key를 사용합니다.
+앞의 세 빌드는 로컬 Android 디버그 키를 씁니다. `Acceptance`에 `YEORYU_ACCEPTANCE_PROFILE`을 지정하면 앱 ID 끝에 `.<프로필>`이 붙습니다.
 
-## 기기에서 실행
+`Release`에는 다음 환경 변수가 필요합니다.
 
-Metro를 시작합니다.
+- 키 저장소: `YEORYU_STORE_FILE`, `YEORYU_STORE_PASSWORD`
+- 서명 키: `YEORYU_KEY_ALIAS`, `YEORYU_KEY_PASSWORD`
+- 버전: `YEORYU_VERSION_CODE`, `YEORYU_PREVIOUS_VERSION_CODE`, `YEORYU_VERSION_NAME`
 
-```sh
-bun start
-```
+[서명 검사](../scripts/validate-release.ts)는 누락된 값, 증가하지 않은 버전 코드, 디버그 인증서를 거부합니다. 키 파일과 값은 커밋하지 마세요. 공개 배포 전에는 인증서, 버전, 해시, 설치와 데이터 이전, 배포 경로를 별도로 확인합니다.
 
-다른 terminal에서 대상을 명시합니다.
+## 개발용 앱의 데이터 옮기기
 
-```sh
-adb devices
-adb -s DEVICE_ID reverse tcp:8081 tcp:8081
-adb -s DEVICE_ID install -r android/app/build/outputs/apk/debug/app-debug.apk
-adb -s DEVICE_ID shell am start -n ll3.kr.yeoyu/.MainActivity
-```
+일반적으로는 [작업 보관 파일](data.ko.md)을 쓰세요. 앱 ID 변경을 시험할 때만 두 `Debug` 앱 사이에서 `run-as`로 `files`, `shared_prefs`, `databases`를 복사할 수 있습니다. `Acceptance`와 `Release`에서는 사용할 수 없습니다.
 
-일반 업데이트 과정에서 uninstall이나 app data 초기화를 사용하지 마세요. 기존 tab과 setting은 중요한 test data일 수 있습니다.
-
-## 데이터 마이그레이션
-
-앱 ID 변경(`com.workspacebrowser` → `ll3.kr.yeoyu`)이나 재설치 시 데이터는 슬롯별로 분리됩니다. `uninstall`과 `pm clear`는 앱 데이터를 함께 지웁니다. 이동 경로는 두 가지입니다.
-
-**작업 보관 파일 경로(권장, 모든 빌드 가능)** — 앱 내 설정 → 브라우저 데이터에서 제공합니다.
-
-1. 이전 설치에서 "작업 보관 파일 내보내기"(또는 "북마크를 HTML로 내보내기")로 파일을 저장합니다. 보관 파일에는 Space·탭·북마크·키맵이 담기고 비공개 탭·쿠키·입력 상태는 제외됩니다.
-2. 새 설치에서 "북마크 또는 작업 보관 파일 가져오기"로 파일을 열고 미리 보기로 개수를 확인한 뒤 가져옵니다. 중복 URL은 카운트되고 keymap·즐겨찾기 추가는 토글로 선택합니다.
-
-**전체 슬롯 복사(Debug 빌드 전용)** — `scripts/migrate-app-data.py`가 run-as로 데이터 디렉터리(files, shared_prefs, databases)를 tar로 옮깁니다. Acceptance·Release는 debuggable이 아니라 run-as를 거부합니다.
+대상 앱을 한 번 실행하고 대상 데이터도 먼저 백업하세요. `OLD_PKG`와 `NEW_PKG`를 각각 원본과 대상 앱 ID로 바꿉니다. 복원하면 기존 파일을 덮어쓸 수 있습니다. `old.tar`는 민감한 데이터이므로 저장소 밖에 보관하세요.
 
 ```sh
-python3 scripts/migrate-app-data.py dump -s DEVICE_ID --from OLD_PKG -o old.tar
-python3 scripts/migrate-app-data.py restore -s DEVICE_ID --to NEW_PKG -i old.tar
+python3 scripts/migrate-app-data.py dump -s DEVICE_ID --from OLD_PKG -o ../old.tar
+python3 scripts/migrate-app-data.py restore -s DEVICE_ID --to NEW_PKG -i ../old.tar
 ```
 
-restore 전에 대상 앱을 한 번 실행해 데이터 디렉터리를 초기화해 둡니다(스크립트가 없으면 자동 실행). 같은 패키지 복구는 dump → `pm clear` → restore 순서로 씁니다.
-
-## Distribution signing
-
-`Release`에는 다음 environment variable이 필요합니다.
-
-- `YEORYU_STORE_FILE`
-- `YEORYU_STORE_PASSWORD`
-- `YEORYU_KEY_ALIAS`
-- `YEORYU_KEY_PASSWORD`
-- `YEORYU_VERSION_CODE`
-- `YEORYU_PREVIOUS_VERSION_CODE`
-- `YEORYU_VERSION_NAME`
-
-Validator는 누락·부분 입력, 증가하지 않은 version, Android debug certificate를 거부합니다. Signing file이나 값을 commit하지 마세요. 로컬에서 Release APK를 만들었더라도 certificate, version, hash, 설치·migration, distribution channel을 별도로 확인하기 전에는 public release가 아닙니다.
-
-## Pull request checklist
-
-- `unikit.json`과 generated binding을 일치시킵니다.
-- 바뀐 domain·browser 동작에 focused test를 추가합니다.
-- `./scripts/check.sh`를 실행합니다.
-- Android/native policy가 바뀌면 Android JUnit을 실행합니다.
-- 실기기, provider, accessibility, performance, long-duration 등 실행하지 않은 범위를 밝힙니다.
-- 의도적으로 sanitize한 public fixture가 아니면 진단 artifact를 Git에 넣지 않습니다.
+**다음:** [탭 하나가 열리는 과정](architecture.ko.md)

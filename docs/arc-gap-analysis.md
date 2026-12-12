@@ -1,16 +1,10 @@
-[Korean](arc-gap-analysis.ko.md)
+[Docs](README.md) / Comparisons · [한국어](arc-gap-analysis.ko.md)
 
----
-date: 2026-10-11
-compared_at: 2026-10-11
-updated_at: 2026-11-06
-arc_status: maintenance mode — new feature development stopped 2024-10; weekly Chromium security patches only. Android only has Arc Search
-yeoyu_source: docs/project-status.md
-arc_census: docs/research/2026-10-11-version-upgrade-arc-gap.md §6
-status: complete
----
+# Arc and Yeoyu compared
 
-# Arc feature gap analysis
+> **Historical record from November 6, 2026.** The findings and paths below reflect that revision. For current behavior, see [Feature support](project-status.md).
+
+[Research notes](research/2026-10-11-version-upgrade-arc-gap.md) · [Feature matrix](#2-gap-matrix) · [Confirmed gaps](#3-confirmed-gaps) · [Open questions](#4-verified-required-not-gaps)
 
 This document compares Yeoyu against Arc's frozen feature list. Every row was re-adjudicated against the source on 2026-11-06 (six independent research sections, two cross-validated — zero verdict disagreements). Arc is in maintenance mode: new feature development stopped in October 2024 and was officially confirmed in May 2025; releases since then carry only weekly Chromium security patches. There is no desktop-class Arc for Android — only Arc Search, a search-first mobile browser without a sidebar or Spaces.
 

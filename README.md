@@ -1,103 +1,32 @@
 [한국어](README.ko.md)
 
-<p align="center">
-  <img src="assets/brand/yeoyu-icon.png" width="96" alt="Yeoyu icon">
-</p>
+# Yeoyu · 여유
 
-<h1 align="center">Yeoyu</h1>
+Yeoyu is a browser for reading pages side by side on an Android tablet. Put a travel itinerary next to a map, save the pair, and open both pages in the same layout tomorrow.
 
-<p align="center">
-  An experimental Android tablet browser for spacious, keyboard-friendly browsing.<br>
-  React Native chrome, GeckoView pages, and a Rust domain core behind generated JSI bindings.
-</p>
+[Quick start](docs/learn.md) · [All docs](docs/README.md) · [Run from source](docs/development.md)
 
-<p align="center">
-  <a href="https://github.com/loopy-lim/yeoyu/actions/workflows/check.yml"><img src="https://github.com/loopy-lim/yeoyu/actions/workflows/check.yml/badge.svg" alt="Host verification"></a>
-  <a href="https://github.com/loopy-lim/yeoyu/actions/workflows/android.yml"><img src="https://github.com/loopy-lim/yeoyu/actions/workflows/android.yml/badge.svg" alt="Android verification"></a>
-</p>
-
-![Yeoyu with an expanded sidebar](docs/images/expanded.png)
+![Two pages open side by side in Yeoyu](docs/images/split.png)
 
 > [!WARNING]
-> Yeoyu is a proof of concept, not a production-ready or security-audited browser. Check [GitHub Releases](https://github.com/loopy-lim/yeoyu/releases) for builds and their validation scope. Back up important browsing data before experimenting.
+> Yeoyu is experimental and has not had a security audit. Back up important data before testing. See [GitHub Releases](https://github.com/loopy-lim/yeoyu/releases) for test APKs and what was verified for each build.
 
-## Why Yeoyu
+## Where should a tab go?
 
-Yeoyu explores what a **tablet-first** browser feels like when Space, split view, and shortcuts are first-class — not bolted onto a phone chrome.
+- Use a **regular tab** for a page you need today.
+- **Pin a tab** in your travel Space if you return to it whenever you plan a trip. A Space keeps related tabs together.
+- Add a page to **Favorites** if you need it in every Space.
 
-Three ideas shape the product:
+Try [Spaces and Split View](docs/learn.md). To learn how logins stay separate and what leaves your device, see [Data and sync](docs/data.md).
 
-1. **Spaces you can stay in** — Favorites across Spaces, per-Space pinned tabs, folders, bookmarks, history, and quick open, so navigation stays organized without losing context.
-2. **Hands and keyboard together** — Expandable sidebar, horizontal and vertical splits, touch drag and drop, mouse menus, and editable shortcuts aimed at landscape tablets.
-3. **Local ownership of state** — Workspace, tab, bookmark, and keymap rules live in Rust; React Native owns presentation. Android keeps live GeckoView sessions, permissions, downloads, PiP, windows, and compatible Mozilla extensions.
+## Work on Yeoyu
 
-Privacy experiments (private tabs, tracking protection, bounded import/export) stay intentional and limited. See [Project status](docs/project-status.md) for what is in and what is not.
+React Native draws the sidebar and lays out the panes. Android displays web pages with GeckoView. Rust manages tabs and Spaces.
 
-<p>
-  <img src="docs/images/collapsed.png" width="49%" alt="Yeoyu with a collapsed sidebar">
-  <img src="docs/images/split.png" width="49%" alt="Yeoyu in a two-pane split view">
-</p>
+- [Build and run](docs/development.md) your first APK on a device.
+- [Follow a tab through the code](docs/architecture.md) to see what each layer does.
+- [Check feature support](docs/project-status.md) and see what still needs device testing.
 
-## Architecture
+[Contribute](CONTRIBUTING.md) · [Report a security issue](SECURITY.md) · [Apache License 2.0](LICENSE)
 
-```text
-React Native UI
-      │
-BrowserController and typed ports
-      ├──────── Android native layer ─────── GeckoView sessions
-      │
-      └──────── generated JSI bridge ────── Rust domain core
-                                              │
-                                      validated snapshots
-```
-
-The engine and the durable browser model stay separate on purpose. Android owns live `GeckoSession` objects; Rust owns serializable identities and state transitions. Details: [Architecture](docs/architecture.md).
-
-## Quick start
-
-**Needs:** Android 8+ (landscape tablets), Node.js 26, Bun 1.4.3, Rust 1.99.0 with `aarch64-linux-android`, JDK 17+, Android SDK 37.1 / Build Tools 37.0.0 / NDK 27.1.12297006, and `cargo-ndk` 4.1.2. Versions are pinned in `.node-version`, `.bun-version`, and `rust-toolchain.toml`.
-
-```sh
-rustup target add aarch64-linux-android
-cargo install cargo-ndk --version 4.1.2 --locked
-./scripts/bootstrap.sh
-./scripts/check.sh
-./scripts/build-android.sh Debug
-bun start
-```
-
-`bootstrap.sh` pulls the pinned [Unikit](https://github.com/loopy-lim/unikit-bridge) source into ignored `.deps/`, installs deps, and verifies generated bindings. Default ABI: `arm64-v8a`.
-
-Device install, build profiles, env vars, and the full verification flow: [Development](docs/development.md).
-
-## Layout
-
-| Path | Role |
-| --- | --- |
-| `src/` | React Native chrome, controllers, policies, UI state |
-| `native/` | Rust workspace / tab / bookmark domain and snapshot validation |
-| `android/` | GeckoView surfaces, sessions, Android integrations, app shell |
-| `modules/unikit-jsi/` | Generated Rust ↔ React Native bridge |
-| `generated/` | Generated TypeScript contracts and codecs |
-| `tests/` | Policy, UI, controller, and acceptance helpers |
-| `docs/` | Architecture, development, and project status |
-
-## Verify
-
-```sh
-./scripts/check.sh
-```
-
-Host gate: Rust format/tests/Clippy, Bun tests, Python checks, layout geometry, contrast, TypeScript, generated-code consistency. Android unit tests and a signed test APK run separately in CI. A green build is not device acceptance or a public release — see [Project status](docs/project-status.md).
-
-## Docs
-
-[Index](docs/README.md) · [Architecture](docs/architecture.md) · [Development](docs/development.md) · [Status](docs/project-status.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
-
-## Status and license
-
-Android-only proof of concept today. An iOS browser-surface interface exists, but there is no runnable iOS app. Firefox account sync covers bookmarks and open tabs (both directions), incoming Zen Spaces and history. An explicit Send once action can publish ordinary visits, create empty Spaces, or send Space renames; it does not upload their tab layouts or deletions. Spaces isolate website logins, not Firefox accounts. Automatic archiving is not supported. Extensions target compatible Mozilla add-ons — not Chrome CRX or every Firefox API.
-
-Inspired by spatial browser workflows; not affiliated with The Browser Company, Arc, Mozilla, or Google. Third-party components keep their own licenses and trademarks.
-
-Licensed under the [Apache License 2.0](LICENSE).
+Yeoyu is not affiliated with or endorsed by The Browser Company, Arc, Mozilla, or Google. Third parties retain their licenses and trademarks.

@@ -1,73 +1,43 @@
-[한국어](project-status.ko.md)
+[Docs](README.md) / Feature support · [한국어](project-status.ko.md)
 
-# Project status
+# Feature support and limits
 
-This document describes the current public source. It deliberately avoids promoting an old APK, device capture, or partial endurance run into current acceptance.
+Yeoyu runs on **Android 8 or newer** and targets landscape tablets. The `ios/` directory contains an interface, not a runnable app. Yeoyu is experimental, has not had a security audit, and doesn't update automatically.
 
-## Implemented
+Check [GitHub Releases](https://github.com/loopy-lim/yeoyu/releases) for the tests performed on a particular APK. This page describes the source on `main`.
 
-- Workspace/Space model with ordinary tabs, cross-Space Favorites, per-Space pinned tabs, folders, bookmarks, history, and editable shortcuts.
-- Expanded and collapsed tablet chrome, quick open, command palette, context menus, and horizontal/vertical split views.
-- Uniwind/Tailwind UI with shared CVA variants, `cn` class merging, and root-scoped themes for independent window/Space colors.
-- Keyboard-aware address overlays, reliable quick-open focus and suggestion selection, and bounded find/settings controls on narrow windows.
-- GeckoView session registry with navigation, popup, permission, file, download, external-link, media, and Android PiP integration.
-- Rust-owned revisioned snapshots with validation, corruption quarantine, ordered persistence, and import preparation/commit separation.
-- Private tabs with private Gecko sessions, non-persistent history/permissions, local favicon placeholders, and explicit persistence warnings.
-- Bookmark HTML and bounded work-archive import/export with preview, fresh IDs, and excluded credentials/private state.
-- Site settings, tracking-protection controls, site-data removal, tab protection, and conservative memory-pressure policy.
-- Korean/English app UI, adaptive settings, device-permission preparation, remembered site decisions, and muted-allow/audible-block autoplay defaults.
-- Same-document suppression of dismissed permission requests and reuse of successfully saved decisions for queued requests.
-- Android separate windows, share input, background media controls, download recovery, and live-runtime web notifications.
-- Shared React-host lifecycle coordination for simultaneously resumed windows, stable window/tab bindings, and owner-scoped permissions and file-picker results.
-- Compatible Mozilla extension search/install, toolbar actions, permission review/revocation, and extension-page controls.
-- Startup no longer restarts the packaged extensions, and a session's first document loads only after both have settled. This removes the `EventDispatcher.shutdownNative` crash that killed the process when a port queued during an extension restart was replayed.
-- Nameable saved split groups that survive restarts (orientation/ratio restore), tab rename (released on navigation to a different URL), and tab multi-select with batch close and move-to-Space.
-- Secure DNS settings (auto/off/custom HTTPS resolver) and page capture to PDF via the Android share sheet.
-- Reload affordances that switch to stop while loading (sidebar, compact toolbar, secondary windows), content-menu link/image downloads with open-in-new-private-tab, and sidebar-menu access to find-in-page, page-link sharing, the download list, and per-site desktop mode.
-- New tab dashboard with a clock, a background tinted with the theme accent, and an editable pinned-site shortcut grid (up to 12). Quick open stays as an overlay above it.
-- Sidebar web panels: created from the sidebar "+" menu with "Add current site as a panel", opened in a panel view with a navigation row and web surface, and restored after restart (sidebar width 200 to 320dp). Panels stay out of active-tab switching, split pane rotation, Favorite and pinned roles, and tab sync upload, and the list reorders through long-press drag.
-- Firefox account sync: two-way bookmarks, publishing this device's open tabs, receiving tabs and Zen Browser Spaces from Firefox-based browsers, and receiving account history (newest 100 modified records). Received history shows in the "From Other Devices" section of the history dialog (latest 20), quick open lists other devices' latest tabs (5 per device), and automatic sync does not upload local history. An explicit Send once action can upload recent non-private visits or new empty Spaces and renames of previously synced Zen Spaces.
+## Tabs and layout
 
-## Reproducible repository gates
+| Feature | Behavior and limits |
+| --- | --- |
+| Spaces | Pin tabs or organize them in folders. Select several tabs to close or move them. A custom tab name clears when you navigate to a different address. Tabs don't archive automatically. |
+| New tab | Keep up to 12 site shortcuts alongside a clock and themed background. Quick Open appears above the dashboard. |
+| Split View | Show up to four tabs from the same Space and browsing mode. [Saved groups](learn.md) hold two tabs. |
+| Web panels | Choose **+ → Add current site as a panel** in the sidebar. Press and hold to reorder. Panels survive restarts but don't participate in tab switching, split rotation, pins, favorites, or tab uploads. |
+| Windows | A regular tab visible in another window appears as a still preview rather than a second live session. |
 
-The public source provides:
+## Pages and Android
 
-- `./scripts/check.sh` for Rust, Bun, Python, contrast, TypeScript, and generated-code checks.
-- Android JUnit coverage for native policies.
-- CI assembly of a local test APK.
-- Explicit build profiles that separate development, acceptance, and distribution signing.
+- **Reading:** Press and hold links to preview or split. Find text, request desktop mode per site, or share a PDF. Page translation supports English and Korean and needs an initial model download. You can't translate just a selection.
+- **Media:** Muted autoplay is allowed by default. Audible autoplay is blocked. You can control background playback. Picture in picture crops the page to the playing video. If the video bounds are unknown, Yeoyu won't show the entire page instead.
+- **Files and notifications:** Receive shared links, download links and images, and inspect the download list. Web notifications work while the app is running.
+- **Extensions:** Search for compatible Mozilla add-ons, install them, and revoke permissions. Chrome CRX packages aren't supported. Some desktop Firefox APIs aren't available.
+- **Privacy:** Adjust site permissions, tracking protection, site data, and secure DNS. See [Data and sync](data.md) for separate logins, private tabs, file transfers, and Firefox account uploads.
 
-These gates establish source and build behavior. They do not, by themselves, establish a safe daily-driver browser, public-release signing, store distribution, or universal website compatibility.
+## What needs device testing?
 
-## Current limitations
+[Automated checks](development.md#check-your-changes) and APK builds don't verify the following:
 
-- Android landscape tablets are the only runnable target; the iOS directory exposes an interface but no application.
-- Distribution artifacts and their exact scope are listed in [GitHub Releases](https://github.com/loopy-lim/yeoyu/releases). There is no supported automatic update channel.
-- Spaces use separate Gecko login containers. Shared cookies are not copied into the new containers; users may need to sign in again. This does not create separate Firefox account profiles. Zen Space layout and deletion propagation and automatic tab archiving are not supported.
-- Android PiP crops the original Gecko surface to a tracked playing video. It does not expose the whole page when no video region can be confirmed, or extract the video to a separate service.
-- Automatic memory release stays conservative when the app cannot prove that page state is safely restorable. No general memory-saving claim is made.
-- Passkeys, autofill, OAuth, DRM media, accessibility, downloads under process death, and provider-specific behavior require dedicated device/account validation.
-- Automated accessibility and layout checks do not establish manual TalkBack speech/gesture acceptance or long-duration device reliability. Device acceptance must identify the exact source and APK being exercised.
-- Engine upgrades require fresh compilation, session restoration, permission, media, surface, and device checks.
-- The packaged-extension restart fix is confirmed by unit tests and x86_64 emulator release runs only. Physical-device confirmation, and the path where Gecko restarts an extension on its own, remain device acceptance items.
+- Passkeys, autofill, OAuth, account sync, and DRM playback with real providers.
+- TalkBack speech and gestures, download recovery after process death, and long sessions.
+- Physical devices and Gecko restarting an extension on its own after the startup ordering fix. Existing evidence covers unit tests and release builds on an x86_64 emulator.
 
-## Evidence policy
+## How to read a test report
 
-Public documentation records stable behavior and reproducible commands. Raw device XML, browsing history, local paths, device identifiers, signing information, and session-specific logs are intentionally excluded. When reporting a change, keep these levels separate:
+Distinguish source review, automated tests, APK assembly, emulator and physical device runs, extended use, and signed public distribution. Identify the source revision and APK for device results. Keep browsing history, device identifiers, accounts, signing information, and raw diagnostics private.
 
-1. Source review
-2. Unit and integration tests
-3. APK assembly
-4. Emulator or physical-device behavior
-5. Long-duration acceptance
-6. Signed public distribution
+## Next checks
 
-A pass at one level is not evidence for a later level.
-
-## Near-term roadmap
-
-- Keep version, source, certificate and checksum records for every distributed APK.
-- Add trustworthy safe-restoration signals before making tab release more aggressive.
-- Expand accessibility and real-provider acceptance with isolated test accounts.
-- Measure input readiness, frame timing, memory, and energy on matched devices.
-- Re-run compatibility and durability gates whenever GeckoView changes.
+- Record the version, source, certificate, and checksum for each release. Retest session restore, permissions, media, and page display after GeckoView changes.
+- Keep tab release conservative until the app can tell when a page can be restored safely.
+- Check accessibility and provider flows with isolated accounts. Measure input readiness, frame timing, memory, and energy under consistent device conditions.

@@ -1,80 +1,69 @@
-[English](architecture.md)
+[문서](README.ko.md) / 아키텍처 · [English](architecture.md)
 
-# 아키텍처
+# 탭 하나가 열리는 과정
 
-## 설계 목표
+사이드바에서 탭을 분할 화면으로 옮겨도 페이지가 새로 열리지 않는 이유는 무엇일까요? 여유는 **어떤 탭인가**, **어떤 페이지가 실행 중인가**, **어디에 표시할까**를 따로 관리합니다.
 
-여유는 저장 가능한 브라우저 모델을 웹 엔진과 UI framework에서 분리합니다. Android 없이도 workspace 규칙을 검사할 수 있고, 직렬화하거나 Rust로 옮길 수 없는 engine object는 Android가 맡습니다.
-
-## Runtime 경계
-
-| Layer | 소유하는 것 | 소유하지 않는 것 |
+| 질문 | 담당 코드 | 관리하는 값 |
 | --- | --- | --- |
-| React Native (`src/`) | 브라우저 chrome, overlay, 사용자 의도, controller 조정, 보이는 split layout | 영속 domain 규칙, 실제 Gecko engine object |
-| Browser controller | typed storage/native port, command 순서, 저장 retry, reconciliation | UI rendering, Rust state-transition 규칙 |
-| Rust (`native/`) | workspace·tab·bookmark·folder·keymap ID, validation, revision, import 준비 | Android view, `GeckoSession`, network·disk API |
-| Generated JSI (`generated/`, `modules/unikit-jsi/`) | TypeScript와 Rust 사이의 typed transport | 제품 policy |
-| Android (`android/`) | `GeckoSession` registry, browser surface, system intent, permission, file, download, media 연동 | 영속 workspace 의미 |
+| 어떤 탭인가? | [Rust 도메인](../native/src/domain.rs) | 탭 ID, Space, 주소, 고정 여부 |
+| 어떤 페이지가 실행 중인가? | [Android 세션 관리](../android/app/src/main/java/dev/browser/GeckoSessionRegistry.kt) | 탭 ID에 연결된 `GeckoSession` |
+| 어디에 표시할까? | [React Native 화면](../src/App.tsx) | 현재 분할, 초점, 화면에 보이는 영역 |
 
-## 프런트엔드 디렉터리
+## 새 탭을 누르면
 
-`src/App.tsx`와 `src/app/`은 도메인과 Android 플랫폼을 연결합니다. 탭, Space, 탐색, 동기화 등 제품 기능은 `src/domains/<도메인>/`에 두고, 여러 도메인이 쓰는 UI와 플랫폼 코드는 `src/shared/`에 둡니다.
+1. React Native가 사용자의 요청을 [BrowserController](../src/app/lib/BrowserController.ts)의 `createTab`에 전달합니다. Space를 지정하지 않으면 현재 Space를 사용합니다.
+2. 컨트롤러는 변경 요청을 순서대로 처리합니다. `tabCreate`는 생성된 JSI 바인딩을 거쳐 Rust의 [`tab_create`](../native/src/lib.rs)를 호출합니다.
+3. Rust는 변경을 검증하고 새 상태와 버전 번호를 담은 스냅샷을 반환합니다. Rust는 Android 뷰를 만들거나 디스크에 직접 쓰지 않습니다.
+4. 컨트롤러는 스냅샷을 바탕으로 저장과 세션 갱신을 조율합니다. 저장 순서를 유지하고 실패한 쓰기는 재시도합니다. Android는 탭 ID를 기준으로 화면에 필요한 세션을 연결합니다.
 
-| 디렉터리 | 책임 |
+같은 세션을 기본 화면, 분할 화면, 작은 영상 화면에 연결할 수 있습니다. 화면에서 뷰를 떼어 내는 것만으로 세션을 종료하지는 않습니다. 표시 중이거나 비공개인 탭, 재생·녹화·업로드 중인 탭, 권한 요청이나 대화상자가 열린 탭은 메모리가 부족해도 해제를 제한합니다.
+
+## 분할 그룹을 다시 열면
+
+현재 두 칸의 배치는 React 상태입니다. 사용자가 **분할 화면을 그룹으로 저장**을 실행하면 Rust가 두 주소와 제목, 방향, 비율을 Space에 속한 `SplitGroup`으로 저장합니다.
+
+[화면 코드](../src/App.tsx)의 `openSplitGroup`은 `createTab`을 두 번 호출하고 새 ID에 배치를 적용합니다. 그래서 [처음 사용하기](learn.ko.md)에서 원래 탭을 닫아도 그룹을 열 수 있습니다. 기존 `GeckoSession`을 복원하는 과정과는 다릅니다.
+
+## 어떤 상태를 저장할까?
+
+- **일반 탭:** 손상된 스냅샷은 정상 상태로 불러오지 않고 격리합니다.
+- **비공개 탭:** 별도 메모리 목록과 비공개 Gecko 세션을 사용합니다. 일반 스냅샷과 기록에서 제외하고 사이트 권한을 영구 저장하지 않습니다.
+- **가져오기:** [보관 파일 코드](../native/src/archive.rs)가 크기와 내용을 검사하고 새 ID를 할당합니다. 컨트롤러는 준비한 상태를 저장한 뒤에만 가져오기를 확정합니다. [파일에 포함되는 데이터](data.ko.md)를 참고하세요.
+
+## Android에서 주의할 점
+
+**여러 창.** 각 Activity가 화면, 키보드 영역, 권한 요청과 파일 선택 결과를 관리합니다. 여러 창이 React 호스트를 공유하므로 마지막 활성 창이 멈출 때만 호스트를 일시 중지합니다. 닫힌 창의 결과를 다른 창으로 보내지 않습니다.
+
+**내장 확장.** 세션의 첫 문서는 `reader-mode@yeoyu`와 `video-pip@yeoyu` 초기화가 끝날 때까지 최대 4초 기다립니다. 실패도 초기화 종료로 봅니다. 확장 재시작 전에 대기하던 포트를 나중에 연결하면 이미 해제된 디스패처를 호출해 `EventDispatcher.shutdownNative`에서 앱이 종료될 수 있기 때문입니다. 비공개 탐색 권한은 프로필당 한 번 요청합니다.
+
+## 코드를 어디에 둘까?
+
+`src/app/`은 기능을 조합합니다. 탭이나 동기화처럼 한 기능에 속한 코드는 `src/domains/<기능>/`, 여러 기능이 함께 쓰는 코드는 `src/shared/`에 둡니다.
+
+| 폴더 | 역할 |
 | --- | --- |
-| `component/` | 해당 도메인의 화면과 상호작용 |
+| `component/` | 화면과 사용자 입력 |
 | `hooks/` | React 상태와 효과의 수명 |
-| `lib/` | 도메인 정책, 저장소, 어댑터 |
-| `constants/` | UI나 정책에서 함께 쓰는 고정값 |
-| `query/` | 현재 상태를 화면이나 명령이 읽을 형태로 변환하는 순수 함수 |
+| `lib/` | 정책, 저장소, 외부 시스템 연결 |
+| `constants/` | UI와 정책에서 쓰는 고정값 |
+| `query/` | 현재 상태를 읽어 표시할 값 계산. 네트워크 요청이나 쓰기는 제외 |
 
-도메인에 코드가 없는 디렉터리는 만들지 않습니다. 읽기 쿼리에 네트워크나 쓰기 로직을 넣지 않습니다. 직렬화 가능한 브라우저 도메인의 원본은 이전과 같이 Rust입니다.
+필요한 폴더만 만드세요. TypeScript와 Metro의 별칭은 `@/*` → `src/*`, `@modules/*` → `modules/*`, `@generated/*` → `generated/*`, `@styles/global.css` → `global.css`입니다. [tsconfig.json](../tsconfig.json)과 [metro.config.js](../metro.config.js)를 함께 수정하세요. Metro는 생성된 `.js` 경로를 TypeScript 원본에 연결합니다.
 
-## 상태 흐름
+### 화면 스타일
 
-1. UI action을 typed browser command로 바꿉니다.
-2. Controller는 domain 변경을 generated JSI로, engine command를 Android port로 전달합니다.
-3. Rust가 상태 전이를 검증하고 revision이 있는 snapshot을 반환합니다.
-4. Controller가 storage port를 통해 snapshot을 저장합니다.
-5. Android가 안정적인 tab ID를 기준으로 보이는 pane과 실제 Gecko session을 맞춥니다.
+Uniwind가 `global.css`의 Tailwind 스타일을 컴파일합니다. 공통 모양은 [CVA](../src/shared/ui/lib/variants.ts)로 정의하고 조건별 클래스는 `cn`으로 합칩니다. 창과 Space마다 `ThemeScope`를 적용해 다른 창의 색을 바꾸지 않습니다. 애니메이션, 실측 크기, 키보드 영역과 네이티브 뷰 속성은 실행 중에 계산합니다.
 
-저장은 순서를 지키며 retry합니다. 손상된 snapshot은 거부·격리하고, 준비된 import가 저장되기 전에는 durable state로 공개하지 않습니다. 실제 engine state와 직렬화 가능한 domain state는 연결되어 있지만 같은 객체로 취급하지 않습니다.
+[테마](../src/shared/ui/constants/theme.ts) · [대비 검사](../src/shared/ui/lib/themeGates.ts) · [움직임](../src/shared/ui/lib/motion.ts) · [스와이프 규칙](swipe-gestures-policy.ko.md)
 
-## 브라우저 session과 view
+### Rust와 TypeScript 연결
 
-각 tab은 Rust가 소유하는 안정적인 ID를 갖습니다. Android는 이 ID를 실제 `GeckoSession`에 연결합니다. 새 tab을 만들지 않고 session을 main pane, split pane, 작은 media surface 사이에서 옮길 수 있습니다. View를 분리했다고 session이 자동으로 제거되지는 않습니다.
-
-Split layout은 React의 화면 상태이며 저장되는 split group은 아닙니다. 보이는 tab, private tab, media 재생, recording, upload, dialog, permission 처리 등 안전하게 복원할 수 없는 상태는 release하지 않도록 보호합니다.
-
-내장 확장 `reader-mode@yeoyu`과 `video-pip@yeoyu`의 content script이 session delegate보다 먼저 port를 연결하면 GeckoView는 그 연결을 큐잉했다가 delegate가 붙을 때 재생합니다. 그 사이에 확장이 재시작하면 port의 native dispatcher는 이미 파괴되어 있고, 재생은 `EventDispatcher.shutdownNative` NPE로 프로세스를 죽입니다. 그래서 private browsing 허용은 프로필당 한 번만 요청하고, session의 첫 문서는 두 확장이 settle한 뒤에 적재합니다. settle에는 실패도 포함되고, 4초가 지나면 더 기다리지 않습니다.
-
-Android 별도 창은 하나의 React host를 공유하면서 안정적인 window/tab 소유권을 유지합니다. 각 Activity는 자신의 surface와 lifecycle을 유지하고, host는 활성 owner를 따르며 resumed root가 없어질 때만 pause합니다. 권한 요청과 file-picker 결과는 소유한 창으로 전달하고 닫혔거나 오래된 owner의 응답은 거부합니다. 입력 viewport도 Activity별로 측정하므로 화면 키보드는 해당 창의 overlay에만 영향을 줍니다.
-
-## Privacy 경계
-
-비공개 tab은 Gecko private session과 별도 in-memory collection을 사용하며 일반 snapshot과 history에서 제외됩니다. 비공개 permission은 일회성이고, private page에서는 persistent site setting을 저장할 수 없습니다. 다만 download 저장이나 bookmark 같은 명시적 action은 durable data를 만들 수 있으므로 UI에서 이를 설명해야 합니다.
-
-Work archive는 private tab, cookie, credential, permission grant, history, 불투명한 Gecko state, device-local ID를 제외합니다. Import는 크기를 제한하고, 검증·preview한 뒤 새 ID로 append합니다.
-
-## Generated code
-
-Unikit은 commit으로 고정되며 Git에서 제외된 `.deps/unikit-bridge`에 bootstrap됩니다. `unikit.json`이 generated contract의 source configuration입니다. `generated/`와 generated bridge output은 직접 수정하지 않습니다.
+[unikit.json](../unikit.json)이 바인딩 설정입니다. `generated/`와 `modules/unikit-jsi/`의 생성물은 직접 고치지 마세요. [초기 설정](development.ko.md)을 마친 뒤 다음 명령으로 다시 생성하고 차이를 확인합니다.
 
 ```sh
 bun run codegen
 bun run codegen --check
 ```
 
-## UI quality gate
-
-React Native chrome은 Uniwind로 `global.css`의 Tailwind class를 컴파일합니다. 공통 component variant는 `src/shared/ui/lib/variants.ts`의 CVA를 사용하고, `cn`은 조건부 class를 합치고 충돌하는 utility를 정리합니다. `ThemeScope`는 semantic theme role을 각 React root 또는 중첩 Space의 scoped variable로 바꾸어 창별 색상을 독립적으로 유지합니다.
-
-Theme role, contrast, motion은 `src/shared/ui/constants/theme.ts`, `src/shared/ui/lib/themeGates.ts`, `src/shared/ui/lib/motion.ts`에 있습니다. Runtime style은 animation, 측정한 geometry, 키보드 bounds, native view adapter처럼 실행 중 결정되는 값에 사용합니다. `scripts/contrast-check.ts`, TypeScript test, 컴파일된 style의 layout 검사, geometry check가 기계적으로 확인 가능한 범위를 강제합니다. 기기 screenshot은 특정 build를 보여줄 수 있지만 현재 source check를 대신하지 않습니다.
-
-## Test seam
-
-- Rust domain test: validation, identity, migration, archive, state-transition 규칙.
-- Bun test: controller, browser policy, UI model, hook, generated contract.
-- Python check: layout과 acceptance helper.
-- Android JUnit: native session, storage, permission, media, activity, 내장 확장 시작 순서 policy.
-- 실기기 acceptance: unit test와 APK assembly만으로 engine/provider/device 동작을 증명할 수 없으므로 별도 gate입니다.
+**다음:** [변경 사항 검사하기](development.ko.md#변경-사항-검사하기)

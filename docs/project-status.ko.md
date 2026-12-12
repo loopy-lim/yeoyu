@@ -1,73 +1,43 @@
-[English](project-status.md)
+[문서](README.ko.md) / 지원 범위 · [English](project-status.md)
 
-# 프로젝트 상태
+# 지원 범위와 한계
 
-이 문서는 현재 공개 소스를 설명합니다. 과거 APK, 기기 캡처, 일부만 실행된 endurance run을 현재 acceptance로 확대하지 않습니다.
+현재 소스의 실행 대상은 **Android 8 이상**입니다. 가로로 놓은 태블릿을 기준으로 개발합니다. `ios/`에는 인터페이스만 있고 실행할 앱은 없습니다. 여유는 보안 감사를 받지 않은 실험용 브라우저이며 자동 업데이트를 제공하지 않습니다.
 
-## 구현된 범위
+설치한 버전에서 어떤 기능을 확인했는지는 [GitHub Releases](https://github.com/loopy-lim/yeoyu/releases)를 보세요. 아래는 `main`의 소스 기준입니다.
 
-- 일반 tab, 모든 Space의 Favorite, Space별 pinned tab, folder, bookmark, history, 편집 가능한 shortcut을 가진 Workspace/Space model.
-- 펼치고 접는 tablet chrome, quick open, command palette, context menu, 가로·세로 split view.
-- 공통 CVA variant, `cn` class 병합, 창·Space별 독립 색상을 위한 root-scoped theme을 사용하는 Uniwind/Tailwind UI.
-- 화면 키보드를 반영하는 주소창 overlay, 빠른 열기의 focus·제안 선택 처리, 좁은 창에서도 영역 안에 유지되는 찾기·설정 control.
-- Navigation, popup, permission, file, download, external link, media, Android PIP를 연결하는 GeckoView session registry.
-- Validation, corruption quarantine, 순서 있는 저장, import prepare/commit 분리를 갖춘 Rust revisioned snapshot.
-- Private Gecko session, 저장하지 않는 history/permission, local favicon placeholder, 명시적 저장 경고를 갖춘 비공개 tab.
-- Preview와 새 ID를 사용하고 credential/private state를 제외하는 bookmark HTML·bounded work archive import/export.
-- Site setting, tracking-protection control, site-data removal, tab protection, 보수적인 memory-pressure policy.
-- 한국어·영어 UI, 화면 폭에 맞춘 설정, 기기 권한 미리 허용, 사이트 선택 저장, 무음 허용·유음 차단 자동 재생 기본값.
-- 닫은 권한 창을 같은 문서에서 반복하지 않고, 저장에 성공한 선택을 대기 중인 요청에도 적용.
-- Android 별도 창, 공유 받기, 백그라운드 미디어, 다운로드 복구, 앱 실행 중 웹 알림.
-- 동시에 resumed 상태인 창을 위한 공유 React host lifecycle 조정, 안정적인 window/tab binding, 소유한 창별 권한·file-picker 결과 처리.
-- 호환되는 Mozilla 확장 검색·설치, 툴바 동작, 권한 검토·철회, 확장 페이지 제어.
-- 시작할 때 내장 확장을 재시작하지 않고, session의 첫 문서는 내장 확장의 초기화가 끝난 뒤 적재합니다. 확장 재시작 중 큐잉된 port가 재생되며 죽던 `EventDispatcher.shutdownNative` 크래시를 제거합니다.
-- 재시작 후에도 남는 이름 지정 가능한 저장 split group(방향·비율 복원), 탭 이름 변경(다른 URL 이동 시 해제), 일괄 닫기·스페이스 이동이 있는 탭 멀티 셀렉트.
-- 보안 DNS(auto/off/HTTPS 사용자 지정 리졸버) 설정과 페이지를 PDF로 캡처해 공유 시트로 보내는 기능.
-- 로딩 중 주소 영역 새로고침 버튼의 정지 전환(사이드바·컴팩트 툴바·보조 창), 콘텐츠 메뉴의 링크·이미지 다운로드와 새 비공개 탭 열기, 사이드바 메뉴의 페이지 내 찾기·페이지 링크 공유·다운로드 목록·사이트별 데스크톱 모드 전환.
-- 시계, 테마 배경, 편집 가능한 고정 사이트 바로가기(최대 12개)를 가진 새 탭 대시보드. 빠른 열기는 대시보드 위 overlay로 동작.
-- 사이드바 웹 패널: 사이드바 "+" 메뉴의 "현재 사이트를 패널로 추가"로 만들고, 탐색 행과 웹 화면을 가진 패널 보기로 열며 재시작 후 복원(사이드바 폭 200-320dp). 패널은 활성 탭 전환, split 순환, Favorite·pinned 역할, 탭 동기화 송신에서 제외되고 길게 눌러 순서를 바꾼다.
-- Firefox 계정 동기화: 북마크 양방향, 이 기기 열린 탭 발행, Firefox 계열 브라우저의 탭과 Zen Browser 스페이스 수신, 계정 히스토리 수신(최근 수정 100레코드). 받은 히스토리는 히스토리 dialog의 "다른 기기" section(최근 20건)에 보이고 빠른 열기는 다른 기기의 최근 탭을 기기당 5개 보여준다. 자동 동기화는 로컬 히스토리를 올리지 않는다. 설정에서 한 번 보내기를 확인한 경우에만 일반 방문 기록 또는 새 빈 Space와 기존 Zen Space의 이름 변경을 보낸다.
+## 탭과 화면
 
-## 저장소에서 재현 가능한 gate
+| 기능 | 동작과 제약 |
+| --- | --- |
+| Space | 탭을 고정하거나 폴더로 묶습니다. 여러 탭을 골라 닫거나 옮길 수 있습니다. 탭에 붙인 이름은 다른 주소로 이동하면 사라집니다. 자동 보관은 없습니다. |
+| 새 탭 | 시계와 테마 배경 위에 사이트 바로가기를 최대 12개 둡니다. 빠른 열기는 그 위에 뜹니다. |
+| 분할 화면 | 같은 Space와 같은 탐색 모드에서 최대 네 탭을 봅니다. [저장 그룹](learn.ko.md)은 두 탭만 지원합니다. |
+| 웹 패널 | 사이드바 **+ → 현재 사이트를 패널로 추가**로 만듭니다. 길게 눌러 순서를 바꿀 수 있고 재시작해도 남습니다. 패널은 탭 전환, 분할 순환, 고정, 즐겨찾기, 탭 동기화에서 제외됩니다. |
+| 여러 창 | 다른 창이 사용 중인 일반 탭은 세션을 복제하지 않고 정지 화면으로 보여 줍니다. |
 
-공개 소스는 다음을 제공합니다.
+## 웹 페이지와 Android
 
-- Rust, Bun, Python, contrast, TypeScript, generated-code 검사용 `./scripts/check.sh`.
-- Native policy용 Android JUnit.
-- Local test APK를 assembly하는 CI.
-- Development, acceptance, distribution signing을 구분하는 build profile.
+- **읽기:** 링크를 길게 눌러 미리 보거나 분할합니다. 페이지에서 찾기, 사이트별 데스크톱 모드, PDF 공유를 지원합니다. 페이지 번역은 한국어와 영어를 지원하며 첫 사용 시 모델을 내려받습니다. 선택한 문장만 번역할 수는 없습니다.
+- **미디어:** 기본적으로 음소거한 영상은 자동 재생하고 소리가 나는 영상은 차단합니다. 백그라운드 재생을 제어할 수 있습니다. 작은 화면 재생(PiP)은 재생 중인 영상 영역만 보여 줍니다. 영역을 찾지 못하면 페이지 전체를 대신 표시하지 않습니다.
+- **파일과 알림:** 외부 앱에서 공유한 링크를 받고, 링크와 이미지를 내려받고, 다운로드 목록을 확인할 수 있습니다. 웹 알림은 앱 실행 중에 동작합니다.
+- **확장:** 호환되는 Mozilla 부가 기능을 검색하고 설치하거나 권한을 철회할 수 있습니다. Chrome CRX와 모든 Firefox 데스크톱 API를 지원하지는 않습니다.
+- **개인정보:** 사이트별 권한, 추적 방지, 사이트 데이터 삭제, 보안 DNS를 설정합니다. 로그인 격리, 비공개 탭, 파일 이전과 Firefox 계정 전송 범위는 [데이터와 동기화](data.ko.md)를 보세요.
 
-이 gate는 source와 build 동작을 확인합니다. 이것만으로 안전한 daily-driver browser, public-release signing, store 배포, 모든 웹사이트 호환성을 증명하지는 않습니다.
+## 기기에서 따로 확인할 항목
 
-## 현재 한계
+[자동 검사](development.ko.md#변경-사항-검사하기)와 APK 빌드만으로 다음 동작을 확인할 수는 없습니다.
 
-- 실행 가능한 대상은 Android 가로 화면 tablet뿐입니다. iOS directory에는 interface만 있고 app은 없습니다.
-- 배포 파일과 정확한 검증 범위는 [GitHub Releases](https://github.com/loopy-lim/yeoyu/releases)에 기록합니다. 자동 update channel은 제공하지 않습니다.
-- Space마다 별도의 Gecko 로그인 컨테이너를 사용합니다. 기존 공유 쿠키는 컨테이너로 복사하지 않으므로 업데이트 후 다시 로그인해야 할 수 있습니다. 독립된 Firefox 계정 프로필과는 다릅니다. Zen Space 레이아웃·삭제 전파와 자동 탭 보관은 지원하지 않습니다.
-- Android PiP는 실제 재생 중인 영상의 위치를 추적해 기존 Gecko 화면을 그 영역만 보이도록 자릅니다. 영상 영역을 확인할 수 없으면 페이지 전체를 대신 노출하지 않습니다. 독립 서비스로 영상을 추출하는 방식은 아닙니다.
-- Page state의 안전한 복원을 증명할 수 없으면 automatic memory release를 보수적으로 막습니다. 일반적인 memory 절감 효과를 주장하지 않습니다.
-- Passkey, autofill, OAuth, DRM media, accessibility, process death 중 download, provider별 동작은 전용 device/account validation이 필요합니다.
-- 자동 accessibility·layout 검사는 수동 TalkBack 음성·gesture acceptance나 장시간 기기 안정성을 증명하지 않습니다. Device acceptance는 실행한 정확한 source와 APK를 명시해야 합니다.
-- Engine update마다 compilation, session restore, permission, media, surface, device check가 새로 필요합니다.
-- 내장 확장 재시작 크래시 수정은 unit test와 x86_64 에뮬레이터 release 빌드 실행으로 확인했습니다. 실기기 확인과 Gecko가 확장을 스스로 재시작하는 경로는 device acceptance 항목으로 남습니다.
+- 실제 계정의 패스키, 자동 완성, OAuth 로그인, 동기화와 서비스별 DRM 영상 재생
+- TalkBack 음성 안내와 제스처, 앱 프로세스 종료 후 다운로드 복구, 장시간 사용 중 안정성
+- 내장 확장 시작 순서 수정 후 실기기 동작과 Gecko가 자체적으로 확장을 재시작하는 경우. 기존 확인 범위는 단위 테스트와 x86_64 에뮬레이터의 릴리스 빌드입니다.
 
-## 근거 정책
+## 검증 결과를 읽는 법
 
-공개 문서는 안정적인 동작과 재현 가능한 명령을 기록합니다. 원시 device XML, browsing history, local path, device identifier, signing 정보, session별 log는 의도적으로 제외합니다. 변경을 보고할 때 다음 단계를 구분합니다.
+소스 검토, 자동 테스트, APK 빌드, 에뮬레이터와 실기기 실행, 장시간 사용, 서명한 공개 배포를 구분합니다. 기기 결과에는 확인한 소스 버전과 APK를 명시합니다. 방문 기록, 기기 식별자, 계정 정보, 서명 자료, 가공하지 않은 진단 기록은 공개하지 않습니다.
 
-1. Source review
-2. Unit·integration test
-3. APK assembly
-4. Emulator·physical device 동작
-5. Long-duration acceptance
-6. Signed public distribution
+## 다음 검증 과제
 
-한 단계의 pass는 다음 단계의 근거가 아닙니다.
-
-## 가까운 roadmap
-
-- 배포 APK마다 버전·소스·인증서·체크섬 기록 유지.
-- Tab release를 공격적으로 바꾸기 전에 신뢰할 수 있는 safe-restoration signal 추가.
-- 격리된 test account로 accessibility·real-provider acceptance 확대.
-- 같은 조건의 기기에서 input readiness, frame timing, memory, energy 측정.
-- GeckoView 변경마다 compatibility·durability gate 재실행.
+- 배포마다 버전, 소스, 인증서, 체크섬을 기록합니다. GeckoView를 바꾸면 세션 복원, 권한, 미디어, 화면 표시를 다시 확인합니다.
+- 페이지를 안전하게 복원할 수 있는지 판단하기 전에는 메모리에서 탭을 적극적으로 해제하지 않습니다.
+- 별도 테스트 계정으로 접근성과 로그인 흐름을 확인하고 같은 기기 조건에서 입력 준비 시간, 프레임, 메모리와 전력 사용량을 측정합니다.
