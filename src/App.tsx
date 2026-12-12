@@ -22,6 +22,7 @@ import {
   Animated,
   AppState,
   BackHandler,
+  Keyboard,
   PanResponder,
   PixelRatio,
   useWindowDimensions,
@@ -136,6 +137,7 @@ import {
   SIDEBAR_WIDTH_STEP,
 } from "@/domains/workspaces/lib/sidebarSizing";
 import { DragLifecycle } from "@/domains/workspaces/lib/dragLifecycle";
+import { expandFolderPath, folderDestinations } from "@/domains/workspaces/lib/folderDestinations";
 import { registerSurfaceRef } from "@/shared/platform/lib/surfaceRefs";
 import { PaneLoadBar } from "@/domains/tabs/component/PaneLoadBar";
 import { ChromeIcon, type IconName } from "@/shared/ui/component/ChromeIcon";
@@ -452,7 +454,12 @@ function BrowserApp() {
     anchor?: MenuAnchor;
   } | null>(null);
   const [splitPickerTabId, setSplitPickerTabId] = useState<string | null>(null);
-  const [newFolderOpen, setNewFolderOpen] = useState(false);
+  const [newFolderParent, setNewFolderParent] = useState<string | null>(null);
+  const newFolderOpen = newFolderParent !== null;
+  const closeNewFolder = () => {
+    Keyboard.dismiss();
+    setNewFolderParent(null);
+  };
   const [splitGroupDialog, setSplitGroupDialog] = useState<
     "save" | "manage" | null
   >(null);
@@ -766,7 +773,7 @@ function BrowserApp() {
     // A dialog opened in the previous Space must never edit the new library.
     setSidebarMenu(null);
     setBookmarkManager(false);
-    setNewFolderOpen(false);
+    setNewFolderParent(null);
     setBookmarkEditing(null);
     setBookmarkTitle("");
     setBookmarkUrl("");
@@ -2781,7 +2788,7 @@ function BrowserApp() {
       [!!ctxMenuTabId, () => setCtxMenuTabId(null)],
       [!!sidebarMenu, () => setSidebarMenu(null)],
       [!!splitPickerTabId, () => setSplitPickerTabId(null)],
-      [newFolderOpen, () => setNewFolderOpen(false)],
+      [newFolderOpen, closeNewFolder],
       [spaceSwitcher, closeSpaces],
       [
         historyOpen,
@@ -3011,10 +3018,7 @@ function BrowserApp() {
   };
   const pinToFolder = (tabId: string, folderId: string) => {
     run(controller.pinToFolder(tabId, folderId).then((snapshot) => {
-      const parents = new Map(snapshot.bookmarkFolders?.map(folder => [folder.id, folder.parentFolderId]));
-      const path = new Set<string>();
-      for (let id = folderId; id && !path.has(id); id = parents.get(id) ?? "") path.add(id);
-      setExpandedFolders(current => new Set([...current, ...path]));
+      setExpandedFolders(current => expandFolderPath(current, snapshot.bookmarkFolders ?? [], folderId));
     }));
   };
   const favoriteDrop = (x: number, y: number, bookmarkId?: string) =>
@@ -3786,7 +3790,7 @@ function BrowserApp() {
     <View key={item.folder.id}>
       <SidebarFolderItem
         title={item.folder.title}
-        count={item.bookmarks.length}
+        count={item.pageCount}
         open={
           sidebarMenu?.kind === "folderPages" &&
           sidebarMenu.id === item.folder.id
@@ -3818,14 +3822,12 @@ function BrowserApp() {
     const { folder, bookmarks, visibleBookmarks, containsFocused, children } =
       item;
     return (
-      <View
-        key={folder.id}
-        style={depth > 0 ? { paddingLeft: 12 } : undefined}
-      >
+      <View key={folder.id}>
         <View ref={dropRow(`folder:${folder.id}`)} collapsable={false}>
         <SidebarFolderItem
           title={folder.title}
-          count={bookmarks.length}
+          depth={depth}
+          count={item.pageCount}
           open={open}
           containsFocused={containsFocused}
           onPress={() => toggleFolder(folder.id)}
@@ -3842,7 +3844,7 @@ function BrowserApp() {
         />
         </View>
         <FolderDisclosure open={open} reducedMotion={reducedMotion}>
-          <View className={c.folderChildren}>
+          <View className={cn("gap-[2px]", depth < 3 && "ml-sm border-l-hairline-width border-l-hairline-on-chrome pl-xs mb-xs")}>
             {children.map((child) => renderSidebarFolderTree(child, depth + 1))}
             {visibleBookmarks.map((bookmark) =>
               bookmarkTreeRow(bookmark, true)
@@ -3880,7 +3882,7 @@ function BrowserApp() {
           icon: "folder",
           onPress: () => {
             setFolderName("");
-            setNewFolderOpen(true);
+            setNewFolderParent("");
           },
         },
         {
@@ -4071,14 +4073,17 @@ function BrowserApp() {
         (item) => item.id === sidebarMenu.id
       );
       if (!bookmark) return [];
-      const destinations: MenuItem[] = spaceFolders
+      const destinations: MenuItem[] = folderDestinations(spaceFolders)
         .filter((folder) => folder.id !== bookmark.folderId)
         .map((folder) => ({
           id: `move-${folder.id}`,
-          label: tr("chrome.moveToFolder", { folder: folder.title }),
+          label: tr("chrome.moveToFolder", { folder: folder.path }),
+          wrapLabel: true,
           icon: "folder",
           onPress: () =>
-            run(controller.bookmarkSetFolder(bookmark.id, folder.id)),
+            run(controller.bookmarkSetFolder(bookmark.id, folder.id).then(snapshot => {
+              setExpandedFolders(current => expandFolderPath(current, snapshot.bookmarkFolders ?? [], folder.id));
+            })),
         }));
       if (bookmark.folderId)
         destinations.push({
@@ -4159,6 +4164,8 @@ function BrowserApp() {
     }
     const folder = spaceFolders.find((item) => item.id === sidebarMenu.id);
     if (!folder) return [];
+    const destinations = folderDestinations(spaceFolders, folder.id);
+    if (folder.parentFolderId) destinations.unshift({ id: "", path: "" });
     return [
       {
         id: "toggle",
@@ -4171,6 +4178,15 @@ function BrowserApp() {
         onPress: () => toggleFolder(folder.id),
       },
       {
+        id: "subfolder",
+        label: tr("chrome.newSubfolder", { name: folder.title }),
+        icon: "folder",
+        onPress: () => {
+          setFolderName("");
+          setNewFolderParent(folder.id);
+        },
+      },
+      {
         id: "rename",
         label: tr("chrome.renameFolder"),
         icon: "edit",
@@ -4181,6 +4197,15 @@ function BrowserApp() {
           setBookmarkManager(true);
         },
       },
+      ...destinations.map(({ id, path }) => ({
+        id: `parent-${id}`,
+        label: id ? tr("chrome.moveToFolder", { folder: path }) : tr("chrome.moveFolderRoot"),
+        wrapLabel: true,
+        icon: "folder" as const,
+        onPress: () => run(controller.bookmarkFolderSetParent(folder.id, id).then(snapshot => {
+          if (id) setExpandedFolders(current => expandFolderPath(current, snapshot.bookmarkFolders ?? [], id));
+        })),
+      })),
       {
         id: "delete",
         label: tr("chrome.removeFolder"),
@@ -6020,7 +6045,7 @@ function BrowserApp() {
                         }
                       : undefined
                   }
-                  folders={spaceFolders}
+                  folders={folderDestinations(spaceFolders).map(({ id, path }) => ({ id, title: path }))}
                   onMoveToFolder={menuTab.private || menuTab.panel ? undefined :
                     (folderId) => pinToFolder(menuTab.id, folderId)}
                   onMoveToWorkspace={(workspaceId) => moveTabToSpace(menuTab.id, workspaceId)}
@@ -6229,7 +6254,7 @@ function BrowserApp() {
             </OverlaySheet>
             <OverlaySheet
               open={newFolderOpen}
-              onClose={() => setNewFolderOpen(false)}
+              onClose={closeNewFolder}
               bottomInset={keyboardInset}
               reducedMotion={reducedMotion}
             >
@@ -6238,11 +6263,13 @@ function BrowserApp() {
                   <DialogHeader
                     title={
                       <Text className={cn(c.dialogTitle, "flex-1")}>
-                        {tr("chrome.newFolder")}
+                        {newFolderParent ? tr("chrome.newSubfolder", {
+                          name: spaceFolders.find((item) => item.id === newFolderParent)?.title ?? tr("chrome.folder"),
+                        }) : tr("chrome.newFolder")}
                       </Text>
                     }
                     closeLabel={tr("common.cancel")}
-                    onClose={() => setNewFolderOpen(false)}
+                    onClose={closeNewFolder}
                   />
                   <TextInput
                     accessibilityLabel={tr("chrome.folderName")}
@@ -6257,7 +6284,7 @@ function BrowserApp() {
                     <Button
                       label={tr("common.cancel")}
                       className="flex-1"
-                      onPress={() => setNewFolderOpen(false)}
+                      onPress={closeNewFolder}
                     />
                     <Button
                       label={tr("chrome.createFolder")}
@@ -6268,9 +6295,10 @@ function BrowserApp() {
                         if (!folderName.trim()) return;
                         run(
                           controller
-                            .bookmarkFolderCreate(folderName.trim())
-                            .then(() => {
-                              setNewFolderOpen(false);
+                            .bookmarkFolderCreate(folderName.trim(), newFolderParent)
+                            .then(snapshot => {
+                              if (newFolderParent) setExpandedFolders(current => expandFolderPath(current, snapshot.bookmarkFolders ?? [], newFolderParent));
+                              closeNewFolder();
                               setFolderName("");
                             })
                         );
@@ -6822,7 +6850,7 @@ function BrowserApp() {
                       />
                     </View>
                   </View>
-                  {!bookmarkFolder && (
+                  {!renamingFolder && (
                     <View className={c.bookmarkActions}>
                       <TextInput
                         accessibilityLabel={tr("chrome.newFolderName")}
@@ -6842,16 +6870,20 @@ function BrowserApp() {
                           if (!name) return;
                           run(
                             controller
-                              .bookmarkFolderCreate(name)
-                              .then(() => setFolderName(""))
+                              .bookmarkFolderCreate(name, bookmarkFolder)
+                              .then(() => {
+                                Keyboard.dismiss();
+                                setFolderName("");
+                              })
                           );
                         }}
                       />
                     </View>
                   )}
                   <ScrollView className={c.bookmarkList}>
-                    {!bookmarkFolder &&
-                      spaceFolders.map((folder) => (
+                    {spaceFolders
+                      .filter((folder) => (folder.parentFolderId ?? "") === bookmarkFolder)
+                      .map((folder) => (
                         <View key={folder.id} className={c.bookmarkRow}>
                           <Pressable
                             accessibilityRole="button"
@@ -6933,7 +6965,9 @@ function BrowserApp() {
                         accessibilityRole="button"
                         accessibilityLabel={tr("chrome.backBookmarks")}
                         className={c.bookmarkRow}
-                        onPress={() => setBookmarkFolder("")}
+                        onPress={() => setBookmarkFolder(
+                          spaceFolders.find((item) => item.id === bookmarkFolder)?.parentFolderId ?? ""
+                        )}
                       >
                         <ChromeIcon className={cn("size-[18px]")} name="back" />
                         <Text className={c.optionTitle}>

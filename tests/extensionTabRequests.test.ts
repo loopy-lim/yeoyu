@@ -65,6 +65,8 @@ async function fixture(seed = initial()) {
     bookmarkUpdate: unsupported,
     bookmarkRemove: unsupported,
     bookmarkMove: unsupported,
+    syncPutFolder: unsupported, syncPutBookmark: unsupported, syncRemoveFolder: unsupported,
+    syncRemoveBookmark: unsupported, syncMoveBookmark: unsupported,
     bookmarkFolderCreate: unsupported,
     bookmarkFolderRename: unsupported,
     bookmarkFolderSetParent: unsupported,

@@ -38,7 +38,10 @@ type GeneratedCommands = Pick<
   | "bookmarkSetFolder"
   | "splitGroupSave"
   | "splitGroupRemove"
+  | SyncBookmarkCommandName
 >;
+type SyncBookmarkCommandName = "syncPutFolder" | "syncPutBookmark" | "syncRemoveFolder" | "syncRemoveBookmark" | "syncMoveBookmark";
+export type SyncBookmarkCommands = Pick<BrowserCommands, SyncBookmarkCommandName>;
 type ArchiveCommands = Pick<
   typeof import("@generated/commands"),
   | "workArchiveExport"
@@ -134,7 +137,7 @@ export class BrowserController {
   snapshot: Snapshot | null = null;
   private queue = new SerialQueue();
   private initialization: Promise<void> | null = null;
-  private listeners = new Set<() => void>();
+  private listeners = new Set<(receivedBookmark?: boolean) => void>();
   private transitionListeners = new Set<TabTransitionListener>();
   private pendingSave: Snapshot | null = null;
   private saveTask: Promise<void> | null = null;
@@ -171,7 +174,7 @@ export class BrowserController {
     return this.commands.workspaceActivate({ workspaceId, excludedTabIds: this.excludedTabIds() });
   }
   isPopupTab = (id: string) => this.popupTabs.has(id);
-  subscribe = (fn: () => void) => {
+  subscribe = (fn: (receivedBookmark?: boolean) => void) => {
     this.listeners.add(fn);
     return () => {
       this.listeners.delete(fn);
@@ -201,7 +204,8 @@ export class BrowserController {
     snapshot: Snapshot,
     visibleAfter?: (snapshot: Snapshot) => readonly string[],
     beforePublication?: (snapshot: Snapshot) => void,
-    alreadyDurable = false
+    alreadyDurable = false,
+    receivedBookmark = false
   ): Promise<Snapshot> {
     const publicationStarted = this.performance.enabled ? performance.now() : 0;
     const previous = this.snapshot?.activeTabId;
@@ -278,7 +282,7 @@ export class BrowserController {
       this.platform.configureKeys(keymap);
       this.lastKeymap = keymap;
     }
-    this.listeners.forEach((fn) => fn());
+    this.listeners.forEach((fn) => fn(receivedBookmark));
     // Saves own a separate serial pipeline. New input never waits behind
     // disk, and one trailing write covers all mutations in the same turn.
     if (!alreadyDurable) {
@@ -472,6 +476,14 @@ export class BrowserController {
         return this.publish(snapshot, visibleAfter);
       })
     );
+  }
+  applySyncBookmark(operation: (snapshot: Snapshot, commands: SyncBookmarkCommands) => Promise<Snapshot>) {
+    return this.initialize().then(() => this.queue.run(async () => {
+      this.assertMutable();
+      const before = this.snapshot!;
+      const after = await operation(before, this.commands);
+      return after === before ? before : this.publish(after, undefined, undefined, false, true);
+    }));
   }
   private assertMutable() {
     if (this.importRecoveryRequired) throw this.importRecoveryRequired;

@@ -37,6 +37,8 @@ for (const count of [10, 50, 100, 500]) {
         workspaceRemove: unsupported, workspaceMove: unsupported, keymapSet: unsupported,
         bookmarkOpen: unsupported, bookmarkCreate: unsupported, bookmarkUpdate: unsupported,
         bookmarkRemove: unsupported, bookmarkMove: unsupported, bookmarkFolderCreate: unsupported,
+        syncPutFolder: unsupported, syncPutBookmark: unsupported, syncRemoveFolder: unsupported,
+        syncRemoveBookmark: unsupported, syncMoveBookmark: unsupported,
         bookmarkFolderRename: unsupported, bookmarkFolderSetParent: unsupported,
         bookmarkFolderRemove: unsupported, bookmarkSetFolder: unsupported,
         splitGroupSave: unsupported, splitGroupRemove: unsupported,

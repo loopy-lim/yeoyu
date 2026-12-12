@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { diffBookmarks } from "../../src/domains/sync/lib/changeDetector";
+import { diffBookmarks, outboundBookmarkChanges } from "../../src/domains/sync/lib/changeDetector";
 import type { LocalBookmarkSnapshot } from "../../src/domains/sync/lib/model";
 
 const empty: LocalBookmarkSnapshot = { bookmarks: [], bookmarkFolders: [] };
@@ -12,6 +12,16 @@ function snap(
 }
 
 describe("diffBookmarks", () => {
+  test("receipts do not echo but a surviving child's promoted parent still uploads", () => {
+    const page = { id: "p", title: "Page", url: "https://example.com" };
+    const folder = { id: "nested", title: "Nested" };
+    const before = snap([{ ...page, folderId: "deleted" }], [{ id: "deleted", title: "Gone" }, { ...folder, parentFolderId: "deleted" }]);
+    const after = snap([page], [folder]);
+    expect(outboundBookmarkChanges(empty, before, true)).toEqual({ changed: [], deleted: [] });
+    expect(outboundBookmarkChanges(before, after, true)).toEqual({ changed: ["p", "nested"], deleted: [] });
+    expect(outboundBookmarkChanges(after, snap([], [folder]))).toEqual({ changed: [], deleted: ["p"] });
+  });
+
   test("empty snapshots", () => {
     expect(diffBookmarks(empty, empty)).toEqual({
       created: [],

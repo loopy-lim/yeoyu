@@ -6,7 +6,7 @@
 // DO NOT EDIT — changes will be overwritten and fail codegen --check.
 // ────────────────────────────────────────────────────────────
 
-import { bookmarkCreateCodec, bookmarkFolderCreateCodec, bookmarkFolderRemoveCodec, bookmarkFolderRenameCodec, bookmarkFolderSetParentCodec, bookmarkMoveCodec, bookmarkOpenCodec, bookmarkRemoveCodec, bookmarkSetFolderCodec, bookmarkUpdateCodec, browserSnapshotCodec, keymapDefaultsCodec, keymapSetCodec, snapshotRestoreCodec, splitGroupRemoveCodec, splitGroupSaveCodec, tabActivateCodec, tabCloseComplexCodec, tabCreateCodec, tabMoveCodec, tabNavigatedCodec, tabOpenExternalCodec, tabRenameCodec, tabResetCodec, tabSetFavoriteCodec, tabSetPinnedCodec, tabSetWorkspaceCodec, tabsHiddenCodec, workArchiveExportCodec, workArchiveImportCodec, workArchivePrepareCodec, workArchivePreviewCodec, workspaceActivateComplexCodec, workspaceCreateCodec, workspaceMoveCodec, workspaceRemoveComplexCodec, workspaceRenameCodec } from './frame-codecs.js';
+import { bookmarkCreateCodec, bookmarkFolderCreateCodec, bookmarkFolderRemoveCodec, bookmarkFolderRenameCodec, bookmarkFolderSetParentCodec, bookmarkMoveCodec, bookmarkOpenCodec, bookmarkRemoveCodec, bookmarkSetFolderCodec, bookmarkUpdateCodec, browserSnapshotCodec, keymapDefaultsCodec, keymapSetCodec, snapshotRestoreCodec, splitGroupRemoveCodec, splitGroupSaveCodec, syncMoveBookmarkCodec, syncPutBookmarkCodec, syncPutFolderCodec, syncRemoveBookmarkCodec, syncRemoveFolderCodec, tabActivateCodec, tabCloseComplexCodec, tabCreateCodec, tabMoveCodec, tabNavigatedCodec, tabOpenExternalCodec, tabRenameCodec, tabResetCodec, tabSetFavoriteCodec, tabSetPinnedCodec, tabSetWorkspaceCodec, tabsHiddenCodec, workArchiveExportCodec, workArchiveImportCodec, workArchivePrepareCodec, workArchivePreviewCodec, workspaceActivateComplexCodec, workspaceCreateCodec, workspaceMoveCodec, workspaceRemoveComplexCodec, workspaceRenameCodec } from './frame-codecs.js';
 
 export const frameRegistry = new Map<string, import('@unikit-bridge/rustra/types').FrameCodec<any, any>>([
   // route: postcard
@@ -41,6 +41,16 @@ export const frameRegistry = new Map<string, import('@unikit-bridge/rustra/types
   ['splitGroupRemove', splitGroupRemoveCodec],
   // route: postcard
   ['splitGroupSave', splitGroupSaveCodec],
+  // route: postcard
+  ['syncMoveBookmark', syncMoveBookmarkCodec],
+  // route: postcard
+  ['syncPutBookmark', syncPutBookmarkCodec],
+  // route: postcard
+  ['syncPutFolder', syncPutFolderCodec],
+  // route: postcard
+  ['syncRemoveBookmark', syncRemoveBookmarkCodec],
+  // route: postcard
+  ['syncRemoveFolder', syncRemoveFolderCodec],
   // route: postcard
   ['tabActivate', tabActivateCodec],
   // route: complex

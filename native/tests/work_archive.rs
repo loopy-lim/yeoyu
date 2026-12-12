@@ -9,6 +9,25 @@ fn archive() -> Value {
     ]}],"keyBindings":[{"key":"k","meta":true,"ctrl":false,"alt":false,"shift":false,"command":"palette"}],"presentation":"{\"theme\":\"dark\"}"})
 }
 #[test]
+fn archive_preserves_nested_folders_with_forward_references_and_rejects_cycles() {
+    let mut state = BrowserState::default();
+    state.create_bookmark_folder("Notes", "").unwrap();
+    state.create_bookmark_folder("Work", "").unwrap();
+    state
+        .set_bookmark_folder_parent("folder-1", "folder-2")
+        .unwrap();
+    let exported = state.work_archive_export(None).unwrap();
+    let imported = state.work_archive_prepare(&exported, false, false).unwrap();
+    let folders = &imported.bookmark_folders;
+    assert_eq!(folders[2].parent_folder_id, folders[3].id);
+    let mut broken: Value = serde_json::from_str(&exported).unwrap();
+    for parent in [0, 1, 99] {
+        broken["spaces"][0]["folders"][1]["parentIndex"] = json!(parent);
+        assert!(state.work_archive_preview(&broken.to_string()).is_err());
+    }
+}
+
+#[test]
 fn prepare_is_repeatable_and_commit_preserves_existing_private_state() {
     let mut state = BrowserState::default();
     state
