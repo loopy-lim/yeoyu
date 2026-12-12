@@ -8,6 +8,7 @@ import { useTheme } from "@/shared/ui/lib/themeContext";
 import { ChromeIcon } from "@/shared/ui/component/ChromeIcon";
 import { useI18n } from "@/shared/i18n/component/i18nContext";
 import { SettingsGroup, settingsClasses } from "@/domains/settings/component/kit";
+import { defaultToolbar, minimalToolbar, type ToolbarLayout } from "../lib/toolbar";
 import {
   normalizeCustomColor,
   resolveColorMode,
@@ -196,6 +197,11 @@ export function AppearanceSettings({
           </Pressable>
         </View>
       </SettingsGroup>
+      <ToolbarSettings
+        layout={ui.toolbar}
+        hydrated={hydrated}
+        onChange={(toolbar) => onChange({ type: "setToolbar", toolbar })}
+      />
       <SettingsGroup className={c.group} heading={tr("appearance.chromeLayout")}>
         <View className={c.groupBody}>
           <View className={c.choices}>
@@ -221,6 +227,68 @@ export function AppearanceSettings({
         </View>
       </SettingsGroup>
     </>
+  );
+}
+
+function ToolbarSettings({ layout, hydrated, onChange }: {
+  layout: ToolbarLayout;
+  hydrated: boolean;
+  onChange(layout: ToolbarLayout): void;
+}) {
+  const { tr } = useI18n();
+  const names = {
+    back: tr("chrome.back"), forward: tr("chrome.forward"), reload: tr("chrome.reload"),
+    address: tr("address.edit"), extensions: tr("category.extensions"), split: tr("chrome.split"),
+  };
+  return (
+    <SettingsGroup heading={tr("toolbar.buttons")}>
+      <View className={c.groupBody}>
+        <Text className={c.detail}>{tr("toolbar.detail")}</Text>
+        <View className={c.choices}>
+          {([ ["toolbar.default", defaultToolbar], ["toolbar.minimal", minimalToolbar] ] as const).map(([key, preset]) => (
+            <Pressable key={key} accessibilityRole="button" disabled={!hydrated}
+              className={c.choice} onPress={() => onChange(preset)}>
+              <Text className={c.text}>{tr(key)}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {layout.map(({ id, visible }, index) => (
+          <View key={id} className={c.textRow}>
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityLabel={names[id]}
+              accessibilityState={{ checked: visible, disabled: !hydrated }}
+              disabled={!hydrated}
+              className="flex-1 min-h-[44px] flex-row items-center gap-lg active:opacity-pressed"
+              onPress={() => onChange(layout.map((item) => item.id === id ? { id, visible: !visible } : item))}
+            >
+              <View className={cn("size-[22px] items-center justify-center rounded-control border border-hairline bg-surface-elevated", visible && settingsClasses.chipSelected)}>
+                {visible && <ChromeIcon name="check" size={16} className="text-accent-strong" />}
+              </View>
+              <Text className={cn(c.text, "flex-1")}>{names[id]}</Text>
+            </Pressable>
+            {([-1, 1] as const).map((offset) => {
+              const to = index + offset;
+              const disabled = !hydrated || !layout[to];
+              return (
+                <Pressable key={offset} accessibilityRole="button"
+                  accessibilityLabel={tr(offset < 0 ? "toolbar.up" : "toolbar.down", { name: names[id] })}
+                  accessibilityState={{ disabled }} disabled={disabled}
+                  className={cn(settingsClasses.stepperButton, "size-[44px]", disabled && "opacity-disabled")}
+                  onPress={() => {
+                    const next = [...layout];
+                    [next[index], next[to]] = [next[to]!, next[index]!];
+                    onChange(next);
+                  }}
+                >
+                  <ChromeIcon name={offset < 0 ? "chevronUp" : "chevronDown"} />
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+      </View>
+    </SettingsGroup>
   );
 }
 

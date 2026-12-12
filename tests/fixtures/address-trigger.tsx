@@ -29,22 +29,30 @@ const ast = parse(source, {
   plugins: ["typescript", "jsx"],
 });
 const entries: string[] = [];
+const placements: boolean[] = [];
+let toolbarAddress = "";
 let addressExpression = "";
 function visit(node: any) {
   if (!node || typeof node !== "object") return;
   if (node.type === "VariableDeclarator" && node.id.name === "addressValue")
     addressExpression = source.slice(node.init.start, node.init.end);
+  if (node.type === "CallExpression" && node.callee.name === "toolbarControls")
+    placements.push(node.arguments[0].value);
   if (
     node.type === "JSXElement" &&
     node.openingElement.name.name === "AddressTrigger"
-  )
-    entries.push(source.slice(node.start, node.end));
+  ) {
+    const jsx = source.slice(node.start, node.end);
+    if (jsx.includes("inSidebar")) toolbarAddress = jsx;
+    else entries.push(jsx);
+  }
   for (const value of Object.values(node)) {
     if (Array.isArray(value)) value.forEach(visit);
     else if (value && typeof value === "object") visit(value);
   }
 }
 visit(ast);
+entries.unshift(...placements.map((inSidebar) => `((inSidebar) => (${toolbarAddress}))(${inSidebar})`));
 const appEntry = (index: number, url: string, security?: BrowserSecurity) => {
   const compiled = require("@babel/core").transformSync(
     `const addressValue = (${addressExpression}); const value = (${entries[index]});`,
@@ -112,7 +120,8 @@ const labels = (tree: ReactTestRenderer) =>
     .map((node) => node.children.join(""));
 
 test("expanded and compact App addresses show verified trust while displaying a short host", async () => {
-  expect(entries).toHaveLength(4);
+  expect(placements).toEqual([true, false, false]);
+  expect(entries).toHaveLength(5);
   for (let index = 0; index < entries.length; index++) {
     const tree = await mount(
       appEntry(index, "https://www.example.com:8443/docs?q=tab", secure)

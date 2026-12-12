@@ -165,7 +165,20 @@ try {
     renderer!.root.findAllByProps({ accessibilityRole: "alert" }).length,
     1
   );
+  assert.equal(choice("Move Back up").props.disabled, true);
+  assert.equal(choice("Move Split down").props.disabled, true);
+  await act(() => choice("Move Forward up").props.onPress());
+  assert.equal(current!.toolbar[0]?.id, "forward");
+  await act(() => choice("Forward").props.onPress());
+  assert.equal(choice("Forward").props.accessibilityState.checked, false);
+  await act(() => button("Minimal").props.onPress());
+  assert.deepEqual(current!.toolbar.filter((item) => item.visible).map((item) => item.id), ["back", "address"]);
+  await act(() => button("Default").props.onPress());
+  assert.deepEqual(current!.toolbar, defaultUiPreferences.toolbar);
   await act(() => renderer.update(<Scene hydrated={false} />));
+  assert.equal(choice("Back").props.disabled, true);
+  assert.equal(choice("Move Back down").props.disabled, true);
+  assert.equal(button("Minimal").props.disabled, true);
   assert.equal(choice("Light").props.disabled, true);
   assert.equal(input().props.editable, false);
   await act(() => renderer.unmount());

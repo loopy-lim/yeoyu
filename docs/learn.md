@@ -44,6 +44,12 @@ A Space is a collection of related tabs. Press and hold a regular tab in the sid
 
 Switch to another Space and check the sidebar. The favorite is still there. The tab pinned in the original Space isn't.
 
+## Choose toolbar buttons
+
+In **Settings → Appearance → Toolbar buttons**, check the controls you want and use the arrows to reorder them. The expanded sidebar, collapsed toolbar and phone bottom bar share this order. Extension buttons appear when available and space permits.
+
+**Minimal** selects Back and Edit address from the six controls. **Default** restores the original order and shows all six. The reader button follows Edit address. You can still press `Ctrl+L` to edit the address when its button is hidden.
+
 ## Default shortcuts
 
 | Action | Keys |
