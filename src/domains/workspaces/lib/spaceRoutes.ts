@@ -1,3 +1,5 @@
+import { toASCII } from "tr46";
+
 export type SpaceRoute = { pattern: string; workspaceId: string };
 
 function dnsName(value: string) {
@@ -31,7 +33,8 @@ export function routeForUrl(url: string, rules: SpaceRoute[]) {
   const authority = /^https?:\/\/([^/?#]+)/i.exec(url)?.[1];
   if (!authority || authority.includes("@")) return;
   let host: string;
-  try { host = new URL(url).hostname.toLowerCase().replace(/\.$/, ""); } catch { return; }
-  if (!dnsName(host)) return;
-  return rules.find(({ pattern }) => pattern.startsWith("*.") ? host.endsWith(pattern.slice(1)) : host === pattern)?.workspaceId;
+  try { host = new URL(url).hostname.replace(/\.$/, ""); } catch { return; }
+  const ascii = toASCII(host, { checkBidi: true, checkJoiners: true });
+  if (!ascii || !dnsName(ascii)) return;
+  return rules.find(({ pattern }) => pattern.startsWith("*.") ? ascii.endsWith(pattern.slice(1)) : ascii === pattern)?.workspaceId;
 }

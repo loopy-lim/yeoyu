@@ -34,6 +34,24 @@ test("international host rules use the ASCII form matched by the URL parser", ()
   expect(routeForUrl("https://bücher.example/", rules)).toBe("books");
 });
 
+test("international hosts match through their ASCII form with exact and longest-match precedence", () => {
+  const live = orderedRoutes(sanitizeSpaceRoutes([
+    { pattern: "*.example.com", workspaceId: "work" },
+    { pattern: "xn--bcher-kva.example.com", workspaceId: "docs" },
+    { pattern: "*.xn--bcher-kva.example.com", workspaceId: "status" },
+    { pattern: "xn--fa-hia.de", workspaceId: "sharp" },
+    { pattern: "*.xn--bj0bj06e.kr", workspaceId: "kr" },
+  ]), ["work", "docs", "status", "sharp", "kr"].map(id => ({ id })));
+  for (const [url, target] of [
+    ["https://bücher.example.com/", "docs"], ["https://a.BÜCHER.Example.com.:8443/p", "status"],
+    ["https://other.bücher.example.com/", "status"],
+    ["https://a.한글.KR/", "kr"], ["https://faß.de/", "sharp"],
+  ] as [string, string][]) expect(routeForUrl(url, live)).toBe(target);
+  for (const url of ["https://한글.kr/", "https://fass.de/", "https://xn--bcher-kva.example.com@evil.com/", "https://user@bücher.example.com/",
+    "https://xn--a.example.com/", "https://bücher..example.com/"])
+    expect(routeForUrl(url, live)).toBeUndefined();
+});
+
 test("saved rules round-trip; malformed or duplicate records do not disable valid rules", async () => {
   for (const pattern of ["https://example.com", "*example.com", "example..com", "*.a:443", "a*.example.com", "a.example.com/path", ""]) expect(normalizeRoutePattern(pattern)).toBeNull();
   const ui = reduceUiPreferences(defaultUiPreferences, { type: "setSpaceRoutes", rules });

@@ -85,6 +85,33 @@ test("a routed anchor cancels its original navigation before automatic preview",
   expect(p.sent).toEqual([{ url: "https://a.example.com/link", source: "https://a.example.co.uk/home", trigger: "route" }]);
 });
 
+test("international and upper-case hosts match the stored ASCII rules", () => {
+  const p = page();
+  p.policy(false, true, [["*.xn--bj0bj06e.kr", true], ["xn--bcher-kva.example", true], ["fass.de", true]]);
+  const routed = ["https://bücher.example/", "https://BÜCHER.Example.:8443/path", "https://xn--bcher-kva.example/", "https://a.한글.kr/", "https://FASS.de/"];
+  for (const href of routed) expect(p.click(href)).toBe(true);
+  for (const href of ["https://한글.kr/", "https://faß.de/", "https://name@bücher.example/"])
+    expect(p.click(href)).toBe(false);
+  expect(p.sent).toEqual(routed.map(href => ({ url: new URL(href).href, source: "https://a.example.co.uk/home", trigger: "route" })));
+});
+
+test("hosts the browser cannot address keep their native navigation", () => {
+  const unsupported = ["foo_bar.example.com", "-bad.example.com", "bad-.example.com", "a..example.com", ".example.com",
+    `${"a".repeat(64)}.example.com`, `${"a".repeat(61)}.`.repeat(4) + "example.com"];
+  for (const automatic of [false, true]) for (const host of unsupported) {
+    const p = page();
+    p.policy(automatic, true, [["*.example.com", true]]);
+    expect(p.click(`https://${host}/link`)).toBe(false);
+    expect(p.sent).toBeEmpty();
+  }
+  const p = page();
+  p.policy(true, true, [["*.example.com", true]]);
+  expect(p.click("https://good.example.com/", { altKey: true })).toBe(true);
+  expect(p.click("https://good.example.com/")).toBe(true);
+  expect(p.click("http://[::1]:8080/panel")).toBe(true);
+  expect(p.sent.map(message => (message as any).trigger)).toEqual(["alt", "route", "cross-site"]);
+});
+
 test("private, disconnected and cached pages do not take the click", () => {
   for (const kind of ["private", "disconnect", "pagehide", "broken-transport"]) {
     const p = page(kind === "private");

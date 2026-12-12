@@ -38,7 +38,11 @@
     try { url = new URL(anchor.href); } catch { return; }
     if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.href.length > 16384 ||
         url.href.split("#")[0] === location.href.split("#")[0]) return;
-    const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+    const hostname = url.hostname.toLowerCase();
+    const host = hostname.replace(/^\[|\]$/g, "").replace(/\.$/, "");
+    const supported = hostname.startsWith("[") || (host.length <= 253 && host.split(".").every(label =>
+      /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)));
+    if (!event.altKey && !supported) return;
     const rule = policy.routes?.find(([pattern]) =>
       pattern.startsWith("*.") ? host.endsWith(pattern.slice(1)) : host === pattern);
     if (!event.altKey && rule) {
