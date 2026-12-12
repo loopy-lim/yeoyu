@@ -19,8 +19,8 @@ export function SpaceRouteSettings({ rules, spaces, activeId, disabled, onChange
   const reset = () => { setEditing(null); setInput(""); setChosen(undefined); };
   const button = (label: string, press: () => void, blocked = false, description = label) => (
     <Pressable accessibilityRole="button" accessibilityLabel={description} accessibilityState={{ disabled: disabled || blocked }}
-      disabled={disabled || blocked} onPress={press} className={`${c.action} min-h-[48px]`}>
-      <Text className={disabled || blocked ? "text-ink-muted" : "text-accent-strong"}>{label}</Text>
+      disabled={disabled || blocked} onPress={press} className={`${c.action} min-h-[48px] ${disabled || blocked ? "opacity-disabled" : ""}`}>
+      <Text className="text-accent-strong">{label}</Text>
     </Pressable>
   );
   return <SettingsGroup heading={tr("routes.title")}><View className="px-xxl py-lg gap-lg">

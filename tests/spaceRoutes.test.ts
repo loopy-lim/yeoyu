@@ -22,6 +22,13 @@ test("the most specific live HTTP(S) hostname rule wins", () => {
     expect(routeForUrl(url, live)).toBeUndefined();
 });
 
+test("international host rules use the ASCII form matched by the URL parser", () => {
+  expect(normalizeRoutePattern("bücher.example")).toBeNull();
+  expect(normalizeRoutePattern("not_a_host.example")).toBeNull();
+  const rules = sanitizeSpaceRoutes([{ pattern: "XN--BCHER-KVA.example", workspaceId: "books" }]);
+  expect(routeForUrl("https://bücher.example/", rules)).toBe("books");
+});
+
 test("saved rules round-trip; malformed or duplicate records do not disable valid rules", async () => {
   for (const pattern of ["https://example.com", "*example.com", "example..com", "*.a:443", "a*.example.com", "a.example.com/path", ""]) expect(normalizeRoutePattern(pattern)).toBeNull();
   const ui = reduceUiPreferences(defaultUiPreferences, { type: "setSpaceRoutes", rules });
