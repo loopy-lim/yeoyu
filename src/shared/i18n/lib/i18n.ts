@@ -122,6 +122,8 @@ const en = {
   "browsing.siteSearchError_duplicate": "This keyword is already in use.",
   "browsing.siteSearchError_template": "Use an HTTP or HTTPS URL without credentials. Put %s once after the domain.",
   "browsing.siteSearchError_limit": "Up to 32 site searches.",
+  "browsing.remoteSuggestions": "Show online search suggestions",
+  "browsing.remoteSuggestionsHelp": "Send text as you type to Google, Naver or DuckDuckGo, depending on your search engine. Off in private tabs and for custom engines.",
   "appearance.sidebar": "SIDEBAR",
   "appearance.layout": "LAYOUT",
   "appearance.display": "DISPLAY",
@@ -982,6 +984,7 @@ const en = {
   "address.placeholder": "Search or enter URL",
   "address.siteSearchHint": "Search {{label}} ({{keyword}})",
   "address.siteSearchTab": "Press Tab · {{keyword}}",
+  "address.searchWith": "Search {{provider}} for {{title}}",
   "address.switchTab": "Switch to tab",
   "address.go": "Go to {{title}}",
 } as const;
@@ -1099,6 +1102,8 @@ const ko: { [K in keyof typeof en]: string } = {
   "browsing.siteSearchError_template":
     "로그인 정보가 없는 HTTP 또는 HTTPS 주소에서 도메인 뒤에 %s를 한 번 넣으세요.",
   "browsing.siteSearchError_limit": "사이트 검색은 최대 32개입니다.",
+  "browsing.remoteSuggestions": "온라인 검색어 제안 표시",
+  "browsing.remoteSuggestionsHelp": "입력 중인 내용을 선택한 검색 엔진(Google, Naver, DuckDuckGo)에 보냅니다. 비공개 탭이나 직접 추가한 검색 엔진에서는 보내지 않습니다.",
   "appearance.sidebar": "사이드바",
   "appearance.layout": "화면 여백",
   "appearance.display": "표시",
@@ -1956,6 +1961,7 @@ const ko: { [K in keyof typeof en]: string } = {
   "address.placeholder": "검색하거나 URL 입력",
   "address.siteSearchHint": "{{label}} 검색 ({{keyword}})",
   "address.siteSearchTab": "Tab · {{keyword}}",
+  "address.searchWith": "{{provider}}에서 {{title}} 검색",
   "address.switchTab": "탭으로 전환",
   "address.go": "{{title}}{{ro}} 이동",
 };
