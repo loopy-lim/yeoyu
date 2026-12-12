@@ -35,7 +35,7 @@ import { settingsClasses } from "@/domains/settings/component/kit";
 
 const c = {
   section: settingsClasses.groupHeader,
-  card: `${settingsClasses.group} my-md p-xxl gap-lg`,
+  card: cn(settingsClasses.group, "my-md p-xxl gap-lg"),
   title: "text-body-plus font-bold text-ink",
   text: "text-input-plus font-medium leading-[21px] text-ink",
   detail: "text-body leading-[19px] text-ink-muted",

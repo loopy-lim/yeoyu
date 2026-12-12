@@ -275,7 +275,7 @@ const Button = ({
       disabled={disabled}
       accessibilityLabel={label}
       onPress={onPress}
-      className={className}
+      className={cn(c.actionButton, className)}
     >
       {label}
     </UnikitButton>
@@ -2469,6 +2469,8 @@ function BrowserApp() {
   );
   const bottomChrome = phoneChromeLayout === "bottom";
   const hybridChrome = phoneChromeLayout === "hybrid";
+  const dockedBarVisible =
+    (bottomChrome || hybridChrome) && !ui.toolbarHidden && !contentFullscreen && !isLittleArc;
   const spaceBottomSheet = phoneChromeLayout !== "top";
   const hybridBarTabs: HybridBarTab[] = hybridChrome
     ? Array.from(
@@ -3493,6 +3495,11 @@ function BrowserApp() {
     paddingTop: Math.max(0, framePxToDp(ui.framePx.top) - (safeInsets.top > 0 ? 6 : 0)),
     paddingBottom: framePxToDp(ui.framePx.bottom),
   };
+  const newTabVisibleHeight =
+    (inputViewport.visibleHeight || windowHeight - keyboardInset) -
+    (dockedBarVisible && keyboardInset > 0
+      ? safeInsets.bottom + frameStyle.paddingBottom + phoneSize.toolbar
+      : 0);
   const canvasToolbarFrameDp =
     !contentFullscreen && !isLittleArc
       ? frameStyle.paddingLeft + frameStyle.paddingRight
@@ -5779,10 +5786,7 @@ function BrowserApp() {
                                       })
                                     }
                                     keyboardInset={keyboardInset}
-                                    visibleHeight={
-                                      inputViewport.visibleHeight ||
-                                      windowHeight - keyboardInset
-                                    }
+                                    visibleHeight={newTabVisibleHeight}
                                     reducedMotion={reducedMotion}
                                     engine={ui.searchEngine}
                                     remoteScope={!quickOpen && item.id === remoteScope ? remoteScope : undefined}
@@ -5877,45 +5881,43 @@ function BrowserApp() {
                 so it never sits behind the soft keyboard (issue #25). The
                 translate keeps the column layout — and the tablet's top
                 chrome, which never reaches this branch — untouched. */}
-            {(bottomChrome || hybridChrome) &&
-              !ui.toolbarHidden && !contentFullscreen &&
-              !isLittleArc && (
-                <View
-                  collapsable={false}
-                  style={imeLiftStyle(keyboardInset)}
-                >
-                  {bottomChrome ? (
-                    <PhoneBottomBar
-                      canGoBack={canGoBack}
-                      canGoForward={canGoForward}
-                      loading={targetLoading}
-                      onBack={goBack}
-                      onForward={() => invoke(Commands.goForward)}
-                      onReloadStop={() =>
-                        invoke(targetLoading ? Commands.stop : Commands.reload)
-                      }
-                      url={addressValue}
-                      security={target ? browser.security[target] : undefined}
-                      readerAvailable={canToggleReader}
-                      readerActive={readerActive}
-                      onToggleReader={toggleReaderMode}
-                      extensionActions={extensionActions}
-                      onOpenExtensionAction={openExtensionAction}
-                      onAddressPress={() => openLocationEditor("touch")}
-                      onOpenSpaces={() => setSpaceSwitcher(true)}
-                      tabSwipe={toolbarTabSwipe}
-                    />
-                  ) : (
-                    <PhoneHybridBar
-                      tabs={hybridBarTabs}
-                      onSelectTab={revealTab}
-                      onLongPressTab={openTabMenu}
-                      onNewTab={() => openQuickOpen("touch")}
-                      onOpenSettings={() => setSettings(true)}
-                      onOpenSpaces={() => setSpaceSwitcher(true)}
-                    />
-                  )}
-                </View>
+            {dockedBarVisible && (
+              <View
+                collapsable={false}
+                style={imeLiftStyle(keyboardInset)}
+              >
+                {bottomChrome ? (
+                  <PhoneBottomBar
+                    canGoBack={canGoBack}
+                    canGoForward={canGoForward}
+                    loading={targetLoading}
+                    onBack={goBack}
+                    onForward={() => invoke(Commands.goForward)}
+                    onReloadStop={() =>
+                      invoke(targetLoading ? Commands.stop : Commands.reload)
+                    }
+                    url={addressValue}
+                    security={target ? browser.security[target] : undefined}
+                    readerAvailable={canToggleReader}
+                    readerActive={readerActive}
+                    onToggleReader={toggleReaderMode}
+                    extensionActions={extensionActions}
+                    onOpenExtensionAction={openExtensionAction}
+                    onAddressPress={() => openLocationEditor("touch")}
+                    onOpenSpaces={() => setSpaceSwitcher(true)}
+                    tabSwipe={toolbarTabSwipe}
+                  />
+                ) : (
+                  <PhoneHybridBar
+                    tabs={hybridBarTabs}
+                    onSelectTab={revealTab}
+                    onLongPressTab={openTabMenu}
+                    onNewTab={() => openQuickOpen("touch")}
+                    onOpenSettings={() => setSettings(true)}
+                    onOpenSpaces={() => setSpaceSwitcher(true)}
+                  />
+                )}
+              </View>
               )}
             </View>
             <Overlay

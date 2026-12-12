@@ -1,9 +1,12 @@
 import { describe, expect, test } from "bun:test";
+import { buttonVariants, cn } from "@unikit-bridge/ui";
 import { appClasses } from "../src/shared/ui/constants/appStyles";
+import { darkThemes, radius, themes } from "../src/shared/ui/constants/theme";
+import { resolveTestClassNames } from "./uniwindTestHarness";
 import { translate } from "../src/shared/i18n/lib/i18n";
 
 describe("Little Arc Overlay & Usability", () => {
-  test("littleArc chrome classes define floating modal card, elevation toolbar, and promote button", () => {
+  test("littleArc chrome classes define floating modal card and elevation toolbar", () => {
     expect(appClasses.contentLittleArc).toContain("absolute");
     expect(appClasses.contentLittleArc).toContain("rounded-dialog");
     expect(appClasses.contentLittleArc).toContain("border-card-border");
@@ -12,9 +15,23 @@ describe("Little Arc Overlay & Usability", () => {
     expect(appClasses.littleArcToolbar).toContain("h-toolbar");
     expect(appClasses.littleArcToolbar).toContain("bg-surface-elevated");
     expect(appClasses.littleArcToolbar).toContain("border-b-hairline");
+  });
 
-    expect(appClasses.littleArcPromoteButton).toContain("bg-accent");
-    expect(appClasses.littleArcPromoteButton).toContain("rounded-control");
+  test("the promote button keeps the Space accent and control radius while pressed", () => {
+    const classes = cn(
+      buttonVariants({ size: "sm" }),
+      appClasses.littleArcPromoteButton
+    );
+    for (const theme of [themes.lavender, darkThemes.warm]) {
+      for (const isPressed of [false, true]) {
+        const style = resolveTestClassNames(classes, theme, undefined, { isPressed });
+        expect(style).toMatchObject({
+          height: 32,
+          borderRadius: radius.control,
+          backgroundColor: theme.accentStrong,
+        });
+      }
+    }
   });
 
   test("littleArc translations are complete in all supported languages", () => {

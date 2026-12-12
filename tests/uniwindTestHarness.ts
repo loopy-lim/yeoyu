@@ -134,7 +134,8 @@ const emptyContext: Context = { scopedTheme: null, rtl: null, variables: null };
 export function resolveTestClassNames(
   className: string | undefined,
   theme?: Theme,
-  extraVariables?: Variables
+  extraVariables?: Variables,
+  state?: { isPressed: boolean }
 ): Record<string, unknown> {
   const themeVariables =
     theme &&
@@ -154,7 +155,7 @@ export function resolveTestClassNames(
   return engine.UniwindStore.getStyles(
     className ?? "",
     undefined,
-    undefined,
+    state,
     context
   ).styles;
 }

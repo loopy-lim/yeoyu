@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "uniwind";
+@source "./node_modules/@unikit-bridge/ui/src/components";
 
 /* src/shared/ui/constants/theme.ts remains the palette/token source. These defaults let Metro
    compile semantic utilities; ThemeScope supplies each root's resolved colors.
@@ -98,8 +99,7 @@
    --color-input is deliberately NOT mapped: a color named "input" would
    collide with the --text-input font-size token and drop the font-size
    from the compiled text-input utility (Tailwind resolves text-* against
-   both namespaces, color wins). border-input stays a no-op until the
-   outline variant is actually adopted.
+   both namespaces, color wins).
    inline (not static) keeps utilities referencing the roll variables
    directly, so ScopedVariables overrides reach them without an extra hop. */
 @theme inline {
@@ -120,6 +120,10 @@
   --color-destructive-foreground: var(--color-notice-ink);
   --color-border: var(--color-card-border);
   --color-ring: var(--color-accent-strong);
+}
+
+@utility border-input {
+  border-color: var(--color-card-border);
 }
 
 @utility opacity-pressed {

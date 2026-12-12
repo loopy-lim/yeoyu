@@ -1,7 +1,7 @@
 import { afterEach, expect, mock, test } from "bun:test";
 import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import "../uniwindTestHarness";
+import { resolveTestClassNames } from "../uniwindTestHarness";
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 mock.module("react-native", () => ({
   View: "View",
@@ -169,6 +169,13 @@ test("folder icon reflects disclosure and count is bounded without losing its ac
     .props.d;
   expect(buttons(tree)[0]!.props.accessibilityLabel).toContain("123");
   expect(buttons(tree)[0]!.props.accessibilityState.expanded).toBe(false);
+  const badge = tree.root
+    .findAllByType("Text" as React.ElementType)
+    .find((node) => node.children.join("") === "99+")!.parent!;
+  expect(resolveTestClassNames(badge.props.className).alignSelf).toBe("center");
+  expect(resolveTestClassNames(buttons(tree)[0]!.props.className).alignItems).toBe(
+    "center"
+  );
   await act(() => tree.update(<SidebarFolderItem {...props} open />));
   expect(
     tree.root.findAllByType("Path" as React.ElementType)[0]!.props.d

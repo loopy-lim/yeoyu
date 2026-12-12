@@ -5,7 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Keyboard, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { PaperSurface } from "@/shared/ui/component/PaperSurface";
 import { Button as UnikitButton } from "@unikit-bridge/ui";
 import { appClasses as c } from "@/shared/ui/constants/appStyles";
@@ -154,6 +154,8 @@ export function NewTabPage({
     setDraftError("");
   };
   const cancelAdding = () => {
+    if (!adding) return;
+    Keyboard.dismiss();
     setAdding(false);
     setDraftUrl("");
     setDraftTitle("");
@@ -196,7 +198,9 @@ export function NewTabPage({
       >
         <PaperSurface wash />
         <View className={cn(c.newTabPanel, "max-h-full min-h-0")}>
-          <DashboardClock language={language} />
+          {(!adding || newTabKeyboardInset === 0) && (
+            <DashboardClock language={language} />
+          )}
           <AddressBox
             onPaper
             engine={engine}
@@ -335,10 +339,10 @@ export function NewTabPage({
                     {draftError}
                   </Text>
                 ) : null}
-                <View className="flex-row gap-md">
+                <View className="flex-row flex-wrap gap-md">
                   <UnikitButton
                     variant="secondary"
-                    className="flex-1"
+                    className={cn(c.actionButton, "grow")}
                     accessibilityLabel={tr("common.cancel")}
                     onPress={cancelAdding}
                   >
@@ -346,7 +350,7 @@ export function NewTabPage({
                   </UnikitButton>
                   <UnikitButton
                     variant="default"
-                    className="flex-1"
+                    className={cn(c.actionButton, "grow")}
                     disabled={!draftUrl.trim()}
                     accessibilityLabel={tr("chrome.addShortcut")}
                     onPress={submitShortcut}

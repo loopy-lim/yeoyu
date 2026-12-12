@@ -1,8 +1,9 @@
-import "../uniwindTestHarness";
+import { resolveTestClassNames } from "../uniwindTestHarness";
 import { mock } from "bun:test";
 import assert from "node:assert/strict";
 import React, { useState, useSyncExternalStore } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { cardVariants, cn } from "@unikit-bridge/ui";
 import {
   defaultUiPreferences,
   loadUiPreferences,
@@ -58,6 +59,9 @@ const { AppearanceSettings } = await import(
   "../../src/domains/settings/component/AppearanceSettings"
 );
 const { ThemeContext } = await import("../../src/shared/ui/lib/themeContext");
+const { settingsClasses } = await import(
+  "../../src/domains/settings/component/kit"
+);
 const actions: UiPreferenceAction[] = [];
 let current: UiPreferences;
 let renderer: ReactTestRenderer;
@@ -121,6 +125,19 @@ try {
     renderer = create(<Scene />);
   });
   assert.equal(choice("System").props.accessibilityState.checked, true);
+  const groupClasses = cn(cardVariants(), settingsClasses.group);
+  const groupCards = renderer!.root
+    .findAllByType("div" as React.ElementType)
+    .filter((node) => node.props.className === groupClasses);
+  assert.ok(groupCards.length > 0, "appearance settings render group cards");
+  const groupStyle = resolveTestClassNames(groupClasses);
+  assert.deepEqual(
+    Object.entries(groupStyle).filter(
+      ([key, value]) => /gap|padding/i.test(key) && value !== 0
+    ),
+    [],
+    "UniKit Card defaults add no gap or padding to a settings group"
+  );
   assert.equal(button("Save current theme").props.disabled, false);
   await act(() => input().props.onChangeText("#0f0"));
   assert.equal(actions.length, 0, "typing cannot persist a custom seed");
