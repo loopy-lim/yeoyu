@@ -545,6 +545,7 @@ function BrowserApp() {
     currentUi.current = ui;
   }, [ui]);
   const [uiHydrated, setUiHydrated] = useState(false);
+  const [readFailed, setReadFailed] = useState(false);
   useEffect(() => {
     if (uiHydrated) platform.setAppLanguage?.(ui.language ?? "system");
   }, [ui.language, uiHydrated]);
@@ -2379,22 +2380,30 @@ function BrowserApp() {
       typeof platform.readUiPreferences === "function"
         ? platform.readUiPreferences.bind(platform)
         : undefined;
-    void loadUiPreferences(read)
-      .then((preferences) => {
-        if (!mounted) return;
-        updateUi({ type: "restore", preferences });
-        setUiHydrated(true);
-      })
-      .catch((failure) => {
-        if (mounted)
-          setError(
-            `Settings could not be read. Restart to retry; saved settings have been kept. ${String(
-              failure
-            )}`
-          );
-      });
+    let retry = false;
+    const restore = () => {
+      retry = false;
+      void loadUiPreferences(read).then(
+        (preferences) => {
+          if (!mounted) return;
+          updateUi({ type: "restore", preferences });
+          setReadFailed(false);
+          setUiHydrated(true);
+        },
+        () => {
+          if (!mounted) return;
+          retry = true;
+          setReadFailed(true);
+        }
+      );
+    };
+    restore();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active" && retry) restore();
+    });
     return () => {
       mounted = false;
+      subscription.remove();
     };
   }, []);
   // Site boosts stream to the native side as a flat host→css list; GeckoView
@@ -4175,10 +4184,10 @@ function BrowserApp() {
             style={{ backgroundColor: isLittleArc ? "transparent" : contentFullscreen ? theme.chrome : theme.paperEdge }}
             edges={contentFullscreen ? ["left", "right", "bottom"] : undefined}
           >
-            {!!error && !contentFullscreen && (
-              <Pressable onPress={() => setError("")}>
+            {(!!error || readFailed) && !contentFullscreen && (
+              <Pressable onPress={() => error ? setError("") : setReadFailed(false)}>
                 <Text selectable className={c.error}>
-                  {error}
+                  {error || tr("settings.readFailed")}
                 </Text>
               </Pressable>
             )}

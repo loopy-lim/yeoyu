@@ -39,6 +39,7 @@ const en = {
     "Preferences could not be saved. Your changes are still shown; retry to keep them.",
   "settings.failedGlobal":
     "Interface preferences could not be saved. Open Settings and retry to keep your changes.",
+  "settings.readFailed": "Couldn’t read settings. Your saved settings are safe. We’ll try again when you return to the app.",
   "settings.retrySave": "Retry save",
   "category.browsing": "Browsing and search",
   "category.browsingDetail": "Default browser, startup and website text size",
@@ -1017,6 +1018,7 @@ const ko: { [K in keyof typeof en]: string } = {
     "설정을 저장하지 못했습니다. 변경 사항은 화면에 남아 있습니다. 다시 시도해야 유지됩니다.",
   "settings.failedGlobal":
     "화면 설정을 저장하지 못했습니다. 변경 사항을 유지하려면 설정을 열어 다시 저장해 주세요.",
+  "settings.readFailed": "설정을 읽지 못했습니다. 저장된 설정은 그대로 두고 앱에 돌아오면 다시 읽습니다.",
   "settings.retrySave": "저장 다시 시도",
   "category.browsing": "탐색과 검색",
   "category.browsingDetail": "기본 브라우저, 시작 페이지, 웹사이트 글자 크기",
