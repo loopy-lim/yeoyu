@@ -106,19 +106,35 @@ export function AppearanceSettings({
       </View>
     </Pressable>
   );
+  const action = (label: string, onPress: () => void, disabled = false) => {
+    const unavailable = !hydrated || disabled;
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: unavailable }}
+        disabled={unavailable}
+        onPress={unavailable ? undefined : onPress}
+        className={cn(settingsClasses.action, choiceClasses({ disabled: unavailable }))}
+      >
+        <Text className={c.text}>{label}</Text>
+      </Pressable>
+    );
+  };
   const current = currentThemePreset(ui);
   const matches = (preset: ThemePreset) =>
     current.appearance === preset.appearance && current.colorMode === preset.colorMode &&
     current.colorSource === preset.colorSource && current.customColor === preset.customColor;
   const saved = ui.savedTheme;
+  const savedActive = !!saved && matches(saved);
+  const hasDraft = draft !== null && draft !== initial;
   const apply = (preset: ThemePreset) => {
     if (matches(preset)) return;
     const confirm = () => {
       onChange({ type: "applyTheme", preset });
       setDraft(null);
     };
-    const unsavedTheme = saved && !matches(saved) && !matches(sage) && !matches(midnight);
-    if (unsavedTheme || (draft !== null && draft !== initial)) {
+    const unsavedTheme = saved && !savedActive && !matches(sage) && !matches(midnight);
+    if (unsavedTheme || hasDraft) {
       Alert.alert(tr("color.replaceColor"), tr("color.replaceColorHelp"), [
         { text: tr("common.cancel"), style: "cancel" },
         { text: tr("color.discardColor"), style: "destructive", onPress: confirm },
@@ -127,7 +143,6 @@ export function AppearanceSettings({
     }
     confirm();
   };
-  const canSave = hydrated && (!saved || !matches(saved));
   return (
     <>
       <SettingsGroup first heading={tr("color.themes")}>
@@ -135,18 +150,25 @@ export function AppearanceSettings({
           <View className={c.choices}>
             {choice(tr("color.sage"), matches(sage), () => apply(sage))}
             {choice(tr("color.midnight"), matches(midnight), () => apply(midnight))}
-            {saved && choice(tr("color.myTheme"), matches(saved), () => apply(saved))}
           </View>
           <Text className={c.detail}>{tr("color.themeHelp")}</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !canSave }}
-            disabled={!canSave}
-            onPress={() => onChange({ type: "saveTheme" })}
-            className={cn(settingsClasses.action, choiceClasses({ disabled: !canSave }))}
-          >
-            <Text className={c.text}>{tr(saved ? "color.replaceTheme" : "color.saveTheme")}</Text>
-          </Pressable>
+          {hasDraft && (
+            <Text accessibilityLiveRegion="polite" className={c.detail}>
+              {tr("color.themeDraftHelp")}
+            </Text>
+          )}
+          <View className={c.choices}>
+            {saved && action(
+              tr(savedActive ? "color.themeApplied" : "color.restoreTheme"),
+              () => apply(saved),
+              savedActive
+            )}
+            {action(
+              tr(saved ? "color.replaceTheme" : "color.saveTheme"),
+              () => onChange({ type: "saveTheme" }),
+              hasDraft || savedActive
+            )}
+          </View>
         </View>
       </SettingsGroup>
       <SettingsGroup className={c.group} heading={tr("color.mode")}>
@@ -227,21 +249,10 @@ export function AppearanceSettings({
           <Text className={cn(c.detail, "flex-1 min-w-[180px]")}>
             {tr("color.resetHelp")}
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            disabled={!hydrated}
-            accessibilityState={{ disabled: !hydrated }}
-            onPress={() => {
-              onChange({ type: "resetColors" });
-              setDraft(null);
-            }}
-            className={cn(
-              settingsClasses.action,
-              choiceClasses({ disabled: !hydrated })
-            )}
-          >
-            <Text className={c.text}>{tr("color.reset")}</Text>
-          </Pressable>
+          {action(tr("color.reset"), () => {
+            onChange({ type: "resetColors" });
+            setDraft(null);
+          })}
         </View>
       </SettingsGroup>
       <SettingsGroup className={c.group} heading={tr("appearance.chromeLayout")}>
