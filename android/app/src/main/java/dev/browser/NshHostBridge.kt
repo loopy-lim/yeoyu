@@ -54,7 +54,7 @@ object NshHostBridge {
     fun attach(nshView: NshView, activity: AppCompatActivity, params: Map<String, Any?>) {
         val appContext = activity.applicationContext
         GeckoSessionRegistry.emit = NshEventBus::emit
-        GeckoSessionRegistry.activityProvider = { ActiveActivityTracker.current() ?: activity }
+        GeckoSessionRegistry.activityProvider = { ActiveActivityTracker.current() ?: MainActivity.current }
         PendingExternalLinks.initialize(appContext)
         DownloadCoordinator.initialize(appContext)
 

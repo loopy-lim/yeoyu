@@ -101,6 +101,16 @@ export function YeoyuWindow(props: { windowId: string; initialTabId?: string | n
 
   const activeUrl = computed(() => nav()?.url ?? currentTab()?.url ?? NEW_TAB_URL);
 
+  effect(() => {
+    const id = tabId();
+    if (!id) return;
+    const showing = consent.activePrompt()?.tabId === id;
+    nshPlatform.configureWindowPermissionPrompt?.(id, showing);
+    cleanup(() => {
+      nshPlatform.configureWindowPermissionPrompt?.(id, false);
+    });
+  });
+
   return (
     <I18nProvider language={prefs.language}>
       <ThemeScope theme={prefs.theme}>
@@ -226,7 +236,15 @@ function WindowChrome(props: {
               tabId={id()}
               initialUrl={props.url}
               active
+              canEdgeBack={Boolean(props.nav?.canGoBack)}
+              canEdgeForward={Boolean(props.nav?.canGoForward)}
+              refreshAccentColor={props.prefs.theme().accentStrong}
+              refreshSurfaceColor={props.prefs.theme().surfaceElevated}
               onNavigation={props.onNavigation}
+              onEdgeNavigate={({ direction }) => {
+                if (direction === "back") props.onBack();
+                else if (direction === "forward") props.onForward();
+              }}
               class="flex-1"
             />
           )}

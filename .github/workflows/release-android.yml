@@ -95,6 +95,14 @@ jobs:
         run: android/gradlew -p android :app:testDebugUnitTest --no-daemon -PreactNativeArchitectures="${BROWSER_ARCHS}"
 
       - name: Build Android APK (${{ inputs.profile }})
+        env:
+          YEORYU_STORE_FILE: ${{ secrets.YEORYU_STORE_FILE }}
+          YEORYU_STORE_PASSWORD: ${{ secrets.YEORYU_STORE_PASSWORD }}
+          YEORYU_KEY_ALIAS: ${{ secrets.YEORYU_KEY_ALIAS }}
+          YEORYU_KEY_PASSWORD: ${{ secrets.YEORYU_KEY_PASSWORD }}
+          YEORYU_VERSION_CODE: ${{ secrets.YEORYU_VERSION_CODE }}
+          YEORYU_PREVIOUS_VERSION_CODE: ${{ secrets.YEORYU_PREVIOUS_VERSION_CODE }}
+          YEORYU_VERSION_NAME: ${{ secrets.YEORYU_VERSION_NAME }}
         run: sh scripts/build-android.sh "${{ inputs.profile }}"
 
       - name: Record checksum

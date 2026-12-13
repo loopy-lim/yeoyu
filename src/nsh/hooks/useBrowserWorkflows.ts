@@ -18,6 +18,8 @@ import type { Snapshot } from "@/shared/core/types";
 export interface ContentContextRequest {
   requestId: string;
   tabId: string;
+  linkUri?: string;
+  imageUri?: string;
   linkUrl?: string;
   imageUrl?: string;
   title?: string;
@@ -51,9 +53,10 @@ export interface FindResultState {
 
 export interface TabLoadError {
   tabId: string;
-  url: string;
+  url?: string;
   category?: string;
   code?: number;
+  security?: boolean;
   message?: string;
 }
 
@@ -248,10 +251,19 @@ export function createBrowserWorkflows(options: {
         }
       ),
       onHostEvent<ContentContextRequest>("BrowserContentContextMenu", (ev) => {
-        if (ev?.requestId && ev?.tabId) contextMenu.set(ev);
+        if (!ev?.requestId || !ev?.tabId) return;
+        const linkUri = ev.linkUri ?? ev.linkUrl;
+        const imageUri = ev.imageUri ?? ev.imageUrl;
+        contextMenu.set({
+          ...ev,
+          linkUri,
+          imageUri,
+          linkUrl: linkUri,
+          imageUrl: imageUri,
+        });
       }),
-      onHostEvent<{ url?: string }>("BrowserLinkPreview", (ev) => {
-        linkPreviewUrl.set(ev?.url || null);
+      onHostEvent<{ linkUri?: string; url?: string }>("BrowserLinkPreview", (ev) => {
+        linkPreviewUrl.set(ev?.linkUri || ev?.url || null);
       }),
       onHostEvent("BrowserDownloadsChanged", () => {
         void refreshDownloads();

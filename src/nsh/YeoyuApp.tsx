@@ -31,6 +31,7 @@ import {
   type BrowserSurfaceRef,
   type Navigation,
 } from "@/shared/platform/component/NshBrowserSurface";
+import { onHostEvent } from "@/shared/platform/lib/nshHost";
 import { nshPlatform } from "@/shared/platform/lib/nshPlatform";
 import { phoneSize, size } from "@/shared/ui/constants/theme";
 import { createBrowserExtensions } from "./hooks/useBrowserExtensions";
@@ -252,27 +253,12 @@ export function YeoyuApp() {
     activeTabId,
     onTabRequest: async (req) => {
       try {
-        if (req.action === "remove" && req.tabId) {
-          await nshController.applyExtensionTabRequest(
-            req.tabId,
-            "close",
-            () => Promise.resolve(true)
-          );
-          return true;
-        }
-        if (req.action === "update" && req.tabId && req.active) {
-          await nshController.applyExtensionTabRequest(
-            req.tabId,
-            "activate",
-            () => Promise.resolve(true)
-          );
-          return true;
-        }
-        if (req.action === "create") {
-          await nshController.createTab(req.url || NEW_TAB_URL);
-          return true;
-        }
-        return false;
+        await nshController.applyExtensionTabRequest(
+          req.tabId,
+          req.action,
+          () => Promise.resolve(true)
+        );
+        return true;
       } catch {
         return false;
       }
@@ -320,6 +306,11 @@ export function YeoyuApp() {
       })
       .catch(reportError);
 
+    const subNav = onHostEvent<Navigation>("BrowserNavigation", (ev) => {
+      if (!ev?.tabId) return;
+      handleSurfaceNavigation(ev);
+    });
+
     const stopBack = BackHandler.on("press", () => {
       if (menuTab()) { menuTab.set(null); return true; }
       if (findOpen()) { findOpen.set(false); return true; }
@@ -343,6 +334,7 @@ export function YeoyuApp() {
     cleanup(() => {
       unsubCtrl();
       unsubHist();
+      subNav.remove();
       stopBack();
       if (noticeTimer) clearTimeout(noticeTimer);
     });
@@ -369,6 +361,15 @@ export function YeoyuApp() {
       prefs.update({ type: "setLittleArcActiveTab", id: null });
     }
   });
+
+  const handleSurfaceNavigation = (ev: Navigation) => {
+    navMap.update((prev) => ({ ...prev, [ev.tabId]: ev }));
+    const tab = snapshot()?.tabs.find((t) => t.id === ev.tabId);
+    if (tab && !tab.private && ev.url && ev.url !== NEW_TAB_URL) {
+      history.record(ev.url, ev.title || ev.url);
+    }
+    run(nshController.navigated(ev));
+  };
 
   const dismissLittleArc = () => {
     const id = littleArcTabId();
@@ -659,6 +660,8 @@ export function YeoyuApp() {
           activeTab={activeTab()}
           activeTabId={activeTabId()}
           activeNav={activeTabId() ? navMap()[activeTabId()!] ?? null : null}
+          navMap={navMap()}
+          themeColors={prefs.theme()}
           favorites={favorites()}
           pinnedTabs={pinnedTabs()}
           ordinaryTabs={partitioned().open}
@@ -751,14 +754,7 @@ export function YeoyuApp() {
             if (ref) surfaceRefs.set(id, ref);
             else surfaceRefs.delete(id);
           }}
-          onSurfaceNavigation={(ev) => {
-            navMap.update((prev) => ({ ...prev, [ev.tabId]: ev }));
-            const tab = snapshot()?.tabs.find((t) => t.id === ev.tabId);
-            if (tab && !tab.private && ev.url && ev.url !== NEW_TAB_URL) {
-              history.record(ev.url, ev.title || ev.url);
-            }
-            run(nshController.navigated(ev));
-          }}
+          onSurfaceNavigation={handleSurfaceNavigation}
           onBack={() => {
             const id = activeTabId();
             if (id) BrowserSurfaceCommands.goBack(surfaceRefs.get(id));
@@ -803,6 +799,8 @@ interface MainShellProps {
   activeTab: Tab | null;
   activeTabId: string | null;
   activeNav: Navigation | null;
+  navMap: Record<string, Navigation>;
+  themeColors: ReturnType<typeof createBrowserPreferences>["theme"] extends () => infer R ? R : never;
   favorites: readonly Tab[];
   pinnedTabs: readonly Tab[];
   ordinaryTabs: readonly Tab[];
@@ -906,12 +904,14 @@ function MainShell(props: MainShellProps) {
   const paneList = (): Tab[] => {
     const snap = props.snapshot;
     if (!snap) return [];
+    const littleId = props.littleArcTab?.id;
     const ids = props.split
       ? paneIds(props.split)
       : props.activeTabId
         ? [props.activeTabId]
         : [];
     return ids
+      .filter((id) => id !== littleId)
       .map((id) => snap.tabs.find((t) => t.id === id))
       .filter((t): t is Tab => Boolean(t));
   };
@@ -1157,15 +1157,25 @@ function MainShell(props: MainShellProps) {
                     </If>
 
                     <View class="flex-1 relative">
-                      <BrowserSurface
-                        ref={(node) => props.onSurfaceRef(tab().id, node)}
-                        tabId={tab().id}
-                        initialUrl={tab().url || NEW_TAB_URL}
-                        active={isFocused()}
-                        onNavigation={props.onSurfaceNavigation}
-                        onFocused={() => props.onFocusPane(tab().id)}
-                        class="flex-1"
-                      />
+                      <If when={props.workflows.ready()}>
+                        <BrowserSurface
+                          ref={(node) => props.onSurfaceRef(tab().id, node)}
+                          tabId={tab().id}
+                          initialUrl={tab().url || NEW_TAB_URL}
+                          active={isFocused()}
+                          canEdgeBack={Boolean(props.navMap[tab().id]?.canGoBack)}
+                          canEdgeForward={Boolean(props.navMap[tab().id]?.canGoForward)}
+                          refreshAccentColor={props.themeColors.accentStrong}
+                          refreshSurfaceColor={props.themeColors.surfaceElevated}
+                          onNavigation={props.onSurfaceNavigation}
+                          onFocused={() => props.onFocusPane(tab().id)}
+                          onEdgeNavigate={({ direction }) => {
+                            if (direction === "back") props.onBack();
+                            else if (direction === "forward") props.onForward();
+                          }}
+                          class="flex-1"
+                        />
+                      </If>
 
                       <If when={isNewTab()}>
                         <NewTabPage
@@ -1182,7 +1192,13 @@ function MainShell(props: MainShellProps) {
                         {(err) => (
                           <View class="absolute inset-0 bg-surface items-center justify-center p-6 gap-3">
                             <Text class="text-title font-bold text-ink">Page failed to load</Text>
-                            <Text class="text-body text-ink-muted">{err().message || err().url}</Text>
+                            <Text class="text-body text-ink-muted">
+                              {err().message ||
+                                err().url ||
+                                (err().code != null
+                                  ? `Error ${err().code} · ${tab().url}`
+                                  : tab().url)}
+                            </Text>
                             <UiButton
                               label={t("common.retry")}
                               variant="primary"
@@ -1219,13 +1235,23 @@ function MainShell(props: MainShellProps) {
                       onPress={props.onDismissLittleArc}
                     />
                   </View>
-                  <BrowserSurface
-                    tabId={laTab().id}
-                    initialUrl={laTab().url}
-                    active
-                    onNavigation={props.onSurfaceNavigation}
-                    class="flex-1"
-                  />
+                  <If when={props.workflows.ready()}>
+                    <BrowserSurface
+                      tabId={laTab().id}
+                      initialUrl={laTab().url}
+                      active
+                      canEdgeBack={Boolean(props.navMap[laTab().id]?.canGoBack)}
+                      canEdgeForward={Boolean(props.navMap[laTab().id]?.canGoForward)}
+                      refreshAccentColor={props.themeColors.accentStrong}
+                      refreshSurfaceColor={props.themeColors.surfaceElevated}
+                      onNavigation={props.onSurfaceNavigation}
+                      onEdgeNavigate={({ direction }) => {
+                        if (direction === "back") props.onBack();
+                        else if (direction === "forward") props.onForward();
+                      }}
+                      class="flex-1"
+                    />
+                  </If>
                 </View>
               )}
             </If>
@@ -1395,7 +1421,6 @@ function MainShell(props: MainShellProps) {
         open={props.historyOpen}
         entries={props.historyEntries}
         onOpenUrl={props.onNavigateUrl}
-        onRemove={() => undefined}
         onClearAll={() => void history.clear()}
         onClose={props.onCloseHistory}
       />

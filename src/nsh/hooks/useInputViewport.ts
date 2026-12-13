@@ -5,10 +5,42 @@ import { nshPlatform } from "@/shared/platform/lib/nshPlatform";
 export interface InputViewport {
   keyboardVisible: boolean;
   insetBottom: number;
+  visibleHeight: number;
+}
+
+interface RawInputViewportEvent {
+  scope?: string;
+  keyboardInset?: number;
+  visibleHeight?: number;
+  insetBottom?: number;
+  keyboardVisible?: boolean;
+}
+
+function parseViewportPayload(raw: RawInputViewportEvent): InputViewport {
+  const rawInset =
+    typeof raw.keyboardInset === "number" && Number.isFinite(raw.keyboardInset)
+      ? raw.keyboardInset
+      : typeof raw.insetBottom === "number" && Number.isFinite(raw.insetBottom)
+        ? raw.insetBottom
+        : 0;
+  const insetBottom = Math.max(0, rawInset);
+  const visibleHeight =
+    typeof raw.visibleHeight === "number" && Number.isFinite(raw.visibleHeight)
+      ? Math.max(0, raw.visibleHeight)
+      : 0;
+  return {
+    keyboardVisible: Boolean(raw.keyboardVisible) || insetBottom > 0,
+    insetBottom,
+    visibleHeight,
+  };
 }
 
 export function createInputViewport(scope: Accessor<string>) {
-  const hostInset = signal<InputViewport>({ keyboardVisible: false, insetBottom: 0 });
+  const hostInset = signal<InputViewport>({
+    keyboardVisible: false,
+    insetBottom: 0,
+    visibleHeight: 0,
+  });
 
   effect(() => {
     const activeScope = scope();
@@ -17,31 +49,18 @@ export function createInputViewport(scope: Accessor<string>) {
       .getInputViewport?.(activeScope)
       .then((raw) => {
         if (disposed || !raw) return;
-        const parsed = JSON.parse(raw) as Partial<InputViewport>;
-        hostInset.set({
-          keyboardVisible: Boolean(parsed.keyboardVisible),
-          insetBottom:
-            typeof parsed.insetBottom === "number" && Number.isFinite(parsed.insetBottom)
-              ? Math.max(0, parsed.insetBottom)
-              : 0,
-        });
+        const parsed = JSON.parse(raw) as RawInputViewportEvent;
+        hostInset.set(parseViewportPayload(parsed));
       })
       .catch(() => undefined);
 
-    const sub = onHostEvent<{
-      scope?: string;
-      keyboardVisible?: boolean;
-      insetBottom?: number;
-    }>("BrowserInputViewportChanged", (event) => {
-      if (!event || (event.scope && event.scope !== activeScope)) return;
-      hostInset.set({
-        keyboardVisible: Boolean(event.keyboardVisible),
-        insetBottom:
-          typeof event.insetBottom === "number" && Number.isFinite(event.insetBottom)
-            ? Math.max(0, event.insetBottom)
-            : 0,
-      });
-    });
+    const sub = onHostEvent<RawInputViewportEvent>(
+      "BrowserInputViewportChanged",
+      (event) => {
+        if (!event || (event.scope && event.scope !== activeScope)) return;
+        hostInset.set(parseViewportPayload(event));
+      }
+    );
 
     cleanup(() => {
       disposed = true;
@@ -57,6 +76,7 @@ export function createInputViewport(scope: Accessor<string>) {
     return {
       keyboardVisible: kbHeight > 0 || fromHost.keyboardVisible,
       insetBottom,
+      visibleHeight: fromHost.visibleHeight,
     };
   });
 

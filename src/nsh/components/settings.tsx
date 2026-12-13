@@ -1,4 +1,4 @@
-import { Image, Scroll, signal, Text, View, windowSize } from "nsh";
+import { effect, Image, Scroll, signal, Text, View, windowSize } from "nsh";
 import { Input } from "nsh/base";
 import type { BrowserController } from "@/app/lib/BrowserController";
 import {
@@ -168,8 +168,15 @@ export function SettingsDialog(props: {
   const section = signal<SectionId>("browsing");
   const query = signal("");
   const extQuery = signal("");
-  const customHex = signal(props.ui.customColor ?? "#7a7099");
-  const dnsUri = signal(props.toolsConfig.secureDnsUri ?? "");
+  const customHex = signal("#7a7099");
+  const dnsUri = signal("");
+
+  effect(() => {
+    if (props.open) {
+      customHex.set(props.ui.customColor ?? "#7a7099");
+      dnsUri.set(props.toolsConfig.secureDnsUri ?? "");
+    }
+  });
 
   const currentOrigin = () => {
     try {
@@ -230,7 +237,7 @@ export function SettingsDialog(props: {
         ? bookmarkHtmlToArchive(raw)
         : raw;
       await props.controller.importArchive(archiveJson, true, false);
-      props.onNotice(t("archive.workExported"));
+      props.onNotice(t("archive.imported"));
     } catch (err) {
       props.onError(err instanceof Error ? err.message : String(err));
     }
@@ -514,26 +521,36 @@ export function SettingsDialog(props: {
                 </If>
                 <If when={currentOrigin() && !props.activePrivate}>
                   {() => {
-                    const origin = currentOrigin()!;
-                    const site = props.toolsConfig.sites.find((s) => s.origin === origin);
+                    const site = () => {
+                      const origin = currentOrigin();
+                      return origin
+                        ? props.toolsConfig.sites.find((s) => s.origin === origin)
+                        : undefined;
+                    };
                     return (
                       <View class="gap-2">
                         <View class="flex-row items-center justify-between">
                           <Text class="text-body text-ink">Request desktop site</Text>
                           <HapticSwitch
-                            checked={site?.desktop ?? true}
-                            onChange={(desktop) =>
-                              void props.onSaveTools(updateSitePreference(origin, { desktop }))
-                            }
+                            checked={site()?.desktop ?? true}
+                            onChange={(desktop) => {
+                              const origin = currentOrigin();
+                              if (origin) {
+                                void props.onSaveTools(updateSitePreference(origin, { desktop }));
+                              }
+                            }}
                           />
                         </View>
                         <View class="flex-row items-center justify-between">
                           <Text class="text-body text-ink">Keep tab alive in background</Text>
                           <HapticSwitch
-                            checked={Boolean(site?.keepAlive)}
-                            onChange={(keepAlive) =>
-                              void props.onSaveTools(updateSitePreference(origin, { keepAlive }))
-                            }
+                            checked={Boolean(site()?.keepAlive)}
+                            onChange={(keepAlive) => {
+                              const origin = currentOrigin();
+                              if (origin) {
+                                void props.onSaveTools(updateSitePreference(origin, { keepAlive }));
+                              }
+                            }}
                           />
                         </View>
                       </View>
@@ -795,9 +812,9 @@ export function SettingsDialog(props: {
               <Card class="p-3.5 gap-2.5">
                 <Text class="text-body-plus font-semibold text-ink">{t("archive.exportWorkTitle")}</Text>
                 <View class="flex-row flex-wrap gap-2">
-                  <UiButton label={t("archive.exportWorkTitle")} onPress={() => void exportWork(false)} />
-                  <UiButton label={t("archive.exportBookmarksTitle")} onPress={() => void exportWork(true)} />
-                  <UiButton label={t("archive.chooseDestination")} variant="primary" onPress={() => void importWork()} />
+                  <UiButton label={t("archive.exportWork")} onPress={() => void exportWork(false)} />
+                  <UiButton label={t("archive.exportHtml")} onPress={() => void exportWork(true)} />
+                  <UiButton label={t("archive.chooseImport")} variant="primary" onPress={() => void importWork()} />
                 </View>
               </Card>
 

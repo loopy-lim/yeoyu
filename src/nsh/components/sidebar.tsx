@@ -1,4 +1,4 @@
-import { Scroll, signal, Text, View } from "nsh";
+import { Scroll, signal, Text, View, type Accessor } from "nsh";
 import { Input } from "nsh/base";
 import type { Bookmark, BookmarkFolder, SplitGroup, Tab, Workspace } from "@/shared/core/types";
 import {
@@ -83,15 +83,15 @@ export function SidebarExpanded(props: SidebarViewProps) {
   const bookmarksIn = (folderId: string) =>
     props.bookmarks.filter((b) => (b.folderId ?? "") === folderId);
 
-  const renderFolder = (folder: BookmarkFolder, depth: number) => {
-    const isOpen = () => Boolean(expandedFolders()[folder.id]);
-    const children = () => childFolders(folder.id);
-    const items = () => bookmarksIn(folder.id);
+  const renderFolder = (folder: Accessor<BookmarkFolder>, depth: number) => {
+    const isOpen = () => Boolean(expandedFolders()[folder().id]);
+    const children = () => childFolders(folder().id);
+    const items = () => bookmarksIn(folder().id);
     return (
       <View style={{ paddingLeft: depth > 0 ? 12 : 0 }} class="gap-0.5">
         <View
           role="button"
-          onPress={() => toggleFolder(folder.id)}
+          onPress={() => toggleFolder(folder().id)}
           class="h-(--spacing-tab-row) px-2 rounded-[8px] flex-row items-center gap-2 active:bg-field-on-chrome"
         >
           <FolderDisclosure open={isOpen()} />
@@ -100,13 +100,13 @@ export function SidebarExpanded(props: SidebarViewProps) {
             size={15}
             color={theme().inkMuted}
           />
-          <Text class="flex-1 text-body text-ink truncate">{folder.title}</Text>
+          <Text class="flex-1 text-body text-ink truncate">{folder().title}</Text>
           <Text class="text-micro text-ink-faint">{items().length}</Text>
         </View>
         <If when={isOpen()}>
           <View class="ml-3 pl-1.5 border-l border-hairline-on-chrome gap-0.5">
             <Each of={children()} key={(f) => f.id}>
-              {(child) => renderFolder(child(), depth + 1)}
+              {(child) => renderFolder(child, depth + 1)}
             </Each>
             <Each of={items()} key={(b) => b.id}>
               {(bm) => (
@@ -232,7 +232,7 @@ export function SidebarExpanded(props: SidebarViewProps) {
 
         {/* Bookmark folders & root bookmarks */}
         <Each of={rootFolders()} key={(f) => f.id}>
-          {(folder) => renderFolder(folder(), 0)}
+          {(folder) => renderFolder(folder, 0)}
         </Each>
         <Each of={bookmarksIn("")} key={(b) => b.id}>
           {(bm) => (

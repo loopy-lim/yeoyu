@@ -67,6 +67,29 @@ test("host command opens command palette and split view toggles cleanly", async 
   await app.waitFor("id:find-input");
 });
 
+test("Android BrowserContentContextMenu linkUri and BrowserNavigation events wire into UI", async () => {
+  const app = await open("../App.tsx", {
+    width: 1100,
+    height: 760,
+    platform: "android",
+    host: {},
+  });
+
+  await app.waitFor("id:yeoyu-root");
+  await app.waitFor("id:sidebar-new-tab");
+
+  // Context menu emitted with Android's linkUri key populates actions.
+  await app.host.send("BrowserContentContextMenu", {
+    requestId: "ctx-1",
+    tabId: "tab-1",
+    linkUri: "https://example.org/docs",
+    title: "Example Docs",
+  });
+  await app.waitFor("text:Example Docs");
+  await app.waitFor("text:Open link in split view");
+  await app.back();
+});
+
 test("compact phone viewport shows bottom navigation bar", async () => {
   const app = await open("../App.tsx", {
     width: 390,

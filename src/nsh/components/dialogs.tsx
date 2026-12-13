@@ -31,7 +31,7 @@ export function HistoryDialog(props: {
   open: boolean;
   entries: readonly HistoryEntry[];
   onOpenUrl: (url: string) => void;
-  onRemove: (url: string) => void;
+  onRemove?: (url: string) => void;
   onClearAll: () => void;
   onClose: () => void;
 }) {
@@ -93,13 +93,17 @@ export function HistoryDialog(props: {
                     </Text>
                   </View>
                 </View>
-                <IconButton
-                  label={t("common.close")}
-                  icon="close"
-                  size={28}
-                  iconSize={13}
-                  onPress={() => props.onRemove(entry().url)}
-                />
+                <If when={props.onRemove}>
+                  {(remove) => (
+                    <IconButton
+                      label={t("common.close")}
+                      icon="close"
+                      size={28}
+                      iconSize={13}
+                      onPress={() => remove()(entry().url)}
+                    />
+                  )}
+                </If>
               </View>
             )}
           </Each>

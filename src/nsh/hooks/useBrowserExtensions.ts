@@ -48,11 +48,9 @@ export interface ExtensionSearchResult {
 }
 
 export interface ExtensionTabRequest {
-  id: number;
-  action: "create" | "update" | "remove";
-  url?: string;
-  tabId?: string;
-  active?: boolean;
+  requestId: number;
+  action: "close" | "activate";
+  tabId: string;
 }
 
 function parseExtensionsState(raw: string): BrowserExtensionsState {
@@ -104,9 +102,9 @@ export function createBrowserExtensions(options: {
         if (ev?.error) options.onError?.(ev.error);
       }),
       onHostEvent<ExtensionTabRequest>("BrowserExtensionTabRequest", (req) => {
-        if (!req || typeof req.id !== "number" || !options.onTabRequest) return;
+        if (!req || typeof req.requestId !== "number" || !req.tabId || !options.onTabRequest) return;
         void nshBrowserExtensions
-          .claimTabRequest(req.id)
+          .claimTabRequest(req.requestId)
           .then(async (claimed) => {
             if (!claimed) return;
             let ok = false;
@@ -115,7 +113,7 @@ export function createBrowserExtensions(options: {
             } catch {
               ok = false;
             }
-            nshBrowserExtensions.resolveTabRequest(req.id, ok);
+            nshBrowserExtensions.resolveTabRequest(req.requestId, ok);
           })
           .catch(() => undefined);
       }),

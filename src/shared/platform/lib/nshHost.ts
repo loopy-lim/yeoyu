@@ -39,13 +39,15 @@ export async function hostCall<T>(
   }
 }
 
-export function hostPost(name: string, args?: Record<string, unknown>): void {
+export function hostPost(name: string, args?: Record<string, unknown>): boolean {
   try {
     host.post(name, args ?? {});
+    return true;
   } catch (error) {
     if (!isUnavailableError(error)) {
       throw error;
     }
+    return false;
   }
 }
 

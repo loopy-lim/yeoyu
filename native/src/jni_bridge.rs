@@ -41,6 +41,7 @@ pub extern "system" fn Java_dev_browser_YeoyuCoreBridge_nativeInvoke<'local>(
     let command: String = match env.get_string(&command) {
         Ok(value) => value.into(),
         Err(err) => {
+            let _ = env.exception_clear();
             let encoded = encode_error(&CoreError::custom(
                 "browser.jni_error",
                 format!("failed to read command string: {err}"),
@@ -54,6 +55,7 @@ pub extern "system" fn Java_dev_browser_YeoyuCoreBridge_nativeInvoke<'local>(
     let payload: String = match env.get_string(&payload_json) {
         Ok(value) => value.into(),
         Err(err) => {
+            let _ = env.exception_clear();
             let encoded = encode_error(&CoreError::custom(
                 "browser.jni_error",
                 format!("failed to read payload string: {err}"),

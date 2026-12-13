@@ -132,7 +132,7 @@ export const nshPlatform: BrowserRuntime = {
     hostCall<string>(
       "runtime.getInputViewport",
       { scope },
-      () => JSON.stringify({ scope, keyboardVisible: false, insetBottom: 0 })
+      () => JSON.stringify({ scope, keyboardInset: 0, visibleHeight: 0 })
     ),
   windowMission: () => hostCall<string>("runtime.windowMission", {}, () => "{}"),
   configureWindowPermissionPrompt: (tabId, enabled) =>
@@ -199,16 +199,18 @@ export const nshPlatform: BrowserRuntime = {
     hostCall<void>("runtime.translatePage", { tabId, target }, () => undefined),
   configureReaderStyle: (json) => hostPost("runtime.configureReaderStyle", { json }),
   copyToClipboard: (text) => {
-    hostPost("runtime.copyToClipboard", { text });
-    void Clipboard.writeText(text).catch(() => undefined);
+    if (!hostPost("runtime.copyToClipboard", { text })) {
+      void Clipboard.writeText(text).catch(() => undefined);
+    }
   },
   haptic: (kind) => {
-    hostPost("runtime.haptic", { kind });
-    try {
-      if (kind === "tick") Haptics.selection();
-      else Haptics.impact("light");
-    } catch {
-      // Haptics optional on desktop/headless.
+    if (!hostPost("runtime.haptic", { kind })) {
+      try {
+        if (kind === "tick") Haptics.selection();
+        else Haptics.impact("light");
+      } catch {
+        // Haptics optional on desktop/headless.
+      }
     }
   },
   setBoosts: (json) => hostPost("runtime.setBoosts", { json }),

@@ -647,8 +647,9 @@ export function BrowserContentMenu(props: {
     const req = props.request;
     if (!req) return [];
     const list: MenuItem[] = [];
-    if (req.linkUrl) {
-      const link = req.linkUrl;
+    const link = req.linkUri ?? req.linkUrl;
+    const img = req.imageUri ?? req.imageUrl;
+    if (link) {
       list.push(
         {
           id: "open-tab",
@@ -688,8 +689,7 @@ export function BrowserContentMenu(props: {
         }
       );
     }
-    if (req.imageUrl) {
-      const img = req.imageUrl;
+    if (img) {
       list.push(
         {
           id: "open-image",
@@ -712,7 +712,14 @@ export function BrowserContentMenu(props: {
   return (
     <ActionMenu
       open={Boolean(props.request)}
-      title={props.request?.title || props.request?.linkUrl || props.request?.imageUrl || ""}
+      title={
+        props.request?.title ||
+        props.request?.linkUri ||
+        props.request?.linkUrl ||
+        props.request?.imageUri ||
+        props.request?.imageUrl ||
+        ""
+      }
       items={items()}
       onClose={props.onClose}
     />
