@@ -8,7 +8,6 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import com.facebook.react.bridge.Arguments
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
@@ -103,7 +102,7 @@ object ExternalNavigationCoordinator {
             ExternalLinkPolicy.webUri(element.srcUri) else null
         if (link == null && image == null) return
         val requestId = offerContext(link, image, isCurrent)
-        GeckoSessionRegistry.emit?.invoke("BrowserContentContextMenu", Arguments.createMap().apply {
+        GeckoSessionRegistry.emit?.invoke("BrowserContentContextMenu", eventMap {
             putString("requestId", requestId)
             putString("tabId", tabId)
             link?.let { putString("linkUri", it) }
@@ -123,7 +122,7 @@ object ExternalNavigationCoordinator {
 
     internal fun offerPreview(tabId: String, url: String, trigger: String, isCurrent: () -> Boolean) {
         val requestId = offerContext(url, null, isCurrent)
-        GeckoSessionRegistry.emit?.invoke("BrowserLinkPreview", Arguments.createMap().apply {
+        GeckoSessionRegistry.emit?.invoke("BrowserLinkPreview", eventMap {
             putString("tabId", tabId); putString("requestId", requestId)
             putString("linkUri", url); putString("trigger", trigger)
         })
@@ -145,14 +144,14 @@ object ExternalNavigationCoordinator {
     }
 
     private fun failed(tabId: String, error: String) {
-        GeckoSessionRegistry.emit?.invoke("BrowserExternalNavigationFailed", Arguments.createMap().apply {
+        GeckoSessionRegistry.emit?.invoke("BrowserExternalNavigationFailed", eventMap {
             putString("tabId", tabId); putString("error", error)
         })
     }
 
     /** The page left for another app; a temporary surface (Little Arc) can dismiss itself. */
     private fun handedOff(tabId: String) {
-        GeckoSessionRegistry.emit?.invoke("BrowserExternalNavigationHandoff", Arguments.createMap().apply {
+        GeckoSessionRegistry.emit?.invoke("BrowserExternalNavigationHandoff", eventMap {
             putString("tabId", tabId)
         })
     }

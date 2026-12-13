@@ -1,0 +1,1547 @@
+import {
+  cleanup,
+  computed,
+  effect,
+  pixelRatio,
+  signal,
+  Text,
+  View,
+  windowSize,
+} from "nsh";
+import { BackHandler } from "nsh/mobile";
+import { nshController } from "@/app/lib/nshControllerRuntime";
+import { history, type HistoryEntry } from "@/domains/navigation/lib/history";
+import { CommandRegistry } from "@/domains/settings/lib/commandRegistry";
+import { NEW_TAB_URL } from "@/domains/tabs/constants/tabDefaults";
+import { rememberClosedTab, type ClosedTab } from "@/domains/tabs/lib/recentlyClosedTabs";
+import { partitionTabs } from "@/domains/tabs/lib/tabArchive";
+import {
+  libraryItemsForSpace,
+  liveSplitLayout,
+} from "@/domains/workspaces/lib/sidebarModel";
+import {
+  paneIds,
+  type SplitLayout,
+} from "@/domains/workspaces/lib/splitLayout";
+import { sidebarSizing } from "@/domains/workspaces/lib/sidebarSizing";
+import type { SplitGroup, Snapshot, Tab } from "@/shared/core/types";
+import {
+  BrowserSurface,
+  BrowserSurfaceCommands,
+  type BrowserSurfaceRef,
+  type Navigation,
+} from "@/shared/platform/component/NshBrowserSurface";
+import { onHostEvent } from "@/shared/platform/lib/nshHost";
+import { nshPlatform } from "@/shared/platform/lib/nshPlatform";
+import { phoneSize, size } from "@/shared/ui/constants/theme";
+import { createBrowserExtensions } from "./hooks/useBrowserExtensions";
+import { createBrowserPreferences } from "./hooks/useBrowserPreferences";
+import { createBrowserWorkflows } from "./hooks/useBrowserWorkflows";
+import { createConsentPermissions } from "./hooks/useConsentPermissions";
+import { createFirefoxSync } from "./hooks/useFirefoxSync";
+import { createInputViewport } from "./hooks/useInputViewport";
+import { createPictureInPicture } from "./hooks/usePictureInPicture";
+import { createWindowTabs } from "./hooks/useWindowTabs";
+import {
+  BoostsDialog,
+  BookmarksDialog,
+  CommandPaletteDialog,
+  HistoryDialog,
+  KeyboardSettingsDialog,
+  PermissionDialog,
+} from "./components/dialogs";
+import {
+  AddressBox,
+  AddressTrigger,
+  BrowserContentMenu,
+  FindBar,
+  LoadBar,
+  NewTabPage,
+  PhoneBottomBar,
+} from "./components/navigation";
+import { ExtensionActionsBar, SettingsDialog } from "./components/settings";
+import {
+  SidebarExpanded,
+  SidebarRail,
+  SpaceSwitcherDialog,
+  TabOverview,
+} from "./components/sidebar";
+import { I18nProvider, useI18n } from "./ui/i18n";
+import { PaperSurface } from "./ui/PaperSurface";
+import { ActionMenu, IconButton, UiButton, type MenuItem } from "./ui/primitives";
+import { ThemeScope } from "./ui/theme";
+
+const COMPACT_WIDTH_THRESHOLD = 840;
+
+export function YeoyuApp() {
+  const snapshot = signal<Snapshot | null>(null);
+  const navMap = signal<Record<string, Navigation>>({});
+  const split = signal<SplitLayout | null>(null);
+  const focusedPaneId = signal<string | null>(null);
+  const littleArcTabId = signal<string | null>(null);
+  const closedTabs = signal<ClosedTab[]>([]);
+  const historyEntries = signal<HistoryEntry[]>([]);
+  const notice = signal<string | null>(null);
+  const errorBanner = signal<string | null>(null);
+
+  // Modal/sheet toggles
+  const addressOpen = signal(false);
+  const findOpen = signal(false);
+  const tabOverviewOpen = signal(false);
+  const spacesOpen = signal(false);
+  const historyOpen = signal(false);
+  const bookmarksOpen = signal(false);
+  const commandPaletteOpen = signal(false);
+  const settingsOpen = signal(false);
+  const boostsOpen = signal(false);
+  const keyboardOpen = signal(false);
+  const phoneDrawerOpen = signal(false);
+  const menuTab = signal<Tab | null>(null);
+
+  const surfaceRefs = new Map<string, BrowserSurfaceRef>();
+  let noticeTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const flashNotice = (msg: string) => {
+    notice.set(msg);
+    if (noticeTimer) clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => notice.set(null), 2600);
+  };
+
+  const reportError = (err: unknown) => {
+    const msg = err instanceof Error ? err.message : String(err);
+    errorBanner.set(msg);
+  };
+
+  const run = (promise: Promise<unknown>) => {
+    void promise.catch(reportError);
+  };
+
+  const windowTabs = createWindowTabs();
+
+  const workflows = createBrowserWorkflows({
+    snapshot,
+    flush: () => nshController.flush(),
+    onExternalLink: async (url, requestId) => {
+      const snap = await nshController.openExternal(requestId, url);
+      if (prefs.ui().externalLinksInLittleArc && snap.activeTabId) {
+        littleArcTabId.set(snap.activeTabId);
+        prefs.update({ type: "setLittleArcActiveTab", id: snap.activeTabId });
+      }
+    },
+    onNewWindow: (req) => {
+      run(nshController.openWindow(req));
+    },
+    onCommand: (command) => {
+      executeCommand(command);
+    },
+    onFocusTab: (id) => {
+      run(nshController.activate(id));
+    },
+    onCloseTab: (id) => {
+      closeTab(id);
+    },
+    onNotice: flashNotice,
+    onError: reportError,
+  });
+
+  const prefs = createBrowserPreferences({
+    snapshot,
+    textScale: workflows.textScale,
+    onError: reportError,
+  });
+
+  const consent = createConsentPermissions();
+  const inputViewport = createInputViewport(() => "main");
+
+  const activeWorkspace = computed(() => {
+    const snap = snapshot();
+    if (!snap) return null;
+    return (
+      snap.workspaces.find((ws) => ws.id === snap.activeWorkspaceId) ??
+      snap.workspaces[0] ??
+      null
+    );
+  });
+
+  const spaceTabs = computed(() => {
+    const snap = snapshot();
+    const ws = activeWorkspace();
+    if (!snap || !ws) return [];
+    const windowed = new Set(windowTabs());
+    return snap.tabs.filter(
+      (tab) =>
+        !tab.panel &&
+        !windowed.has(tab.id) &&
+        (tab.favorite || tab.workspaceId === ws.id)
+    );
+  });
+
+  const liveSplit = computed(() => {
+    const cur = split();
+    const snap = snapshot();
+    if (!cur || !snap) return null;
+    return liveSplitLayout(cur, snap.tabs);
+  });
+
+  const partitioned = computed(() => {
+    const ws = activeWorkspace();
+    const days = prefs.ui().tabArchiveDays;
+    const all = spaceTabs().filter(
+      (t) => !t.favorite && !t.pinned && !t.private && t.workspaceId === ws?.id
+    );
+    const protectedIds = new Set<string | null | undefined>([
+      snapshot()?.activeTabId,
+      focusedPaneId(),
+      littleArcTabId(),
+      ...(liveSplit() ? paneIds(liveSplit()!) : []),
+      ...Object.entries(workflows.mediaPlaying())
+        .filter(([, playing]) => playing)
+        .map(([id]) => id),
+    ]);
+    return partitionTabs(all, days, Date.now(), protectedIds, workflows.config().sites);
+  });
+
+  const favorites = computed(() => spaceTabs().filter((t) => t.favorite && !t.private));
+  const pinnedTabs = computed(() => {
+    const ws = activeWorkspace();
+    return spaceTabs().filter(
+      (t) => t.pinned && !t.favorite && !t.private && t.workspaceId === ws?.id
+    );
+  });
+  const privateTabs = computed(() => {
+    const ws = activeWorkspace();
+    return spaceTabs().filter((t) => t.private && t.workspaceId === ws?.id);
+  });
+
+  const activeTabId = computed(() => {
+    const focus = focusedPaneId();
+    const sp = liveSplit();
+    if (sp && focus && paneIds(sp).includes(focus)) return focus;
+    return snapshot()?.activeTabId ?? null;
+  });
+
+  const activeTab = computed(() => {
+    const id = activeTabId();
+    const snap = snapshot();
+    if (!id || !snap) return null;
+    return snap.tabs.find((t) => t.id === id) ?? null;
+  });
+
+  const visiblePaneIds = computed(() => {
+    const sp = liveSplit();
+    if (sp) return paneIds(sp);
+    const id = activeTabId();
+    return id ? [id] : [];
+  });
+
+  const anyModalOpen = computed(
+    () =>
+      addressOpen() ||
+      tabOverviewOpen() ||
+      spacesOpen() ||
+      historyOpen() ||
+      bookmarksOpen() ||
+      commandPaletteOpen() ||
+      settingsOpen() ||
+      boostsOpen() ||
+      keyboardOpen() ||
+      Boolean(consent.activePrompt()) ||
+      Boolean(menuTab())
+  );
+
+  const extensions = createBrowserExtensions({
+    activeTabId,
+    onTabRequest: async (req) => {
+      try {
+        await nshController.applyExtensionTabRequest(
+          req.tabId,
+          req.action,
+          () => Promise.resolve(true)
+        );
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    onError: reportError,
+  });
+
+  const pip = createPictureInPicture({
+    autoEnabled: () => prefs.ui().autoPictureInPicture,
+    targetTabId: activeTabId,
+    visibleTabIds: visiblePaneIds,
+    blocked: anyModalOpen,
+  });
+
+  const sync = createFirefoxSync({
+    controller: nshController,
+    snapshot,
+    run,
+    onLoginTabOpened: () => {
+      settingsOpen.set(false);
+    },
+    onLoginError: (kind) => reportError(`Sync failed: ${kind}`),
+  });
+
+  const registry = new CommandRegistry();
+
+  // Initialize controller + history + back handler.
+  effect(() => {
+    history.attach({
+      read: () => nshPlatform.readHistory(),
+      save: (json) => nshPlatform.saveHistory(json),
+    });
+    const unsubHist = history.subscribe(() => {
+      historyEntries.set([...history.entries]);
+    });
+    void history.load().then(() => historyEntries.set([...history.entries]));
+
+    const unsubCtrl = nshController.subscribe(() => {
+      snapshot.set(nshController.snapshot);
+    });
+    void nshController
+      .initialize()
+      .then(() => {
+        snapshot.set(nshController.snapshot);
+      })
+      .catch(reportError);
+
+    const subNav = onHostEvent<Navigation>("BrowserNavigation", (ev) => {
+      if (!ev?.tabId) return;
+      handleSurfaceNavigation(ev);
+    });
+
+    const stopBack = BackHandler.on("press", () => {
+      if (menuTab()) { menuTab.set(null); return true; }
+      if (findOpen()) { findOpen.set(false); return true; }
+      if (addressOpen()) { addressOpen.set(false); return true; }
+      if (phoneDrawerOpen()) { phoneDrawerOpen.set(false); return true; }
+      if (littleArcTabId()) { dismissLittleArc(); return true; }
+      if (settingsOpen()) { settingsOpen.set(false); return true; }
+      if (tabOverviewOpen()) { tabOverviewOpen.set(false); return true; }
+      if (spacesOpen()) { spacesOpen.set(false); return true; }
+      if (historyOpen()) { historyOpen.set(false); return true; }
+      if (bookmarksOpen()) { bookmarksOpen.set(false); return true; }
+      if (commandPaletteOpen()) { commandPaletteOpen.set(false); return true; }
+      const id = activeTabId();
+      if (id && navMap()[id]?.canGoBack) {
+        BrowserSurfaceCommands.goBack(surfaceRefs.get(id));
+        return true;
+      }
+      return false;
+    });
+
+    cleanup(() => {
+      unsubCtrl();
+      unsubHist();
+      subNav.remove();
+      stopBack();
+      if (noticeTimer) clearTimeout(noticeTimer);
+    });
+  });
+
+  // Keep Rust controller aware of archived & windowed tab exclusions.
+  effect(() => {
+    nshController.setTabExclusions(partitioned().archived, windowTabs());
+  });
+
+  // Notify Android input router when chrome modals are open.
+  effect(() => {
+    nshPlatform.setChromeModalActive?.(anyModalOpen());
+  });
+
+  // Rehydrate crash-recovered Little Arc tab once preferences & snapshot load.
+  effect(() => {
+    const recovered = prefs.ui().littleArcActiveTabId;
+    const snap = snapshot();
+    if (!recovered || !snap) return;
+    if (snap.tabs.some((t) => t.id === recovered)) {
+      littleArcTabId.set(recovered);
+    } else {
+      prefs.update({ type: "setLittleArcActiveTab", id: null });
+    }
+  });
+
+  const handleSurfaceNavigation = (ev: Navigation) => {
+    navMap.update((prev) => ({ ...prev, [ev.tabId]: ev }));
+    const tab = snapshot()?.tabs.find((t) => t.id === ev.tabId);
+    if (tab && !tab.private && ev.url && ev.url !== NEW_TAB_URL) {
+      history.record(ev.url, ev.title || ev.url);
+    }
+    run(nshController.navigated(ev));
+  };
+
+  const dismissLittleArc = () => {
+    const id = littleArcTabId();
+    littleArcTabId.set(null);
+    prefs.update({ type: "setLittleArcActiveTab", id: null });
+    if (id) run(nshController.close(id));
+  };
+
+  const promoteLittleArc = () => {
+    const id = littleArcTabId();
+    littleArcTabId.set(null);
+    prefs.update({ type: "setLittleArcActiveTab", id: null });
+    if (id) run(nshController.activate(id));
+  };
+
+  const closeTab = (id: string) => {
+    const tab = snapshot()?.tabs.find((t) => t.id === id);
+    if (tab && !tab.private) {
+      closedTabs.update((list) => rememberClosedTab(list, tab));
+    }
+    const curSplit = liveSplit();
+    if (curSplit && paneIds(curSplit).includes(id)) {
+      const remaining = paneIds(curSplit).filter((p) => p !== id);
+      if (remaining.length < 2) {
+        split.set(null);
+        focusedPaneId.set(remaining[0] ?? null);
+      } else {
+        split.set({
+          ...curSplit,
+          first: remaining[0]!,
+          second: remaining[1]!,
+          gridTail: remaining.slice(2),
+        });
+      }
+    }
+    run(nshController.close(id));
+  };
+
+  const navigateActiveTo = (url: string) => {
+    const id = activeTabId();
+    if (!id) {
+      run(nshController.createTab(url));
+      return;
+    }
+    workflows.clearLoadError(id);
+    const ref = surfaceRefs.get(id);
+    if (ref) {
+      BrowserSurfaceCommands.loadUrl(ref, url);
+    } else {
+      nshPlatform.loadTabUrl?.(id, url);
+    }
+    run(
+      nshController.navigated({
+        tabId: id,
+        url,
+        title: url,
+        loading: true,
+        canGoBack: false,
+        canGoForward: false,
+      })
+    );
+  };
+
+  const openInSplit = (urlOrTabId: string, orientation: "horizontal" | "vertical" = "horizontal", isUrl = true) => {
+    const currentId = activeTabId();
+    if (isUrl) {
+      run(
+        nshController.createTab(urlOrTabId).then((next) => {
+          const second = next.activeTabId;
+          if (currentId && second && currentId !== second) {
+            split.set({
+              first: currentId,
+              second,
+              orientation,
+              ratio: 0.5,
+            });
+            focusedPaneId.set(second);
+          }
+        })
+      );
+    } else if (currentId && urlOrTabId !== currentId) {
+      split.set({
+        first: currentId,
+        second: urlOrTabId,
+        orientation,
+        ratio: 0.5,
+      });
+      focusedPaneId.set(urlOrTabId);
+    }
+  };
+
+  const openSplitGroup = (group: SplitGroup) => {
+    const urls = [
+      group.firstUrl,
+      group.secondUrl,
+      ...(group.extraPanes ?? []).map((p) => p.url),
+    ];
+    run(
+      (async () => {
+        const created: string[] = [];
+        for (const u of urls) {
+          const snap = await nshController.createTab(u);
+          if (snap.activeTabId) created.push(snap.activeTabId);
+        }
+        if (created.length >= 2) {
+          split.set({
+            first: created[0]!,
+            second: created[1]!,
+            gridTail: created.slice(2),
+            orientation: group.orientation === "vertical" ? "vertical" : "horizontal",
+            ratio: Math.min(0.75, Math.max(0.25, group.ratioMilli / 1000)),
+          });
+          focusedPaneId.set(created[0]!);
+        }
+      })()
+    );
+  };
+
+  const executeCommand = (command: string) => {
+    const id = activeTabId();
+    const tab = activeTab();
+    const snap = snapshot();
+    switch (command) {
+      case "tab.new":
+        run(nshController.createTab(NEW_TAB_URL));
+        break;
+      case "private.newTab":
+        run(nshController.createTab(NEW_TAB_URL, undefined, { private: true }));
+        break;
+      case "tab.close":
+        if (id) closeTab(id);
+        break;
+      case "tab.reopen": {
+        const [last, ...rest] = closedTabs();
+        if (last) {
+          closedTabs.set(rest);
+          run(nshController.createTab(last.url, last.workspaceId));
+        }
+        break;
+      }
+      case "tab.next":
+      case "tab.prev": {
+        const tabs = spaceTabs();
+        if (tabs.length < 2 || !id) break;
+        const idx = tabs.findIndex((t) => t.id === id);
+        if (idx < 0) break;
+        const nextIdx =
+          command === "tab.next"
+            ? (idx + 1) % tabs.length
+            : (idx - 1 + tabs.length) % tabs.length;
+        run(nshController.activate(tabs[nextIdx]!.id));
+        break;
+      }
+      case "location.focus":
+        addressOpen.set(true);
+        break;
+      case "commandPalette.open":
+        commandPaletteOpen.set(true);
+        break;
+      case "history.open":
+        historyOpen.set(true);
+        break;
+      case "find.open":
+        findOpen.set(true);
+        break;
+      case "browser.copyUrl":
+        if (tab?.url) {
+          nshPlatform.copyToClipboard(tab.url);
+          flashNotice("URL copied");
+        }
+        break;
+      case "browser.copyUrlMarkdown":
+        if (tab?.url) {
+          nshPlatform.copyToClipboard(`[${tab.title || tab.url}](${tab.url})`);
+          flashNotice("Markdown link copied");
+        }
+        break;
+      case "browser.captureShare":
+        if (id && nshPlatform.capturePagePdf && nshPlatform.sharePagePdf) {
+          run(
+            nshPlatform
+              .capturePagePdf(id)
+              .then((path) => (path ? nshPlatform.sharePagePdf!(path) : undefined))
+          );
+        }
+        break;
+      case "sidebar.toggle":
+        prefs.update({ type: "toggleSidebar" });
+        break;
+      case "toolbar.toggle":
+        prefs.update({ type: "toggleToolbar" });
+        break;
+      case "split.toggle":
+      case "split.horizontal":
+        if (liveSplit()) split.set(null);
+        else openInSplit(NEW_TAB_URL, "horizontal", true);
+        break;
+      case "split.vertical":
+        if (liveSplit()) split.set(null);
+        else openInSplit(NEW_TAB_URL, "vertical", true);
+        break;
+      case "split.close":
+        split.set(null);
+        break;
+      case "zoom.in":
+        if (id) nshPlatform.zoom(id, "in");
+        break;
+      case "zoom.out":
+        if (id) nshPlatform.zoom(id, "out");
+        break;
+      case "zoom.reset":
+        if (id) nshPlatform.zoom(id, "reset");
+        break;
+      case "page.back":
+        if (id) BrowserSurfaceCommands.goBack(surfaceRefs.get(id));
+        break;
+      case "page.forward":
+        if (id) BrowserSurfaceCommands.goForward(surfaceRefs.get(id));
+        break;
+      case "page.reload":
+        if (id) BrowserSurfaceCommands.reload(surfaceRefs.get(id));
+        break;
+      case "space.next":
+      case "space.prev": {
+        if (!snap || snap.workspaces.length < 2) break;
+        const idx = snap.workspaces.findIndex((w) => w.id === snap.activeWorkspaceId);
+        if (idx < 0) break;
+        const nextIdx =
+          command === "space.next"
+            ? (idx + 1) % snap.workspaces.length
+            : (idx - 1 + snap.workspaces.length) % snap.workspaces.length;
+        run(nshController.activateWorkspace(snap.workspaces[nextIdx]!.id));
+        break;
+      }
+      case "settings.open":
+        settingsOpen.set(true);
+        break;
+      case "window.new":
+        run(nshPlatform.openInNewWindow?.(id) ?? Promise.resolve());
+        break;
+      default:
+        break;
+    }
+  };
+
+  const compact = computed(() => windowSize().width < COMPACT_WIDTH_THRESHOLD);
+  const tierSizes = computed(() => (compact() ? phoneSize : size));
+
+  const sidebarWidth = computed(() =>
+    sidebarSizing(
+      prefs.ui().sidebarWidth,
+      windowSize().width,
+      liveSplit()?.orientation === "horizontal"
+    ).width
+  );
+
+  const framePadding = computed(() => {
+    const px = prefs.ui().framePx;
+    const ratio = Math.max(1, pixelRatio());
+    if (compact()) return { left: 0, right: 0, top: 0, bottom: 0 };
+    return {
+      left: Math.round(px.left / ratio),
+      right: Math.round(px.right / ratio),
+      top: Math.round(px.top / ratio),
+      bottom: Math.round(px.bottom / ratio),
+    };
+  });
+
+  const spaceBookmarks = computed(() => {
+    const wsId = activeWorkspace()?.id;
+    return wsId ? libraryItemsForSpace(snapshot()?.bookmarks ?? [], wsId) : [];
+  });
+  const spaceFolders = computed(() => {
+    const wsId = activeWorkspace()?.id;
+    return wsId ? libraryItemsForSpace(snapshot()?.bookmarkFolders ?? [], wsId) : [];
+  });
+  const spaceSplitGroups = computed(() => {
+    const wsId = activeWorkspace()?.id;
+    return wsId ? libraryItemsForSpace(snapshot()?.splitGroups ?? [], wsId) : [];
+  });
+
+  return (
+    <I18nProvider language={prefs.language}>
+      <ThemeScope theme={prefs.theme} sizes={tierSizes}>
+        <MainShell
+          snapshot={snapshot()}
+          activeWorkspace={activeWorkspace()}
+          activeTab={activeTab()}
+          activeTabId={activeTabId()}
+          activeNav={activeTabId() ? navMap()[activeTabId()!] ?? null : null}
+          navMap={navMap()}
+          themeColors={prefs.theme()}
+          favorites={favorites()}
+          pinnedTabs={pinnedTabs()}
+          ordinaryTabs={partitioned().open}
+          archivedTabs={partitioned().archived}
+          privateTabs={privateTabs()}
+          bookmarks={spaceBookmarks()}
+          folders={spaceFolders()}
+          splitGroups={spaceSplitGroups()}
+          split={liveSplit()}
+          focusedPaneId={focusedPaneId()}
+          littleArcTab={
+            littleArcTabId()
+              ? snapshot()?.tabs.find((t) => t.id === littleArcTabId()) ?? null
+              : null
+          }
+          compact={compact()}
+          sidebarCollapsed={prefs.ui().sidebarCollapsed}
+          sidebarWidth={sidebarWidth()}
+          framePadding={framePadding()}
+          keyboardInset={inputViewport().insetBottom}
+          ui={prefs.ui()}
+          hydrated={prefs.hydrated()}
+          workflows={workflows}
+          consent={consent}
+          extensions={extensions}
+          pip={pip}
+          sync={sync}
+          registry={registry}
+          historyEntries={historyEntries()}
+          notice={notice()}
+          errorBanner={errorBanner()}
+          onClearError={() => errorBanner.set(null)}
+          addressOpen={addressOpen()}
+          findOpen={findOpen()}
+          tabOverviewOpen={tabOverviewOpen()}
+          spacesOpen={spacesOpen()}
+          historyOpen={historyOpen()}
+          bookmarksOpen={bookmarksOpen()}
+          commandPaletteOpen={commandPaletteOpen()}
+          settingsOpen={settingsOpen()}
+          boostsOpen={boostsOpen()}
+          keyboardOpen={keyboardOpen()}
+          phoneDrawerOpen={phoneDrawerOpen()}
+          menuTab={menuTab()}
+          onOpenAddress={() => addressOpen.set(true)}
+          onCloseAddress={() => addressOpen.set(false)}
+          onOpenFind={() => findOpen.set(true)}
+          onCloseFind={() => findOpen.set(false)}
+          onOpenTabOverview={() => tabOverviewOpen.set(true)}
+          onCloseTabOverview={() => tabOverviewOpen.set(false)}
+          onOpenSpaces={() => spacesOpen.set(true)}
+          onCloseSpaces={() => spacesOpen.set(false)}
+          onOpenHistory={() => historyOpen.set(true)}
+          onCloseHistory={() => historyOpen.set(false)}
+          onOpenBookmarks={() => bookmarksOpen.set(true)}
+          onCloseBookmarks={() => bookmarksOpen.set(false)}
+          onOpenCommands={() => commandPaletteOpen.set(true)}
+          onCloseCommands={() => commandPaletteOpen.set(false)}
+          onOpenSettings={() => settingsOpen.set(true)}
+          onCloseSettings={() => settingsOpen.set(false)}
+          onOpenBoosts={() => boostsOpen.set(true)}
+          onCloseBoosts={() => boostsOpen.set(false)}
+          onOpenKeyboard={() => keyboardOpen.set(true)}
+          onCloseKeyboard={() => keyboardOpen.set(false)}
+          onSetPhoneDrawer={(v) => phoneDrawerOpen.set(v)}
+          onSetMenuTab={(tab) => menuTab.set(tab)}
+          onUpdateUi={(a) => prefs.update(a)}
+          onNavigateUrl={navigateActiveTo}
+          onNewTab={(priv) =>
+            run(nshController.createTab(NEW_TAB_URL, undefined, priv ? { private: true } : undefined))
+          }
+          onSelectTab={(id) => {
+            focusedPaneId.set(id);
+            phoneDrawerOpen.set(false);
+            run(nshController.activate(id));
+          }}
+          onCloseTab={closeTab}
+          onOpenBookmark={(bookmarkId) =>
+            run(nshController.openBookmark(bookmarkId))
+          }
+          onOpenSplitGroup={openSplitGroup}
+          onSplitWithUrl={(url, orientation) => openInSplit(url, orientation, true)}
+          onSplitWithTab={(id, orientation) => openInSplit(id, orientation, false)}
+          onCloseSplit={() => split.set(null)}
+          onFocusPane={(id) => {
+            focusedPaneId.set(id);
+            run(nshController.activate(id));
+          }}
+          onSurfaceRef={(id, ref) => {
+            if (ref) surfaceRefs.set(id, ref);
+            else surfaceRefs.delete(id);
+          }}
+          onSurfaceNavigation={handleSurfaceNavigation}
+          onBack={() => {
+            const id = activeTabId();
+            if (id) BrowserSurfaceCommands.goBack(surfaceRefs.get(id));
+          }}
+          onForward={() => {
+            const id = activeTabId();
+            if (id) BrowserSurfaceCommands.goForward(surfaceRefs.get(id));
+          }}
+          onReload={() => {
+            const id = activeTabId();
+            if (!id) return;
+            if (workflows.progress()[id]?.loading) {
+              BrowserSurfaceCommands.stop(surfaceRefs.get(id));
+            } else {
+              BrowserSurfaceCommands.reload(surfaceRefs.get(id));
+            }
+          }}
+          onToggleReader={() => {
+            const id = activeTabId();
+            if (!id) return;
+            const cur = workflows.readerState()[id]?.active ?? false;
+            run(nshPlatform.setReaderMode?.(id, !cur) ?? Promise.resolve());
+          }}
+          onClearUnpinned={() => {
+            for (const t of partitioned().open) closeTab(t.id);
+          }}
+          onDismissLittleArc={dismissLittleArc}
+          onPromoteLittleArc={promoteLittleArc}
+          onExecuteCommand={executeCommand}
+          onNotice={flashNotice}
+          onError={reportError}
+          run={run}
+        />
+      </ThemeScope>
+    </I18nProvider>
+  );
+}
+
+interface MainShellProps {
+  snapshot: Snapshot | null;
+  activeWorkspace: Snapshot["workspaces"][number] | null;
+  activeTab: Tab | null;
+  activeTabId: string | null;
+  activeNav: Navigation | null;
+  navMap: Record<string, Navigation>;
+  themeColors: ReturnType<typeof createBrowserPreferences>["theme"] extends () => infer R ? R : never;
+  favorites: readonly Tab[];
+  pinnedTabs: readonly Tab[];
+  ordinaryTabs: readonly Tab[];
+  archivedTabs: readonly Tab[];
+  privateTabs: readonly Tab[];
+  bookmarks: readonly NonNullable<Snapshot["bookmarks"]>[number][];
+  folders: readonly NonNullable<Snapshot["bookmarkFolders"]>[number][];
+  splitGroups: readonly SplitGroup[];
+  split: SplitLayout | null;
+  focusedPaneId: string | null;
+  littleArcTab: Tab | null;
+  compact: boolean;
+  sidebarCollapsed: boolean;
+  sidebarWidth: number;
+  framePadding: { left: number; right: number; top: number; bottom: number };
+  keyboardInset: number;
+  ui: ReturnType<typeof createBrowserPreferences>["ui"] extends () => infer R ? R : never;
+  hydrated: boolean;
+  workflows: ReturnType<typeof createBrowserWorkflows>;
+  consent: ReturnType<typeof createConsentPermissions>;
+  extensions: ReturnType<typeof createBrowserExtensions>;
+  pip: ReturnType<typeof createPictureInPicture>;
+  sync: ReturnType<typeof createFirefoxSync>;
+  registry: CommandRegistry;
+  historyEntries: readonly HistoryEntry[];
+  notice: string | null;
+  errorBanner: string | null;
+  onClearError: () => void;
+  addressOpen: boolean;
+  findOpen: boolean;
+  tabOverviewOpen: boolean;
+  spacesOpen: boolean;
+  historyOpen: boolean;
+  bookmarksOpen: boolean;
+  commandPaletteOpen: boolean;
+  settingsOpen: boolean;
+  boostsOpen: boolean;
+  keyboardOpen: boolean;
+  phoneDrawerOpen: boolean;
+  menuTab: Tab | null;
+  onOpenAddress: () => void;
+  onCloseAddress: () => void;
+  onOpenFind: () => void;
+  onCloseFind: () => void;
+  onOpenTabOverview: () => void;
+  onCloseTabOverview: () => void;
+  onOpenSpaces: () => void;
+  onCloseSpaces: () => void;
+  onOpenHistory: () => void;
+  onCloseHistory: () => void;
+  onOpenBookmarks: () => void;
+  onCloseBookmarks: () => void;
+  onOpenCommands: () => void;
+  onCloseCommands: () => void;
+  onOpenSettings: () => void;
+  onCloseSettings: () => void;
+  onOpenBoosts: () => void;
+  onCloseBoosts: () => void;
+  onOpenKeyboard: () => void;
+  onCloseKeyboard: () => void;
+  onSetPhoneDrawer: (v: boolean) => void;
+  onSetMenuTab: (tab: Tab | null) => void;
+  onUpdateUi: ReturnType<typeof createBrowserPreferences>["update"];
+  onNavigateUrl: (url: string) => void;
+  onNewTab: (privateTab?: boolean) => void;
+  onSelectTab: (tabId: string) => void;
+  onCloseTab: (tabId: string) => void;
+  onOpenBookmark: (bookmarkId: string) => void;
+  onOpenSplitGroup: (group: SplitGroup) => void;
+  onSplitWithUrl: (url: string, orientation: "horizontal" | "vertical") => void;
+  onSplitWithTab: (tabId: string, orientation: "horizontal" | "vertical") => void;
+  onCloseSplit: () => void;
+  onFocusPane: (tabId: string) => void;
+  onSurfaceRef: (tabId: string, ref: BrowserSurfaceRef | null) => void;
+  onSurfaceNavigation: (ev: Navigation) => void;
+  onBack: () => void;
+  onForward: () => void;
+  onReload: () => void;
+  onToggleReader: () => void;
+  onClearUnpinned: () => void;
+  onDismissLittleArc: () => void;
+  onPromoteLittleArc: () => void;
+  onExecuteCommand: (id: string) => void;
+  onNotice: (msg: string) => void;
+  onError: (msg: string) => void;
+  run: (promise: Promise<unknown>) => void;
+}
+
+function MainShell(props: MainShellProps) {
+  const { t, language } = useI18n();
+
+  const activeUrl = () =>
+    props.activeNav?.url ?? props.activeTab?.url ?? NEW_TAB_URL;
+  const activeProgress = () =>
+    props.activeTabId
+      ? props.workflows.progress()[props.activeTabId] ?? { loading: false, progress: 0 }
+      : { loading: false, progress: 0 };
+  const activeReader = () =>
+    props.activeTabId ? props.workflows.readerState()[props.activeTabId] : undefined;
+
+  const paneList = (): Tab[] => {
+    const snap = props.snapshot;
+    if (!snap) return [];
+    const littleId = props.littleArcTab?.id;
+    const ids = props.split
+      ? paneIds(props.split)
+      : props.activeTabId
+        ? [props.activeTabId]
+        : [];
+    return ids
+      .filter((id) => id !== littleId)
+      .map((id) => snap.tabs.find((t) => t.id === id))
+      .filter((t): t is Tab => Boolean(t));
+  };
+
+  const tabMenuItems = (): MenuItem[] => {
+    const tab = props.menuTab;
+    if (!tab) return [];
+    const list: MenuItem[] = [];
+    if (!tab.private) {
+      list.push(
+        {
+          id: "fav",
+          label: tab.favorite ? t("dialog.removeFavorite") : t("dialog.moveFavorite"),
+          icon: "star",
+          onPress: () => props.run(nshController.setFavorite(tab.id, !tab.favorite)),
+        },
+        {
+          id: "pin",
+          label: tab.pinned ? t("common.off") : t("dialog.pinTab"),
+          icon: "pin",
+          onPress: () => props.run(nshController.setPinned(tab.id, !tab.pinned)),
+        }
+      );
+    }
+    list.push(
+      {
+        id: "split-h",
+        label: t("content.split"),
+        icon: "split",
+        onPress: () => props.onSplitWithTab(tab.id, "horizontal"),
+      },
+      {
+        id: "window",
+        label: t("window.open"),
+        icon: "window",
+        onPress: () => props.run(nshPlatform.openInNewWindow?.(tab.id) ?? Promise.resolve()),
+      },
+      {
+        id: "close",
+        label: t("chrome.closeTab"),
+        icon: "close",
+        destructive: true,
+        dividerBefore: true,
+        onPress: () => props.onCloseTab(tab.id),
+      }
+    );
+    return list;
+  };
+
+  return (
+    <View
+      testID="yeoyu-root"
+      class="flex-1 bg-chrome"
+      style={{
+        paddingTop: "env(safe-area-inset-top)",
+        paddingBottom: "env(safe-area-inset-bottom)",
+        paddingLeft: "env(safe-area-inset-left)",
+        paddingRight: "env(safe-area-inset-right)",
+      }}
+    >
+      <PaperSurface wash />
+
+      {/* Main horizontal shell: sidebar (tablet) + content */}
+      <View
+        class="flex-1 flex-row"
+        style={{
+          paddingLeft: props.framePadding.left,
+          paddingRight: props.framePadding.right,
+          paddingTop: props.framePadding.top,
+          paddingBottom: props.framePadding.bottom,
+        }}
+      >
+        {/* Tablet sidebar (expanded or collapsed rail) */}
+        <If when={!props.compact}>
+          <View
+            style={{ width: props.sidebarCollapsed ? 48 : props.sidebarWidth }}
+            class="h-full rounded-card overflow-hidden shrink-0"
+          >
+            <If
+              when={!props.sidebarCollapsed}
+              else={
+                <SidebarRail
+                  tabs={props.ordinaryTabs}
+                  favorites={props.favorites}
+                  activeTabId={props.activeTabId}
+                  onExpand={() => props.onUpdateUi({ type: "toggleSidebar" })}
+                  onNewTab={() => props.onNewTab(false)}
+                  onSelectTab={props.onSelectTab}
+                  onOpenSettings={props.onOpenSettings}
+                />
+              }
+            >
+              <SidebarExpanded
+                workspace={props.activeWorkspace}
+                workspaces={props.snapshot?.workspaces ?? []}
+                favorites={props.favorites}
+                pinnedTabs={props.pinnedTabs}
+                ordinaryTabs={props.ordinaryTabs}
+                archivedTabs={props.archivedTabs}
+                privateTabs={props.privateTabs}
+                bookmarks={props.bookmarks}
+                folders={props.folders}
+                splitGroups={props.splitGroups}
+                activeTabId={props.activeTabId}
+                activeUrl={activeUrl()}
+                activeLoading={activeProgress().loading}
+                activePrivate={Boolean(props.activeTab?.private)}
+                canGoBack={Boolean(props.activeNav?.canGoBack)}
+                canGoForward={Boolean(props.activeNav?.canGoForward)}
+                onToggleSidebar={() => props.onUpdateUi({ type: "toggleSidebar" })}
+                onBack={props.onBack}
+                onForward={props.onForward}
+                onReload={props.onReload}
+                onOpenAddress={props.onOpenAddress}
+                onNewTab={props.onNewTab}
+                onSelectTab={props.onSelectTab}
+                onCloseTab={props.onCloseTab}
+                onTabMenu={(tab) => props.onSetMenuTab(tab)}
+                onOpenBookmark={props.onOpenBookmark}
+                onOpenSplitGroup={props.onOpenSplitGroup}
+                onSelectWorkspace={(id) => props.run(nshController.activateWorkspace(id))}
+                onOpenSpaces={props.onOpenSpaces}
+                onOpenTabOverview={props.onOpenTabOverview}
+                onOpenSettings={props.onOpenSettings}
+                onClearUnpinned={props.onClearUnpinned}
+              />
+            </If>
+          </View>
+        </If>
+
+        {/* Browser Content Card */}
+        <View
+          class={`flex-1 bg-surface overflow-hidden flex-col ${props.compact ? "" : "ml-1 rounded-card border border-hairline"}`}
+        >
+          {/* Top toolbar (shown when sidebar is collapsed or on compact-top layout) */}
+          <If when={!props.ui.toolbarHidden && (props.sidebarCollapsed || (props.compact && props.ui.phoneChromeLayout === "top"))}>
+            <View class="h-(--spacing-toolbar) px-3 gap-1.5 flex-row items-center border-b border-hairline bg-surface-elevated">
+              <If when={props.compact}>
+                <IconButton
+                  label={t("appearance.sidebar")}
+                  icon="sidebar"
+                  onPress={() => props.onSetPhoneDrawer(true)}
+                />
+              </If>
+              <IconButton
+                label={t("common.back")}
+                icon="back"
+                disabled={!props.activeNav?.canGoBack}
+                onPress={props.onBack}
+              />
+              <IconButton
+                label={t("chrome.forward")}
+                icon="forward"
+                disabled={!props.activeNav?.canGoForward}
+                onPress={props.onForward}
+              />
+              <AddressTrigger
+                compact
+                url={activeUrl()}
+                loading={activeProgress().loading}
+                privateTab={Boolean(props.activeTab?.private)}
+                security={props.activeTabId ? props.workflows.security()[props.activeTabId] : undefined}
+                readerActive={activeReader()?.active}
+                readerEligible={activeReader()?.readerable}
+                onPress={props.onOpenAddress}
+                onReload={props.onReload}
+                onToggleReader={props.onToggleReader}
+              />
+              <ExtensionActionsBar
+                extensions={props.extensions.state().extensions}
+                onOpenAction={(id) => void props.extensions.openAction(id)}
+              />
+              <IconButton
+                label={t("find.inPage")}
+                icon="search"
+                onPress={props.onOpenFind}
+              />
+              <IconButton
+                label={t("content.split")}
+                icon="split"
+                active={Boolean(props.split)}
+                onPress={() => props.onExecuteCommand("split.toggle")}
+              />
+              <IconButton
+                label={t("chrome.settings")}
+                icon="settings"
+                onPress={props.onOpenSettings}
+              />
+            </View>
+          </If>
+
+          <LoadBar
+            loading={activeProgress().loading}
+            progress={activeProgress().progress}
+          />
+
+          {/* Error banner */}
+          <If when={props.errorBanner}>
+            {(msg) => (
+              <View class="px-3 py-2 bg-error-bg flex-row items-center gap-2">
+                <Text class="flex-1 text-body text-error-ink">{msg()}</Text>
+                <IconButton
+                  label={t("common.close")}
+                  icon="close"
+                  size={26}
+                  iconSize={13}
+                  onPress={props.onClearError}
+                />
+              </View>
+            )}
+          </If>
+
+          {/* Panes area (1–4 split panes) */}
+          <View
+            class={`flex-1 bg-canvas relative ${props.split?.orientation === "vertical" ? "flex-col" : "flex-row"}`}
+          >
+            <Each of={paneList()} key={(tab) => tab.id}>
+              {(tab) => {
+                const isFocused = () => props.activeTabId === tab().id;
+                const isNewTab = () => !tab().url || tab().url === NEW_TAB_URL;
+                const tabErr = () => props.workflows.loadErrors()[tab().id];
+                return (
+                  <View
+                    class={`flex-1 bg-surface overflow-hidden flex-col border ${props.split ? (isFocused() ? "border-pane-focus" : "border-hairline") : "border-transparent"}`}
+                  >
+                    <If when={Boolean(props.split)}>
+                      <View
+                        role="button"
+                        onPress={() => props.onFocusPane(tab().id)}
+                        class={`h-[32px] px-2.5 flex-row items-center gap-2 border-b border-hairline ${isFocused() ? "bg-sunken-strong" : "bg-sunken"}`}
+                      >
+                        <Text class="flex-1 text-small font-semibold text-ink-muted truncate">
+                          {tab().customTitle || tab().title || tab().url}
+                        </Text>
+                        <IconButton
+                          label={t("common.close")}
+                          icon="close"
+                          size={24}
+                          iconSize={12}
+                          onPress={() => props.onCloseTab(tab().id)}
+                        />
+                      </View>
+                    </If>
+
+                    <View class="flex-1 relative">
+                      <If when={props.workflows.ready()}>
+                        <BrowserSurface
+                          ref={(node) => props.onSurfaceRef(tab().id, node)}
+                          tabId={tab().id}
+                          initialUrl={tab().url || NEW_TAB_URL}
+                          active={isFocused()}
+                          canEdgeBack={Boolean(props.navMap[tab().id]?.canGoBack)}
+                          canEdgeForward={Boolean(props.navMap[tab().id]?.canGoForward)}
+                          refreshAccentColor={props.themeColors.accentStrong}
+                          refreshSurfaceColor={props.themeColors.surfaceElevated}
+                          onNavigation={props.onSurfaceNavigation}
+                          onFocused={() => props.onFocusPane(tab().id)}
+                          onEdgeNavigate={({ direction }) => {
+                            if (direction === "back") props.onBack();
+                            else if (direction === "forward") props.onForward();
+                          }}
+                          class="flex-1"
+                        />
+                      </If>
+
+                      <If when={isNewTab()}>
+                        <NewTabPage
+                          shortcuts={props.ui.newTabShortcuts}
+                          onNavigate={props.onNavigateUrl}
+                          onOpenAddress={props.onOpenAddress}
+                          onChangeShortcuts={(shortcuts) =>
+                            props.onUpdateUi({ type: "setNewTabShortcuts", shortcuts })
+                          }
+                        />
+                      </If>
+
+                      <If when={tabErr()}>
+                        {(err) => (
+                          <View class="absolute inset-0 bg-surface items-center justify-center p-6 gap-3">
+                            <Text class="text-title font-bold text-ink">Page failed to load</Text>
+                            <Text class="text-body text-ink-muted">
+                              {err().message ||
+                                err().url ||
+                                (err().code != null
+                                  ? `Error ${err().code} · ${tab().url}`
+                                  : tab().url)}
+                            </Text>
+                            <UiButton
+                              label={t("common.retry")}
+                              variant="primary"
+                              onPress={() => {
+                                props.workflows.clearLoadError(tab().id);
+                                props.run(nshPlatform.retryTab(tab().id));
+                              }}
+                            />
+                          </View>
+                        )}
+                      </If>
+                    </View>
+                  </View>
+                );
+              }}
+            </Each>
+
+            {/* Little Arc floating card */}
+            <If when={props.littleArcTab}>
+              {(laTab) => (
+                <View class="absolute inset-4 z-20 rounded-dialog border border-card-border shadow-dialog bg-surface overflow-hidden flex-col">
+                  <View class="h-[44px] px-3 flex-row items-center gap-2 bg-surface-elevated border-b border-hairline">
+                    <Text class="flex-1 text-body font-semibold text-ink truncate">
+                      {laTab().title || laTab().url}
+                    </Text>
+                    <UiButton
+                      label={t("littleArc.promote")}
+                      variant="primary"
+                      onPress={props.onPromoteLittleArc}
+                    />
+                    <IconButton
+                      label={t("littleArc.close")}
+                      icon="close"
+                      onPress={props.onDismissLittleArc}
+                    />
+                  </View>
+                  <If when={props.workflows.ready()}>
+                    <BrowserSurface
+                      tabId={laTab().id}
+                      initialUrl={laTab().url}
+                      active
+                      canEdgeBack={Boolean(props.navMap[laTab().id]?.canGoBack)}
+                      canEdgeForward={Boolean(props.navMap[laTab().id]?.canGoForward)}
+                      refreshAccentColor={props.themeColors.accentStrong}
+                      refreshSurfaceColor={props.themeColors.surfaceElevated}
+                      onNavigation={props.onSurfaceNavigation}
+                      onEdgeNavigate={({ direction }) => {
+                        if (direction === "back") props.onBack();
+                        else if (direction === "forward") props.onForward();
+                      }}
+                      class="flex-1"
+                    />
+                  </If>
+                </View>
+              )}
+            </If>
+
+            {/* Find in page bar */}
+            <FindBar
+              open={props.findOpen}
+              tabId={props.activeTabId}
+              result={props.workflows.findResult()}
+              onClose={props.onCloseFind}
+            />
+          </View>
+
+          {/* Compact phone bottom bar */}
+          <If when={props.compact && props.ui.phoneChromeLayout !== "top"}>
+            <PhoneBottomBar
+              url={activeUrl()}
+              loading={activeProgress().loading}
+              canGoBack={Boolean(props.activeNav?.canGoBack)}
+              canGoForward={Boolean(props.activeNav?.canGoForward)}
+              privateTab={Boolean(props.activeTab?.private)}
+              tabCount={props.ordinaryTabs.length + props.pinnedTabs.length + props.privateTabs.length}
+              onBack={props.onBack}
+              onForward={props.onForward}
+              onAddressPress={props.onOpenAddress}
+              onReload={props.onReload}
+              onOpenTabs={props.onOpenTabOverview}
+              onOpenSidebar={() => props.onSetPhoneDrawer(true)}
+            />
+          </If>
+        </View>
+      </View>
+
+      {/* Compact phone sidebar drawer */}
+      <If when={props.compact && props.phoneDrawerOpen}>
+        <View class="absolute inset-0 z-40 flex-row bg-scrim">
+          <View
+            class="w-[82%] max-w-[320px] h-full bg-chrome shadow-dialog"
+            style={{
+              paddingTop: "env(safe-area-inset-top)",
+              paddingBottom: "env(safe-area-inset-bottom)",
+              paddingLeft: "env(safe-area-inset-left)",
+            }}
+          >
+            <SidebarExpanded
+              workspace={props.activeWorkspace}
+              workspaces={props.snapshot?.workspaces ?? []}
+              favorites={props.favorites}
+              pinnedTabs={props.pinnedTabs}
+              ordinaryTabs={props.ordinaryTabs}
+              archivedTabs={props.archivedTabs}
+              privateTabs={props.privateTabs}
+              bookmarks={props.bookmarks}
+              folders={props.folders}
+              splitGroups={props.splitGroups}
+              activeTabId={props.activeTabId}
+              activeUrl={activeUrl()}
+              activeLoading={activeProgress().loading}
+              activePrivate={Boolean(props.activeTab?.private)}
+              canGoBack={Boolean(props.activeNav?.canGoBack)}
+              canGoForward={Boolean(props.activeNav?.canGoForward)}
+              onToggleSidebar={() => props.onSetPhoneDrawer(false)}
+              onBack={props.onBack}
+              onForward={props.onForward}
+              onReload={props.onReload}
+              onOpenAddress={() => {
+                props.onSetPhoneDrawer(false);
+                props.onOpenAddress();
+              }}
+              onNewTab={(p) => {
+                props.onSetPhoneDrawer(false);
+                props.onNewTab(p);
+              }}
+              onSelectTab={props.onSelectTab}
+              onCloseTab={props.onCloseTab}
+              onTabMenu={(tab) => props.onSetMenuTab(tab)}
+              onOpenBookmark={(id) => {
+                props.onSetPhoneDrawer(false);
+                props.onOpenBookmark(id);
+              }}
+              onOpenSplitGroup={(g) => {
+                props.onSetPhoneDrawer(false);
+                props.onOpenSplitGroup(g);
+              }}
+              onSelectWorkspace={(id) => props.run(nshController.activateWorkspace(id))}
+              onOpenSpaces={() => {
+                props.onSetPhoneDrawer(false);
+                props.onOpenSpaces();
+              }}
+              onOpenTabOverview={() => {
+                props.onSetPhoneDrawer(false);
+                props.onOpenTabOverview();
+              }}
+              onOpenSettings={() => {
+                props.onSetPhoneDrawer(false);
+                props.onOpenSettings();
+              }}
+              onClearUnpinned={props.onClearUnpinned}
+            />
+          </View>
+          <View
+            role="button"
+            onPress={() => props.onSetPhoneDrawer(false)}
+            class="flex-1"
+          />
+        </View>
+      </If>
+
+      {/* Floating toast notice */}
+      <If when={props.notice}>
+        {(msg) => (
+          <View
+            style={{ bottom: Math.max(24, props.keyboardInset + 16) }}
+            class="absolute self-center z-50 px-4 py-2 rounded-full bg-notice-bg shadow-mini"
+          >
+            <Text class="text-body font-medium text-notice-ink">{msg()}</Text>
+          </View>
+        )}
+      </If>
+
+      {/* Modals & Menus */}
+      <AddressBox
+        open={props.addressOpen}
+        initialValue={activeUrl()}
+        searchEngine={props.ui.searchEngine}
+        siteSearches={props.ui.siteSearches}
+        remoteSuggestions={props.ui.remoteSuggestions}
+        activeTab={props.activeTab ? { id: props.activeTab.id, private: props.activeTab.private } : null}
+        sources={() => ({
+          favorites: [...props.favorites],
+          bookmarks: [...props.bookmarks],
+          tabs: [...props.pinnedTabs, ...props.ordinaryTabs, ...props.privateTabs],
+          history: [...props.historyEntries],
+        })}
+        onSubmitUrl={props.onNavigateUrl}
+        onSelectTab={props.onSelectTab}
+        onClose={props.onCloseAddress}
+      />
+
+      <TabOverview
+        open={props.tabOverviewOpen}
+        tabs={[...props.favorites, ...props.pinnedTabs, ...props.ordinaryTabs, ...props.privateTabs]}
+        archivedTabs={props.archivedTabs}
+        activeTabId={props.activeTabId}
+        viewMode={props.ui.tabView}
+        onSetViewMode={(view) => props.onUpdateUi({ type: "setTabView", view })}
+        onSelectTab={props.onSelectTab}
+        onCloseTab={props.onCloseTab}
+        onNewTab={() => props.onNewTab(false)}
+        onClose={props.onCloseTabOverview}
+      />
+
+      <SpaceSwitcherDialog
+        open={props.spacesOpen}
+        workspaces={props.snapshot?.workspaces ?? []}
+        activeWorkspaceId={props.activeWorkspace?.id ?? ""}
+        spacePalettes={props.ui.spacePalettes}
+        onSelect={(id) => props.run(nshController.activateWorkspace(id))}
+        onCreate={(name) => props.run(nshController.workspace(name))}
+        onRename={(id, name) => props.run(nshController.renameWorkspace(id, name))}
+        onRemove={(id) => props.run(nshController.removeWorkspace(id))}
+        onSetPalette={(id, palette) => props.onUpdateUi({ type: "setSpacePalette", id, palette })}
+        onClose={props.onCloseSpaces}
+      />
+
+      <HistoryDialog
+        open={props.historyOpen}
+        entries={props.historyEntries}
+        onOpenUrl={props.onNavigateUrl}
+        onClearAll={() => void history.clear()}
+        onClose={props.onCloseHistory}
+      />
+
+      <BookmarksDialog
+        open={props.bookmarksOpen}
+        bookmarks={props.bookmarks}
+        folders={props.folders}
+        currentTab={props.activeTab}
+        onCreateBookmark={(title, url, folderId) =>
+          props.run(nshController.bookmarkCreate(title, url, folderId))
+        }
+        onUpdateBookmark={(id, title, url) =>
+          props.run(nshController.bookmarkUpdate(id, title, url))
+        }
+        onRemoveBookmark={(id) => props.run(nshController.bookmarkRemove(id))}
+        onCreateFolder={(title, parent) =>
+          props.run(nshController.bookmarkFolderCreate(title, parent))
+        }
+        onRemoveFolder={(id) => props.run(nshController.bookmarkFolderRemove(id))}
+        onOpenBookmark={props.onOpenBookmark}
+        onClose={props.onCloseBookmarks}
+      />
+
+      <CommandPaletteDialog
+        open={props.commandPaletteOpen}
+        commands={props.registry.entries(language())}
+        bindings={props.snapshot?.keyBindings ?? []}
+        onExecute={props.onExecuteCommand}
+        onClose={props.onCloseCommands}
+      />
+
+      <BoostsDialog
+        open={props.boostsOpen}
+        boosts={props.ui.boosts}
+        onSave={(boosts) => props.onUpdateUi({ type: "setBoosts", boosts })}
+        onClose={props.onCloseBoosts}
+      />
+
+      <KeyboardSettingsDialog
+        open={props.keyboardOpen}
+        bindings={props.snapshot?.keyBindings ?? []}
+        commands={props.registry.entries(language())}
+        onDefaults={() => props.run(nshController.defaultKeymap())}
+        onSave={(bindings) => props.run(nshController.keymap(bindings))}
+        onClose={props.onCloseKeyboard}
+      />
+
+      <SettingsDialog
+        open={props.settingsOpen}
+        ui={props.ui}
+        hydrated={props.hydrated}
+        toolsConfig={props.workflows.config()}
+        onSaveTools={props.workflows.saveConfig}
+        activeTabId={props.activeTabId}
+        activeUrl={activeUrl()}
+        activePrivate={Boolean(props.activeTab?.private)}
+        security={props.activeTabId ? props.workflows.security()[props.activeTabId] : undefined}
+        siteRules={props.consent.rules()}
+        androidPermissions={props.consent.androidStatus()}
+        onRequestAndroidPermission={props.consent.requestAndroid}
+        onOpenAndroidPermissionSettings={props.consent.openAndroidSettings}
+        onDecideSitePermission={props.consent.decideSite}
+        onRevokeSitePermission={props.consent.revokeSite}
+        onClearAllPermissions={props.consent.clearAllSites}
+        extensionsState={props.extensions.state()}
+        extensionSearchResults={props.extensions.searchResults()}
+        extensionSearching={props.extensions.searching()}
+        onSearchExtensions={props.extensions.search}
+        onInstallExtension={props.extensions.install}
+        onModifyExtension={props.extensions.modify}
+        onOpenExtensionOptions={props.extensions.openOptions}
+        downloads={props.workflows.downloads()}
+        onOpenDownload={(id) => props.run(nshPlatform.openDownload(id))}
+        onCancelDownload={(id) => props.run(nshPlatform.cancelDownload(id))}
+        syncAvailable={props.sync.available}
+        syncState={props.sync.panelState()}
+        onSyncConnect={props.sync.startConnect}
+        onSyncCancel={props.sync.cancelConnect}
+        onSyncNow={() => props.sync.syncNow()}
+        onSyncDisconnect={props.sync.disconnect}
+        pipState={props.pip.state()}
+        onEnterPip={() => props.run(props.pip.enter())}
+        onOpenPipSettings={() => props.run(props.pip.openSettings())}
+        controller={nshController}
+        onUpdateUi={props.onUpdateUi}
+        onOpenHistory={props.onOpenHistory}
+        onOpenBookmarks={props.onOpenBookmarks}
+        onOpenBoosts={props.onOpenBoosts}
+        onOpenCommands={props.onOpenCommands}
+        onOpenKeyboard={props.onOpenKeyboard}
+        onNotice={props.onNotice}
+        onError={props.onError}
+        onClose={props.onCloseSettings}
+      />
+
+      <ActionMenu
+        open={Boolean(props.menuTab)}
+        title={props.menuTab?.customTitle || props.menuTab?.title || props.menuTab?.url || ""}
+        items={tabMenuItems()}
+        onClose={() => props.onSetMenuTab(null)}
+      />
+
+      <BrowserContentMenu
+        request={props.workflows.contextMenu()}
+        sourcePrivate={Boolean(
+          props.workflows.contextMenu() &&
+            props.snapshot?.tabs.find((t) => t.id === props.workflows.contextMenu()!.tabId)?.private
+        )}
+        onClose={props.workflows.closeContextMenu}
+        onOpenNewTab={(url, priv) =>
+          props.run(nshController.createTab(url, undefined, priv ? { private: true } : undefined))
+        }
+        onOpenSplit={(url) => props.onSplitWithUrl(url, "horizontal")}
+        onDownload={(tabId, url) => props.run(nshPlatform.downloadUrl(tabId, url))}
+      />
+
+      <PermissionDialog
+        prompt={props.consent.activePrompt()}
+        onDecide={(allow, remember) => void props.consent.decidePrompt(allow, remember)}
+      />
+    </View>
+  );
+}

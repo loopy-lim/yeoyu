@@ -1,12 +1,12 @@
-import type { Snapshot, SplitGroupSaveInput } from "@generated/types";
-import type { Navigation } from "@modules/browser-surface/src/BrowserSurfaceNativeComponent";
+import type { Snapshot, SplitGroupSaveInput } from "@/shared/core/types";
+import type { Navigation } from "@/shared/platform/component/NshBrowserSurface";
 import { SerialQueue } from "@/app/lib/policy";
 import { persistableSnapshot } from "@/domains/tabs/lib/privateTabs";
 import { NEW_TAB_URL } from "@/domains/tabs/constants/tabDefaults";
 import { BrowserPerformance, utf8Bytes } from "@/app/lib/browserPerformance";
 
 type GeneratedCommands = Pick<
-  typeof import("@generated/commands"),
+  typeof import("@/shared/core/commands"),
   | "browserSnapshot"
   | "snapshotRestore"
   | "workspaceCreate"
@@ -43,7 +43,7 @@ type GeneratedCommands = Pick<
 type SyncBookmarkCommandName = "syncPutFolder" | "syncPutBookmark" | "syncRemoveFolder" | "syncRemoveBookmark" | "syncMoveBookmark";
 export type SyncBookmarkCommands = Pick<BrowserCommands, SyncBookmarkCommandName>;
 type ArchiveCommands = Pick<
-  typeof import("@generated/commands"),
+  typeof import("@/shared/core/commands"),
   | "workArchiveExport"
   | "workArchivePreview"
   | "workArchivePrepare"
@@ -55,8 +55,8 @@ export type BrowserCommands = {
   ) => ReturnType<GeneratedCommands[Name]>;
 } & {
   ready(): Promise<unknown>;
-  keymapDefaults?: typeof import("@generated/commands").keymapDefaults;
-  tabOpenExternal?: typeof import("@generated/commands").tabOpenExternal;
+  keymapDefaults?: typeof import("@/shared/core/commands").keymapDefaults;
+  tabOpenExternal?: typeof import("@/shared/core/commands").tabOpenExternal;
 } & {
   // -readonly keeps const-declared generated commands (workArchivePreview)
   // replaceable like the function-declared ones, for test ports.

@@ -2,7 +2,6 @@ package dev.browser
 
 import android.os.Handler
 import android.os.Looper
-import com.facebook.react.bridge.Arguments
 import org.json.JSONArray
 import org.json.JSONObject
 import org.mozilla.geckoview.AllowOrDeny
@@ -68,7 +67,7 @@ internal object BrowserExtensionHost {
             override fun onOptionalPermissionsChanged(extension: WebExtension) = observe { remember(extension) }
         })
         refresh { result -> result.exceptionOrNull()?.let { failure ->
-            GeckoSessionRegistry.emit?.invoke("BrowserExtensionError", Arguments.createMap().apply {
+            GeckoSessionRegistry.emit?.invoke("BrowserExtensionError", eventMap {
                 putString("error", failure.message ?: "Extensions could not be restored")
             })
         } }
@@ -251,7 +250,7 @@ internal object BrowserExtensionHost {
         val timeout = Runnable { resolveTabRequest(requestId, false) }
         tabRequests[requestId] = TabRequest(extension.id, session, id, action, result, timeout)
         main.postDelayed(timeout, 10_000)
-        sink("BrowserExtensionTabRequest", Arguments.createMap().apply {
+        sink("BrowserExtensionTabRequest", eventMap {
             putInt("requestId", requestId); putString("tabId", id); putString("action", action)
         })
         return result
@@ -469,7 +468,7 @@ internal object BrowserExtensionHost {
         tabRequests.filterValues { it.extensionId == id }.keys.toList().forEach { resolveTabRequest(it, false) }
     }
 
-    private fun report(message: String) { GeckoSessionRegistry.emit?.invoke("BrowserExtensionError", Arguments.createMap().apply { putString("error", message) }) }
+    private fun report(message: String) { GeckoSessionRegistry.emit?.invoke("BrowserExtensionError", eventMap { putString("error", message) }) }
     private fun observe(operation: () -> Unit) {
         try { operation() } catch (error: Exception) { report(error.message ?: "Extension state could not be refreshed") }
     }
@@ -479,6 +478,6 @@ internal object BrowserExtensionHost {
         val state = try { json() } catch (error: Exception) { lastState }
         if (state == lastState) return
         lastState = state
-        GeckoSessionRegistry.emit?.invoke("BrowserExtensionsChanged", Arguments.createMap())
+        GeckoSessionRegistry.emit?.invoke("BrowserExtensionsChanged", eventMap())
     }
 }

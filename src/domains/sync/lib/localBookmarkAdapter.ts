@@ -1,4 +1,4 @@
-import type { Snapshot } from "@generated/types";
+import type { Snapshot } from "@/shared/core/types";
 import type { BrowserController } from "@/app/lib/BrowserController";
 import type { LocalBookmarkSnapshot } from "./model";
 import type { LocalAdapter } from "./outbound";

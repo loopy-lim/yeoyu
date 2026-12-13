@@ -1,9 +1,9 @@
 //! Portable work data. This is deliberately distinct from the persistence snapshot.
 use std::collections::HashSet;
 
-use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use unikit_bridge::{Result, UnikitError};
+
+use crate::{CoreError, Result};
 
 use crate::domain::{
     Bookmark, BookmarkFolder, BrowserState, KeyBinding, Snapshot, Tab, Workspace,
@@ -57,7 +57,7 @@ struct Folder {
     #[serde(rename = "parentIndex", skip_serializing_if = "Option::is_none")]
     parent_index: Option<usize>,
 }
-#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WorkArchivePreview {
     pub spaces: u32,
@@ -69,8 +69,8 @@ pub struct WorkArchivePreview {
     pub has_key_bindings: bool,
     pub presentation: Option<String>,
 }
-fn invalid() -> UnikitError {
-    UnikitError::custom(
+fn invalid() -> CoreError {
+    CoreError::custom(
         "browser.invalid_work_archive",
         "invalid or unsupported work archive",
     )
@@ -427,7 +427,7 @@ impl BrowserState {
         expected_revision: u32,
     ) -> Result<Snapshot> {
         if self.snapshot.revision != expected_revision {
-            return Err(UnikitError::custom(
+            return Err(CoreError::custom(
                 "browser.work_archive_conflict",
                 "browser state changed; prepare the import again",
             ));

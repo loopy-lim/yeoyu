@@ -21,8 +21,8 @@ def sha256(path):
 
 def source_inputs():
     paths = subprocess.check_output(["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"], cwd=ROOT).decode().split("\0")
-    roots = ("src/", "native/", "generated/", "modules/", "android/", "tests/", "scripts/")
-    root_files = {"Cargo.toml", "Cargo.lock", "package.json", "bun.lock", "unikit.json", "index.js", "babel.config.js", "metro.config.js", "tsconfig.json", "global.css"}
+    roots = ("src/", "native/", "ext/", "android/", "tests/", "nsh-tests/", "scripts/")
+    root_files = {"App.tsx", "Cargo.toml", "Cargo.lock", "package.json", "bun.lock", "nsh.json", "nsh.lock", "nsh-theme.json", "tsconfig.json", "rust-toolchain.toml"}
     return {name: sha256(ROOT / name) for name in sorted(set(paths)) if name and (name.startswith(roots) or name in root_files) and (ROOT / name).is_file()}
 
 

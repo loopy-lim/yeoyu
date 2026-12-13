@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { readFileSync } from "node:fs";
 import type { BrowserCommands, BrowserStorage } from "../src/app/lib/BrowserController";
-import type { Snapshot } from "../generated/types";
+import type { Snapshot } from "../src/shared/core/types";
 
 const args = process.argv.slice(2);
 const option = (name: string) => args[args.indexOf(name) + 1];

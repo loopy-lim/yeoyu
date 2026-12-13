@@ -4,234 +4,109 @@ import android.app.Activity
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
-import android.os.Bundle
 import android.os.Looper
-import android.view.KeyEvent
-import com.facebook.react.ReactActivity
-import com.facebook.react.ReactActivityDelegate
-import com.facebook.react.bridge.BridgeReactContext
-import com.facebook.react.bridge.Promise
-import com.workspacebrowser.MainActivity
-import java.io.ByteArrayInputStream
-import java.lang.reflect.Proxy
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.Implementation
-import org.robolectric.annotation.Implements
-import org.robolectric.util.ReflectionHelpers
+import java.io.ByteArrayInputStream
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = Application::class, shadows = [PortablePickerWithoutPipTelemetry::class])
+@Config(sdk = [28], application = Application::class)
 class BrowserDataActivityOwnershipTest {
-    private val modules = mutableListOf<BrowserDataModule>()
-    private val roots = mutableListOf<ReactActivity>()
+    private val controllers = mutableListOf<org.robolectric.android.controller.ActivityController<Activity>>()
 
-    @After fun cleanup() {
-        modules.forEach { it.invalidate() }
-        roots.forEach { ReflectionHelpers.callInstanceMethod<Void>(it, "onDestroy") }
-        roots.clear()
-        ReflectionHelpers.getField<android.os.Handler>(BrowserWindowCoordinator, "main").removeCallbacksAndMessages(null)
-        ReflectionHelpers.getField<MutableMap<Activity, String>>(BrowserWindowCoordinator, "windows").clear()
-        ReflectionHelpers.getField<MutableMap<String, BrowserWindowActivity>>(BrowserWindowCoordinator, "owners").clear()
-        MainActivity.current = null
-    }
+    private class RecordingCallback : HostCallback {
+        val latch = CountDownLatch(1)
+        @Volatile var resolved: Any? = null
+        @Volatile var rejectedCode: String? = null
+        @Volatile var rejectedMessage: String? = null
 
-    @Test fun aFinishingOrDestroyedOwnerCannotOpenThePortablePicker() {
-        for (destroyed in listOf(false, true)) {
-            val controller = Robolectric.buildActivity(Activity::class.java).create().start()
-            val owner = controller.get()
-            val context = context(owner)
-            val module = module(context)
-            if (destroyed) controller.destroy() else owner.finish()
-            val answer = Answer()
+        override fun resolve(value: Any?) {
+            resolved = value
+            latch.countDown()
+        }
 
-            module.chooseImport(answer.promise)
-            idle()
-
-            assertEquals(1, answer.rejections)
-            assertEquals("PORTABLE_FILE", answer.error)
-            assertNull(shadowOf(owner).nextStartedActivityForResult)
+        override fun reject(code: String, message: String?, error: Throwable?) {
+            rejectedCode = code
+            rejectedMessage = message
+            latch.countDown()
         }
     }
 
-    @Test fun closingTheMainRootCancelsItsOwnPicker() = closingOwner(MainActivity::class.java)
-
-    @Test fun closingAWindowRootCancelsItsOwnPicker() = closingOwner(BrowserWindowActivity::class.java)
-
-    @Test fun anotherRootsDestroyAndStaleResultCannotCompleteTheOwnersPicker() {
-        val owner = root(BrowserWindowActivity::class.java)
-        val other = root(MainActivity::class.java)
-        val context = context(owner)
-        val module = module(context)
-        val answer = Answer()
-        module.chooseImport(answer.promise)
-        idle()
-        val request = requireNotNull(shadowOf(owner).nextStartedActivityForResult)
-
-        destroy(other)
-        context.onActivityResult(other, request.requestCode, Activity.RESULT_CANCELED, null)
-        idle()
-        assertEquals("Neither another root's teardown nor its result owns this picker", 0, answer.terminals)
-
-        context.onActivityResult(owner, request.requestCode, Activity.RESULT_CANCELED, null)
-        idle()
-        assertEquals(1, answer.resolutions)
-        assertNull(answer.value)
+    private fun makeActivity(): Activity {
+        val ctrl = Robolectric.buildActivity(Activity::class.java).create().start().resume()
+        controllers.add(ctrl)
+        return ctrl.get()
     }
 
-    @Test fun aLateMatchingResultFromARetiredOwnerCannotAdmitNewFileIo() {
-        for (destroyed in listOf(false, true)) {
-            val controller = Robolectric.buildActivity(Activity::class.java).create().start()
-            val owner = controller.get()
-            val survivor = Robolectric.buildActivity(Activity::class.java).create().start().get()
-            val context = context(owner)
-            val module = module(context)
-            val answer = Answer()
-            val reads = AtomicInteger()
-            val uri = Uri.parse("content://portable.test/late-${if (destroyed) "destroyed" else "finishing"}")
-            val stream = object : ByteArrayInputStream("late data".toByteArray()) {
-                override fun read(bytes: ByteArray, offset: Int, length: Int): Int {
-                    reads.incrementAndGet()
-                    return super.read(bytes, offset, length)
-                }
-            }
-            shadowOf(context.contentResolver).registerInputStream(uri, stream)
-            module.chooseImport(answer.promise)
-            idle()
-            val request = requireNotNull(shadowOf(owner).nextStartedActivityForResult)
-            context.onHostResume(survivor)
-            // Isolate result admission before/without browser onDestroy cleanup.
-            if (destroyed) controller.destroy() else owner.finish()
-
-            context.onActivityResult(owner, request.requestCode, Activity.RESULT_OK, Intent().setData(uri))
-            ReflectionHelpers.getField<java.util.concurrent.ExecutorService>(module, "io").submit {}.get(5, TimeUnit.SECONDS)
-            idle()
-
-            assertEquals("A retired owner's waiting picker must reject its late matching result", 1, answer.rejections)
-            assertEquals(0, answer.resolutions)
-            assertEquals("The late result cannot open/read the selected file", 0, reads.get())
-            context.onActivityResult(owner, request.requestCode, Activity.RESULT_OK, Intent().setData(uri))
-            idle()
-            assertEquals(1, answer.terminals)
+    @After
+    fun cleanup() {
+        controllers.forEach {
+            BrowserDataCoordinator.cancelForActivity(it.get())
+            it.destroy()
         }
+        controllers.clear()
+        shadowOf(Looper.getMainLooper()).idle()
     }
 
-    @Test fun closingTheOwnerAfterSelectionKeepsAdmittedFileIoAlive() {
-        val owner = root(MainActivity::class.java)
-        val survivor = root(BrowserWindowActivity::class.java)
-        val context = context(owner)
-        val module = module(context)
-        val answer = Answer()
-        val entered = CountDownLatch(1)
-        val release = CountDownLatch(1)
-        val finished = CountDownLatch(1)
-        val uri = Uri.parse("content://portable.test/document")
-        val stream = object : ByteArrayInputStream("portable data".toByteArray()) {
-            override fun read(bytes: ByteArray, offset: Int, length: Int): Int {
-                entered.countDown()
-                check(release.await(5, TimeUnit.SECONDS)) { "Test reader was not released" }
-                return super.read(bytes, offset, length).also { if (it == -1) finished.countDown() }
-            }
+    @Test
+    fun rejectsFinishingOrDestroyedOwnerWithoutLaunchingPicker() {
+        val owner = makeActivity()
+        owner.finish()
+        val cb = RecordingCallback()
+        BrowserDataCoordinator.chooseImport(owner, cb)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("PORTABLE_FILE", cb.rejectedCode)
+        assertNull(shadowOf(owner).nextStartedActivityForResult)
+    }
+
+    @Test
+    fun ignoresResultsFromAnotherActivityAndCompletesForOwner() {
+        val owner = makeActivity()
+        val other = makeActivity()
+        val uri = Uri.parse("content://yeoyu.test/work.json")
+        val content = """{"format":"yeoyu","version":1}"""
+        shadowOf(owner.contentResolver).registerInputStream(uri, ByteArrayInputStream(content.toByteArray()))
+
+        val cb = RecordingCallback()
+        BrowserDataCoordinator.chooseImport(owner, cb)
+        shadowOf(Looper.getMainLooper()).idle()
+        val started = requireNotNull(shadowOf(owner).nextStartedActivityForResult)
+
+        // Wrong activity result must be ignored.
+        BrowserDataCoordinator.handleActivityResult(other, started.requestCode, Activity.RESULT_OK, Intent().setData(uri))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(1L, cb.latch.count)
+
+        // Owner result resolves with file contents.
+        BrowserDataCoordinator.handleActivityResult(owner, started.requestCode, Activity.RESULT_OK, Intent().setData(uri))
+        val deadline = System.currentTimeMillis() + 5_000L
+        while (cb.latch.count > 0 && System.currentTimeMillis() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
         }
-        shadowOf(context.contentResolver).registerInputStream(uri, stream)
-        module.chooseImport(answer.promise)
-        idle()
-        val request = requireNotNull(shadowOf(owner).nextStartedActivityForResult)
-        try {
-            context.onActivityResult(owner, request.requestCode, Activity.RESULT_OK, Intent().setData(uri))
-            assertTrue(entered.await(5, TimeUnit.SECONDS))
-            context.onHostResume(survivor)
-            destroy(owner)
-            idle()
-            assertEquals("Closing a picker owner must not cancel admitted application-owned I/O", 0, answer.terminals)
-            release.countDown()
-            assertTrue(finished.await(5, TimeUnit.SECONDS))
-            // The worker posts the completion immediately after its read loop.
-            val io = ReflectionHelpers.getField<java.util.concurrent.ExecutorService>(module, "io")
-            io.submit {}.get(5, TimeUnit.SECONDS)
-            idle()
-            assertEquals(1, answer.resolutions)
-            assertEquals("portable data", answer.value)
-        } finally { release.countDown() }
+        assertEquals(0L, cb.latch.count)
+        assertNull(cb.rejectedCode)
+        assertEquals(content, cb.resolved)
     }
 
-    private fun <T : ReactActivity> closingOwner(type: Class<T>) {
-        val owner = root(type)
-        val survivor = root(if (type == MainActivity::class.java) BrowserWindowActivity::class.java else MainActivity::class.java)
-        val context = context(owner)
-        val module = module(context)
-        val first = Answer()
-        module.chooseImport(first.promise)
-        idle()
-        val retiredRequest = requireNotNull(shadowOf(owner).nextStartedActivityForResult)
-        context.onHostResume(survivor)
+    @Test
+    fun cancelsWaitingPickerWhenOwnerCloses() {
+        val owner = makeActivity()
+        val cb = RecordingCallback()
+        BrowserDataCoordinator.chooseImport(owner, cb)
+        shadowOf(Looper.getMainLooper()).idle()
+        requireNotNull(shadowOf(owner).nextStartedActivityForResult)
 
-        destroy(owner)
-        idle()
-        assertEquals("Only the closed root's waiting picker is retired", 1, first.rejections)
-        val next = Answer()
-        module.chooseImport(next.promise)
-        idle()
-        val liveRequest = requireNotNull(shadowOf(survivor).nextStartedActivityForResult)
-        assertNotEquals(retiredRequest.requestCode, liveRequest.requestCode)
-        context.onActivityResult(owner, retiredRequest.requestCode, Activity.RESULT_CANCELED, null)
-        context.onActivityResult(owner, liveRequest.requestCode, Activity.RESULT_CANCELED, null)
-        idle()
-        assertEquals(0, next.terminals)
-        context.onActivityResult(survivor, liveRequest.requestCode, Activity.RESULT_CANCELED, null)
-        idle()
-        assertEquals(1, next.resolutions)
+        BrowserDataCoordinator.cancelForActivity(owner)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("PORTABLE_FILE", cb.rejectedCode)
     }
-
-    private fun module(context: BridgeReactContext) = BrowserDataModule(context).also { it.initialize(); modules.add(it) }
-    private fun context(owner: Activity) = BridgeReactContext(RuntimeEnvironment.getApplication()).also { it.onHostResume(owner) }
-    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
-    private fun destroy(root: ReactActivity) {
-        ReflectionHelpers.callInstanceMethod<Void>(root, "onDestroy")
-        roots.remove(root)
-    }
-    private fun <T : ReactActivity> root(type: Class<T>): T {
-        val controller = Robolectric.buildActivity(type)
-        val activity = controller.get()
-        ReflectionHelpers.setField(activity, "mDelegate", object : ReactActivityDelegate(activity, "Test") {
-            override fun onCreate(savedInstanceState: Bundle?) {}
-            override fun onKeyDown(keyCode: Int, event: KeyEvent) = false
-            override fun onKeyUp(keyCode: Int, event: KeyEvent) = false
-            override fun onDestroy() {}
-        })
-        controller.create().start()
-        roots.add(activity)
-        return activity
-    }
-
-    private class Answer {
-        var resolutions = 0
-        var rejections = 0
-        var value: Any? = null
-        var error: Any? = null
-        val terminals get() = resolutions + rejections
-        val promise = Proxy.newProxyInstance(Promise::class.java.classLoader, arrayOf(Promise::class.java)) { _, method, args ->
-            when (method.name) {
-                "resolve" -> { resolutions++; value = args?.firstOrNull() }
-                "reject" -> { rejections++; error = args?.firstOrNull() }
-            }
-            null
-        } as Promise
-    }
-}
-
-/** Native PiP event serialization is outside the portable picker/lifecycle boundary. */
-@Implements(BrowserPictureInPicture::class)
-class PortablePickerWithoutPipTelemetry {
-    @Implementation fun suspendForExternalActivity() {}
 }

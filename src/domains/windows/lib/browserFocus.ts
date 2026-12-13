@@ -1,4 +1,4 @@
-import type { Snapshot } from "@generated/types";
+import type { Snapshot } from "@/shared/core/types";
 import type { BrowserController } from "@/app/lib/BrowserController";
 
 /** Native focus is a request to an existing live tab, never permission to resume it. */

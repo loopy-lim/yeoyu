@@ -157,7 +157,7 @@ export class FaviconCache {
     // Queue excess requests: returning null here would cache a missing
     // icon for every host that happened to arrive after the first four.
     await this.acquireFetch();
-    const abort = new globalThis.AbortController();
+    const abort = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       return await Promise.race([

@@ -1,4 +1,4 @@
-import type { SplitGroup } from "@generated/types";
+import type { SplitGroup } from "@/shared/core/types";
 import type { SplitLayout } from "./splitLayout";
 
 export async function restoreSavedSplit(group: SplitGroup, create: (url: string, workspace?: string) => Promise<{ activeTabId?: string | null }>,

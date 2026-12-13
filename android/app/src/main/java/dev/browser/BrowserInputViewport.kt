@@ -8,7 +8,6 @@ import android.view.ViewTreeObserver
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
-import com.facebook.react.bridge.Arguments
 import org.json.JSONObject
 import kotlin.math.max
 
@@ -60,7 +59,7 @@ internal object BrowserInputViewport {
     }
 
     private fun emit(snapshot: InputViewportSnapshot) {
-        GeckoSessionRegistry.emit?.invoke("BrowserInputViewportChanged", Arguments.createMap().apply {
+        GeckoSessionRegistry.emit?.invoke("BrowserInputViewportChanged", eventMap {
             putString("scope", snapshot.scope)
             putDouble("keyboardInset", snapshot.keyboardInset.toDouble())
             putDouble("visibleHeight", snapshot.visibleHeight.toDouble())

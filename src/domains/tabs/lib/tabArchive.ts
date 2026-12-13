@@ -1,4 +1,4 @@
-import type { Tab } from "@generated/types";
+import type { Tab } from "@/shared/core/types";
 
 export const archivePeriods = [0, 1, 7, 30] as const;
 export type ArchiveDays = typeof archivePeriods[number];

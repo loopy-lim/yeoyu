@@ -2,7 +2,7 @@
 // (workspaces / favorites / pinned tabs / bookmark folders).
 
 import { indexChildren, rootedItems } from "./bookmarkHierarchy";
-import type { Snapshot, SyncPutBookmarkInput, SyncPutFolderInput, SyncRemoveItemInput } from "@generated/types";
+import type { Snapshot, SyncPutBookmarkInput, SyncPutFolderInput, SyncRemoveItemInput } from "@/shared/core/types";
 import type {
   SyncedSpace,
   SyncedSpaceFolderItem,

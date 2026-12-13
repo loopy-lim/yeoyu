@@ -1,4 +1,4 @@
-import type { Tab } from "@generated/types";
+import type { Tab } from "@/shared/core/types";
 import { NEW_TAB_URL, RECENTLY_CLOSED_TAB_LIMIT } from "../constants/tabDefaults";
 
 export type ClosedTab = { url: string; title: string; workspaceId: string };

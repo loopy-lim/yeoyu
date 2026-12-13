@@ -1,4 +1,4 @@
-import type { Bookmark, BookmarkFolder, Tab } from "@generated/types";
+import type { Bookmark, BookmarkFolder, Tab } from "@/shared/core/types";
 import type { SplitLayout } from "@/domains/workspaces/lib/splitLayout";
 import { bookmarkTabsForSpace, libraryItemsForSpace } from "@/domains/workspaces/lib/sidebarModel";
 

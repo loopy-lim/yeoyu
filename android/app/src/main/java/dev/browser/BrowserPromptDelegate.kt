@@ -17,7 +17,6 @@ import android.widget.ListView
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
-import com.facebook.react.bridge.UiThreadUtil
 import com.workspacebrowser.R
 import java.time.LocalDate
 import java.time.LocalTime
@@ -90,7 +89,7 @@ class BrowserPromptDelegate(private val session: GeckoSession, private val activ
                 if (state.replace(updated)) render()
             }
         })
-        UiThreadUtil.runOnUiThread { render() }
+        UiMain.run { render() }
         return result
     }
 

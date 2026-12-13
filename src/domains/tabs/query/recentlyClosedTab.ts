@@ -1,4 +1,4 @@
-import type { Workspace } from "@generated/types";
+import type { Workspace } from "@/shared/core/types";
 import type { ClosedTab } from "../lib/recentlyClosedTabs";
 
 export function selectRecentlyClosedTab(

@@ -8,8 +8,6 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
-import com.facebook.react.bridge.Arguments
-import com.facebook.react.bridge.WritableMap
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -100,7 +98,7 @@ internal object DownloadCoordinator {
     }.get()
 
     /** Takes ownership of the actual received response, including queued/cancelled/error paths. */
-    fun save(context: Context, response: WebResponse, emit: (String, WritableMap) -> Unit) {
+    fun save(context: Context, response: WebResponse, emit: (String, EventPayload) -> Unit) {
         val app = context.applicationContext
         appContext = app
         val id = java.util.UUID.randomUUID().toString()
@@ -175,7 +173,7 @@ internal object DownloadCoordinator {
                             catch (failure: Exception) { reportFailure(id, "File saved, but download history could not be saved: ${failure.message}") }
                             changed()
                             DownloadNotifications.completed(app, id, result.filename, mime, result.uri)
-                            main.post { emit("BrowserDownload", Arguments.createMap().apply {
+                            main.post { emit("BrowserDownload", eventMap {
                                 putString("id", id); putString("filename", result.filename)
                                 putString("location", result.location); putString("uri", result.uri)
                                 putDouble("bytes", result.bytes.toDouble())
@@ -250,11 +248,11 @@ internal object DownloadCoordinator {
     }
 
     private fun changed() {
-        main.post { GeckoSessionRegistry.emit?.invoke("BrowserDownloadsChanged", Arguments.createMap()) }
+        main.post { GeckoSessionRegistry.emit?.invoke("BrowserDownloadsChanged", eventMap()) }
     }
 
     private fun reportFailure(id: String?, error: String) {
-        main.post { GeckoSessionRegistry.emit?.invoke("BrowserDownloadFailed", Arguments.createMap().apply {
+        main.post { GeckoSessionRegistry.emit?.invoke("BrowserDownloadFailed", eventMap {
             id?.let { putString("id", it) }; putString("error", error)
         }) }
     }
