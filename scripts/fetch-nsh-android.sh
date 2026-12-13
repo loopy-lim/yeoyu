@@ -18,7 +18,11 @@ BASE_URL="https://github.com/longbridge/nsh/releases/download/v${NSH_VERSION}"
 curl -fsSL "${BASE_URL}/nsh-embed-android.zip" -o "$TMP_DIR/nsh-embed-android.zip"
 curl -fsSL "${BASE_URL}/nsh-embed-android.zip.sha256" -o "$TMP_DIR/nsh-embed-android.zip.sha256"
 
-(cd "$TMP_DIR" && shasum -a 256 -c nsh-embed-android.zip.sha256)
+if command -v sha256sum >/dev/null 2>&1; then
+  (cd "$TMP_DIR" && sha256sum -c nsh-embed-android.zip.sha256)
+else
+  (cd "$TMP_DIR" && shasum -a 256 -c nsh-embed-android.zip.sha256)
+fi
 
 rm -rf "$OUT_DIR"
 mkdir -p "$OUT_DIR"

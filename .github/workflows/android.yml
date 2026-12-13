@@ -27,15 +27,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Install pinned toolchain and Android packages
+      - name: Install pinned toolchain, NSH CLI and Android packages
         run: |
           rustup toolchain install 1.99.0 --profile minimal --component rustfmt --component clippy
           rustup default 1.99.0
           rustup target add aarch64-linux-android
-          cargo install cargo-ndk --version 4.1.2 --locked
+          NSH_VERSION=v0.9.0 curl -fsSL https://github.com/longbridge/nsh/releases/download/v0.9.0/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses < <(yes)
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.1' 'build-tools;37.0.0' 'ndk;27.1.12297006'
-      - name: Bootstrap pinned dependencies
+      - name: Bootstrap NSH and JavaScript dependencies
         run: sh scripts/bootstrap.sh
       - name: Android policy and storage tests
         run: android/gradlew -p android :app:testDebugUnitTest --no-daemon -PreactNativeArchitectures=arm64-v8a
