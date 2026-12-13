@@ -2,3 +2,10 @@
 members = ["native"]
 exclude = ["ext/yeoyu-native"]
 resolver = "3"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+panic = "unwind"
+strip = "symbols"
