@@ -2,6 +2,7 @@
 set -euo pipefail
 
 NSH_VERSION="${NSH_VERSION:-0.9.0}"
+NSH_VERSION="${NSH_VERSION#v}"
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 OUT_DIR="$ROOT_DIR/.deps/nsh-embed-android"
 VERSION_FILE="$OUT_DIR/.version"
