@@ -178,10 +178,8 @@ export function createFirefoxSync(options: {
     const initial = options.controller.getSnapshot();
     prevBookmarks = initial ? localBookmarkSnapshot(initial) : null;
 
-    const unsubStore = syncStore.subscribe(() => {
-      syncState.set(syncStore.getState());
-    });
-    const unsubController = options.controller.subscribe((receivedBookmark) => {
+    const trackBookmarks = (receivedBookmark = false) => {
+      if (syncStore.getState().credentialsUnavailable) return;
       const snap = options.controller.getSnapshot();
       if (!snap) return;
       const next = localBookmarkSnapshot(snap);
@@ -195,6 +193,13 @@ export function createFirefoxSync(options: {
       if (dirty && syncStore.getState().connection === "connected") {
         scheduleSyncFromLocalChange();
       }
+    };
+    const unsubController = options.controller.subscribe(trackBookmarks);
+    const unsubStore = syncStore.subscribe(() => {
+      const wasLocked = syncState().credentialsUnavailable;
+      const next = syncStore.getState();
+      syncState.set(next);
+      if (wasLocked && next.connection === "connected") trackBookmarks();
     });
 
     const subLogin = onHostEvent<{ code?: string; state?: string }>(
@@ -303,9 +308,9 @@ export function createFirefoxSync(options: {
 
   const disconnectFailed = signal(false);
   const disconnect = async () => {
-    disconnectFailed.set(false);
     try {
       await syncStore.disconnect();
+      disconnectFailed.set(false);
     } catch {
       disconnectFailed.set(true);
     }
@@ -320,5 +325,6 @@ export function createFirefoxSync(options: {
     syncNow,
     disconnect,
     disconnectFailed,
+    retryLoad: () => syncStore.load(),
   };
 }

@@ -154,6 +154,7 @@ export function SettingsDialog(props: {
   onSyncNow: (engine?: OptionalEngine) => void;
   onSyncDisconnect: () => void;
   syncDisconnectFailed: boolean;
+  onSyncRetryLoad: () => void;
   pipState: PictureInPictureState;
   onEnterPip: () => void;
   onOpenPipSettings: () => void;
@@ -809,7 +810,14 @@ export function SettingsDialog(props: {
                   <If when={props.syncDisconnectFailed}>
                     <Text class="text-body text-ink">{t("sync.disconnectFailed")}</Text>
                   </If>
-                  <If when={props.syncState.connection === "disconnected"}>
+                  <If when={props.syncState.credentialsUnavailable}>
+                    <Text class="text-body text-ink">{t("sync.credentialsUnavailable")}</Text>
+                    <UiButton label={t("common.retry")} onPress={props.onSyncRetryLoad} />
+                  </If>
+                  <If when={props.syncState.connection === "disconnected" && props.syncDisconnectFailed}>
+                    <UiButton label={t("common.retry")} onPress={props.onSyncDisconnect} />
+                  </If>
+                  <If when={props.syncState.connection === "disconnected" && !props.syncState.credentialsUnavailable && !props.syncDisconnectFailed}>
                     <UiButton
                       testID="sync-connect" label={t("sync.connect")}
                       variant="primary"

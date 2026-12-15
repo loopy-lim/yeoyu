@@ -1777,6 +1777,7 @@ function MainShell(props: MainShellProps) {
         onSyncNow={props.sync.syncNow}
         onSyncDisconnect={props.sync.disconnect}
         syncDisconnectFailed={props.sync.disconnectFailed()}
+        onSyncRetryLoad={props.sync.retryLoad}
         pipState={props.pip.state()}
         onEnterPip={() => props.run(props.pip.enter())}
         onOpenPipSettings={() => props.run(props.pip.openSettings())}

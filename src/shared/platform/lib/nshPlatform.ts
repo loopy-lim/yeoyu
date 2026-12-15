@@ -29,14 +29,6 @@ const saveFallback = async (bucket: string, value: string): Promise<void> => {
   }
 };
 
-const removeFallback = async (bucket: string): Promise<void> => {
-  try {
-    await Storage.removeItem(storageKey(bucket));
-  } catch {
-    // Ignore when storage is unavailable in minimal headless environments.
-  }
-};
-
 export const nshPlatform: BrowserRuntime = {
   getDeviceLanguage: () => hostCall<string>("runtime.getDeviceLanguage", {}, () => locale()),
   setAppLanguage: (language) => hostPost("runtime.setAppLanguage", { language }),
@@ -282,13 +274,13 @@ export const nshPlatform: BrowserRuntime = {
   saveSyncTree: (json) =>
     hostCall<void>("runtime.saveSyncTree", { json }, () => Storage.setItem(storageKey("syncTree"), json)),
   clearSyncTree: () =>
-    hostCall<void>("runtime.clearSyncTree", {}, () => removeFallback("syncTree")),
+    hostCall<void>("runtime.clearSyncTree", {}, () => Storage.removeItem(storageKey("syncTree"))),
   loadOutbound: () =>
     hostCall<string | null>("runtime.loadOutbound", {}, () => readFallback("outbound")),
   saveOutbound: (json) =>
     hostCall<void>("runtime.saveOutbound", { json }, () => Storage.setItem(storageKey("outbound"), json)),
   clearOutbound: () =>
-    hostCall<void>("runtime.clearOutbound", {}, () => removeFallback("outbound")),
+    hostCall<void>("runtime.clearOutbound", {}, () => Storage.removeItem(storageKey("outbound"))),
   secureRandomB64: isDesktop ? desktopRandom : (count) =>
     hostCall<string>("runtime.secureRandomB64", { count }),
   setSyncLoginCapture: (enabled, tabId) =>

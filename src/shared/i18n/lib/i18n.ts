@@ -75,6 +75,7 @@ const en = {
   "sync.disconnectConfirm":
     "Synced bookmarks, tabs, and Spaces are removed from this device. Nothing is deleted from your Firefox account or your other devices.",
   "sync.disconnectAction": "Disconnect",
+  "sync.credentialsUnavailable": "Could not read your saved account. Unlock the credential store and retry.",
   "sync.disconnectFailed": "Could not remove all Sync data. Unlock your credential store and try again.",
   "sync.sidebarHeader": "Firefox",
   "sync.empty": "No synced bookmarks",
@@ -1111,6 +1112,7 @@ const ko: { [K in keyof typeof en]: string } = {
   "sync.disconnectConfirm":
     "이 기기에서 동기화된 북마크·탭·스페이스가 지워집니다. Firefox 계정이나 다른 기기에서는 아무것도 지워지지 않습니다.",
   "sync.disconnectAction": "해제",
+  "sync.credentialsUnavailable": "저장된 계정을 읽지 못했습니다. 자격 증명 저장소의 잠금을 풀고 다시 시도하세요.",
   "sync.disconnectFailed": "동기화 데이터를 모두 삭제하지 못했습니다. 자격 증명 저장소의 잠금을 풀고 다시 시도하세요.",
   "sync.sidebarHeader": "Firefox",
   "sync.empty": "동기화된 북마크가 없습니다",

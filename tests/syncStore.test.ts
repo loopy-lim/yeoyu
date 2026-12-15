@@ -885,6 +885,12 @@ describe("load()", () => {
     await store.load();
     expect(store.getState().connection).toBe("disconnected");
     expect(http.calls.length).toBe(0);
+    expect(store.getState().credentialsUnavailable).toBe(true);
+    storage.readSecrets = async () => storage.secrets;
+    await store.load();
+    expect(store.getState().credentialsUnavailable).toBe(false);
+    expect(store.getState().connection).toBe("connected");
+    expect(store.getState().email).toBe("zen@example.com");
   });
 });
 
@@ -1206,6 +1212,43 @@ describe("connect()", () => {
 });
 
 describe("disconnect()", () => {
+  test("failed credential deletion preserves queued edits across restart", async () => {
+    const { storage, store, http } = connectedStore();
+    await store.load();
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const save = storage.saveOutbound;
+    storage.saveOutbound = async json => { await gate; await save(json); };
+    store.noteLocalChange("one");
+    await Promise.resolve();
+    store.noteLocalChange("two");
+    storage.clearSecrets = async () => { throw new Error("locked"); };
+    await expect(store.disconnect()).rejects.toThrow("locked");
+    release();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const restarted = new SyncStore(storage, http);
+    await restarted.load();
+    expect(restarted.getState().connection).toBe("connected");
+    expect(restarted.getState().pendingUploads).toBe(2);
+  });
+
+  for (const channel of ["clearTree", "clearOutbound"] as const) {
+    test(`retry ${channel} after credentials have already been deleted`, async () => {
+      const { storage, store } = connectedStore();
+      await store.load();
+      await store.runSync();
+      const clear = storage[channel];
+      storage[channel] = async () => { throw new Error("storage unavailable"); };
+      await expect(store.disconnect()).rejects.toThrow("storage unavailable");
+      expect(storage.secrets).toBeNull();
+      expect(store.getState().connection).toBe("disconnected");
+      storage[channel] = clear;
+      await store.disconnect();
+      expect(storage.tree).toBeNull();
+      expect(storage.outbound).toBeNull();
+    });
+  }
+
   test("a locked credential store keeps the connection and tree available for retry", async () => {
     const { store, storage } = connectedStore();
     await store.load();

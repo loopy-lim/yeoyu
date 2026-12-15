@@ -113,6 +113,7 @@ export type SyncResult =
 
 export interface SyncStoreState {
   connection: SyncConnectionState;
+  credentialsUnavailable?: boolean;
   syncing: boolean;
   email: string | null;
   tree: SyncTree | null;
@@ -426,11 +427,7 @@ export class SyncStore {
       this.loadPromise = Promise.all([
         // Channel-isolated reads: a corrupted tree/outbound must not discard
         // perfectly valid credentials (and vice versa).
-        typeof readSecrets === "function"
-          ? Promise.resolve()
-              .then(readSecrets)
-              .catch(() => null)
-          : Promise.resolve(null),
+        typeof readSecrets === "function" ? Promise.resolve().then(readSecrets) : Promise.resolve(null),
         typeof readTree === "function"
           ? Promise.resolve()
               .then(readTree)
@@ -465,18 +462,18 @@ export class SyncStore {
           this.state = {
             ...this.state,
             connection: credentials ? "connected" : "disconnected",
+            credentialsUnavailable: false,
             email: credentials?.email ?? null,
             tree: credentials ? readPersistedTree(treeJson) : null,
             pendingUploads: this.pendingUploadCount(),
           };
           this.changed();
         })
-        .catch((failure) => {
-          // Unreadable storage is not fatal: stay disconnected, AC-6 intact.
-          console.info(
-            "sync load: failed",
-            failure instanceof Error ? failure.message : String(failure)
-          );
+        .catch(() => {
+          if (generation !== this.generation) return;
+          this.loadPromise = null;
+          this.state = { ...this.state, credentialsUnavailable: true };
+          this.changed();
         })
         .then(() => undefined);
     }
@@ -532,7 +529,7 @@ export class SyncStore {
   /** Exchanges the OAuth code (single flight — a duplicate login event is
    *  ignored rather than re-exchanging). Throws classified errors. */
   connect(request: AuthorizationRequest, code: string): Promise<void> {
-    if (this.state.connection === "connected") return Promise.resolve();
+    if (this.state.connection === "connected" || this.state.credentialsUnavailable || this.disconnectFlight) return Promise.resolve();
     if (this.connectFlight) return this.connectFlight;
     this.connectFlight = this.connectOnce(request, code).finally(() => {
       this.connectFlight = null;
@@ -634,9 +631,11 @@ export class SyncStore {
         // Classified failures are already recorded on state by runSyncGuarded.
       }
     }
-    this.generation += 1;
     const clearSecrets = this.storage.clearSecrets;
-    const secretsClear = this.secretsQueue.then(() => clearSecrets?.());
+    const secretsClear = this.secretsQueue.then(async () => {
+      await clearSecrets?.();
+      this.generation += 1;
+    });
     this.secretsQueue = secretsClear.catch(() => undefined);
     await secretsClear;
     this.credentials = null;
