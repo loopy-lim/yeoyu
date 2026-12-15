@@ -1,5 +1,42 @@
-use super::destination;
+use super::{check_startup, destination};
 use yeoyu_core::domain::BrowserState;
+
+#[test]
+fn startup_distinguishes_successful_handoff_from_early_failure() {
+    for code in [0, 17] {
+        #[cfg(windows)]
+        let child = std::process::Command::new("cmd")
+            .args(["/C", &format!("exit {code}")])
+            .spawn()
+            .unwrap();
+        #[cfg(unix)]
+        let child = std::process::Command::new("sh")
+            .args(["-c", &format!("exit {code}")])
+            .spawn()
+            .unwrap();
+        assert_eq!(check_startup(child).is_ok(), code == 0);
+    }
+}
+
+#[test]
+fn legacy_space_gets_a_persistent_firefox_profile_on_restore() {
+    let mut state = BrowserState::default();
+    let first = state
+        .create_tab("workspace-1", "https://example.org/")
+        .unwrap();
+    let id = first.active_tab_id.as_deref().unwrap();
+    let mut old = serde_json::to_value(&first).unwrap();
+    old["workspaces"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("contextKey");
+    let migrated = state.restore(&old.to_string()).unwrap();
+    let profile = destination(&migrated, id, "page").unwrap();
+    let restarted = BrowserState::default()
+        .restore(&serde_json::to_string(&migrated).unwrap())
+        .unwrap();
+    assert_eq!(destination(&restarted, id, "page").unwrap(), profile);
+}
 
 #[test]
 fn firefox_profile_follows_the_active_space_for_a_favorite() {

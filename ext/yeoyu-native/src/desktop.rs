@@ -126,15 +126,25 @@ fn launch(profile: &str, target: &str) -> Result<(), String> {
         .recursive(true)
         .create(&dir)
         .map_err(|_| "Cannot create Firefox profile")?;
-    let mut child = Command::new(firefox())
+    let child = Command::new(firefox())
         .arg("-profile")
         .arg(dir)
         .arg("-new-tab")
         .arg(target)
         .spawn()
         .map_err(|_| "Firefox is required. Install Firefox and try again.")?;
+    check_startup(child)
+}
+
+fn check_startup(mut child: std::process::Child) -> Result<(), String> {
+    use std::sync::mpsc::{RecvTimeoutError, channel};
+    let (sender, receiver) = channel();
     std::thread::spawn(move || {
-        let _ = child.wait();
+        let _ = sender.send(child.wait());
     });
-    Ok(())
+    match receiver.recv_timeout(std::time::Duration::from_millis(500)) {
+        Ok(Ok(status)) if status.success() => Ok(()),
+        Err(RecvTimeoutError::Timeout) => Ok(()),
+        _ => Err("Firefox failed to start. Check the installation and Space profile.".into()),
+    }
 }

@@ -301,8 +301,14 @@ export function createFirefoxSync(options: {
     void syncStore.runSync(engine);
   };
 
-  const disconnect = () => {
-    void syncStore.disconnect();
+  const disconnectFailed = signal(false);
+  const disconnect = async () => {
+    disconnectFailed.set(false);
+    try {
+      await syncStore.disconnect();
+    } catch {
+      disconnectFailed.set(true);
+    }
   };
 
   return {
@@ -313,5 +319,6 @@ export function createFirefoxSync(options: {
     cancelConnect,
     syncNow,
     disconnect,
+    disconnectFailed,
   };
 }

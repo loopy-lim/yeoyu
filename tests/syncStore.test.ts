@@ -1206,6 +1206,25 @@ describe("connect()", () => {
 });
 
 describe("disconnect()", () => {
+  test("a locked credential store keeps the connection and tree available for retry", async () => {
+    const { store, storage } = connectedStore();
+    await store.load();
+    await store.runSync();
+    const before = store.getState();
+    const clear = storage.clearSecrets;
+    storage.clearSecrets = async () => { throw new Error("locked"); };
+    const pending = store.disconnect();
+    expect(store.disconnect()).toBe(pending);
+    await expect(pending).rejects.toThrow("locked");
+    expect(store.getState()).toEqual(before);
+    expect(storage.secrets).not.toBeNull();
+    expect(storage.treeClears).toBe(0);
+    storage.clearSecrets = clear;
+    await store.disconnect();
+    expect(storage.secrets).toBeNull();
+    expect(store.getState().connection).toBe("disconnected");
+  });
+
   test("clears both channels and resets state", async () => {
     const { store, storage } = connectedStore();
     await store.load();

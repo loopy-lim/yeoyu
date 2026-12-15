@@ -153,6 +153,7 @@ export function SettingsDialog(props: {
   onSyncCancel: () => void;
   onSyncNow: (engine?: OptionalEngine) => void;
   onSyncDisconnect: () => void;
+  syncDisconnectFailed: boolean;
   pipState: PictureInPictureState;
   onEnterPip: () => void;
   onOpenPipSettings: () => void;
@@ -805,6 +806,9 @@ export function SettingsDialog(props: {
                 </Text>
                 <View class="flex-row flex-wrap gap-2">
                   <If when={!props.syncAvailable}><Text class="text-body text-ink-muted">{t("sync.unavailable")}</Text></If>
+                  <If when={props.syncDisconnectFailed}>
+                    <Text class="text-body text-ink">{t("sync.disconnectFailed")}</Text>
+                  </If>
                   <If when={props.syncState.connection === "disconnected"}>
                     <UiButton
                       testID="sync-connect" label={t("sync.connect")}

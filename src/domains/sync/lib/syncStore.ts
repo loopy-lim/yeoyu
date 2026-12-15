@@ -280,6 +280,7 @@ export class SyncStore {
   private loadPromise: Promise<void> | null = null;
   private connectFlight: Promise<void> | null = null;
   private syncFlight: Promise<SyncResult> | null = null;
+  private disconnectFlight: Promise<void> | null = null;
   private secretsQueue: Promise<void> = Promise.resolve();
   private treeQueue: Promise<void> = Promise.resolve();
   private outboundQueue: Promise<void> = Promise.resolve();
@@ -615,7 +616,15 @@ export class SyncStore {
    *  Waits for an in-flight sync to finish its upload bookkeeping first so a
    *  successful POST's ackSuccess/persistOutbound cannot be skipped by a
    *  generation bump (G3 Security P1 — lost GUID map → duplicate uploads). */
-  async disconnect(): Promise<void> {
+  disconnect(): Promise<void> {
+    if (this.disconnectFlight) return this.disconnectFlight;
+    this.disconnectFlight = this.disconnectOnce().finally(() => {
+      this.disconnectFlight = null;
+    });
+    return this.disconnectFlight;
+  }
+
+  private async disconnectOnce(): Promise<void> {
     this.optionalSendEpoch++;
     const flight = this.syncFlight;
     if (flight) {
@@ -626,6 +635,10 @@ export class SyncStore {
       }
     }
     this.generation += 1;
+    const clearSecrets = this.storage.clearSecrets;
+    const secretsClear = this.secretsQueue.then(() => clearSecrets?.());
+    this.secretsQueue = secretsClear.catch(() => undefined);
+    await secretsClear;
     this.credentials = null;
     this.accessToken = null;
     this.accessTokenExpiresAtMs = 0;
@@ -649,13 +662,8 @@ export class SyncStore {
       pendingUploads: 0,
     };
     this.changed();
-    const clearSecrets = this.storage.clearSecrets;
     const clearTree = this.storage.clearTree;
     const clearOutbound = this.storage.clearOutbound;
-    const secretsClear =
-      typeof clearSecrets === "function"
-        ? this.secretsQueue.then(() => clearSecrets())
-        : Promise.resolve();
     const treeClear =
       typeof clearTree === "function"
         ? this.treeQueue.then(() => clearTree())
@@ -664,10 +672,6 @@ export class SyncStore {
       typeof clearOutbound === "function"
         ? this.outboundQueue.then(() => clearOutbound())
         : Promise.resolve();
-    this.secretsQueue = secretsClear.then(
-      () => undefined,
-      () => undefined
-    );
     this.treeQueue = treeClear.then(
       () => undefined,
       () => undefined
@@ -676,7 +680,7 @@ export class SyncStore {
       () => undefined,
       () => undefined
     );
-    await Promise.all([secretsClear, treeClear, outboundClear]);
+    await Promise.all([treeClear, outboundClear]);
   }
 
   // -- sync ----------------------------------------------------------------
@@ -684,7 +688,7 @@ export class SyncStore {
   /** Runs one receive → merge → upload cycle. Single flight: concurrent calls
    *  share the in-flight promise (F-G1-1). Returns the classified result. */
   runSync(engine?: OptionalEngine): Promise<SyncResult> {
-    if (!this.credentials) {
+    if (!this.credentials || this.disconnectFlight) {
       // Defensive: no connection, no network (AC-6).
       console.info("sync skip: no credentials");
       return Promise.resolve({
