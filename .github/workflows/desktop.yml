@@ -28,7 +28,7 @@ jobs:
       matrix:
         target: [macos, windows]
     runs-on: ${{ matrix.target }}-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       NSH_VERSION: v0.9.0
     steps:
