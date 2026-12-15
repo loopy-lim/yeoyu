@@ -113,6 +113,7 @@ export type SyncResult =
 
 export interface SyncStoreState {
   connection: SyncConnectionState;
+  credentialsUnavailable?: boolean;
   syncing: boolean;
   email: string | null;
   tree: SyncTree | null;
@@ -255,6 +256,8 @@ export class SyncStore {
   private accessTokenExpiresAtMs = 0;
   private tokenserver: TokenserverInfo | null = null;
   private outbound: OutboundState = emptyOutboundState();
+  private bookmarkBaseline: LocalBookmarkSnapshot | null = null;
+  private latestBookmarks: LocalBookmarkSnapshot | null = null;
   /** Incremental boundary for the receive-only tabs collection (in-memory:
    * tabs are ephemeral display data, the first sync after launch refetches). */
   private tabsModifiedSeconds: number | null = null;
@@ -280,6 +283,7 @@ export class SyncStore {
   private loadPromise: Promise<void> | null = null;
   private connectFlight: Promise<void> | null = null;
   private syncFlight: Promise<SyncResult> | null = null;
+  private disconnectFlight: Promise<void> | null = null;
   private secretsQueue: Promise<void> = Promise.resolve();
   private treeQueue: Promise<void> = Promise.resolve();
   private outboundQueue: Promise<void> = Promise.resolve();
@@ -380,6 +384,13 @@ export class SyncStore {
 
   // -- local change hooks (T-4) --------------------------------------------
 
+  trackBookmarks(snapshot: LocalBookmarkSnapshot, received = false): boolean {
+    this.latestBookmarks = snapshot;
+    const previous = this.bookmarkBaseline;
+    if (!previous || this.credentials) this.bookmarkBaseline = snapshot;
+    return !!previous && !!this.credentials && this.noteBookmarkChanges(previous, snapshot, received);
+  }
+
   noteBookmarkChanges(before: LocalBookmarkSnapshot, after: LocalBookmarkSnapshot, received = false): boolean {
     const diff = outboundBookmarkChanges(before, after, received);
     if (!diff.changed.length && !diff.deleted.length) return false;
@@ -425,11 +436,7 @@ export class SyncStore {
       this.loadPromise = Promise.all([
         // Channel-isolated reads: a corrupted tree/outbound must not discard
         // perfectly valid credentials (and vice versa).
-        typeof readSecrets === "function"
-          ? Promise.resolve()
-              .then(readSecrets)
-              .catch(() => null)
-          : Promise.resolve(null),
+        typeof readSecrets === "function" ? Promise.resolve().then(readSecrets) : Promise.resolve(null),
         typeof readTree === "function"
           ? Promise.resolve()
               .then(readTree)
@@ -464,18 +471,22 @@ export class SyncStore {
           this.state = {
             ...this.state,
             connection: credentials ? "connected" : "disconnected",
+            credentialsUnavailable: false,
             email: credentials?.email ?? null,
             tree: credentials ? readPersistedTree(treeJson) : null,
             pendingUploads: this.pendingUploadCount(),
           };
+          if (this.latestBookmarks) {
+            if (credentials) this.trackBookmarks(this.latestBookmarks);
+            else this.bookmarkBaseline = this.latestBookmarks;
+          }
           this.changed();
         })
-        .catch((failure) => {
-          // Unreadable storage is not fatal: stay disconnected, AC-6 intact.
-          console.info(
-            "sync load: failed",
-            failure instanceof Error ? failure.message : String(failure)
-          );
+        .catch(() => {
+          if (generation !== this.generation) return;
+          this.loadPromise = null;
+          this.state = { ...this.state, credentialsUnavailable: true };
+          this.changed();
         })
         .then(() => undefined);
     }
@@ -531,7 +542,7 @@ export class SyncStore {
   /** Exchanges the OAuth code (single flight — a duplicate login event is
    *  ignored rather than re-exchanging). Throws classified errors. */
   connect(request: AuthorizationRequest, code: string): Promise<void> {
-    if (this.state.connection === "connected") return Promise.resolve();
+    if (this.state.connection === "connected" || this.state.credentialsUnavailable || this.disconnectFlight) return Promise.resolve();
     if (this.connectFlight) return this.connectFlight;
     this.connectFlight = this.connectOnce(request, code).finally(() => {
       this.connectFlight = null;
@@ -566,6 +577,7 @@ export class SyncStore {
       await this.persistSecrets(credentials, generation);
       if (generation !== this.generation) return;
       this.credentials = credentials;
+      this.bookmarkBaseline = this.latestBookmarks;
       this.accessToken = tokens.accessToken;
       this.accessTokenExpiresAtMs =
         this.nowMs() + tokens.expiresInSeconds * 1000;
@@ -615,7 +627,15 @@ export class SyncStore {
    *  Waits for an in-flight sync to finish its upload bookkeeping first so a
    *  successful POST's ackSuccess/persistOutbound cannot be skipped by a
    *  generation bump (G3 Security P1 — lost GUID map → duplicate uploads). */
-  async disconnect(): Promise<void> {
+  disconnect(): Promise<void> {
+    if (this.disconnectFlight) return this.disconnectFlight;
+    this.disconnectFlight = this.disconnectOnce().finally(() => {
+      this.disconnectFlight = null;
+    });
+    return this.disconnectFlight;
+  }
+
+  private async disconnectOnce(): Promise<void> {
     this.optionalSendEpoch++;
     const flight = this.syncFlight;
     if (flight) {
@@ -625,7 +645,18 @@ export class SyncStore {
         // Classified failures are already recorded on state by runSyncGuarded.
       }
     }
-    this.generation += 1;
+    const clearSecrets = this.storage.clearSecrets;
+    const secretsClear = this.secretsQueue.then(async () => {
+      await clearSecrets?.();
+      this.generation += 1;
+    });
+    this.secretsQueue = secretsClear.catch(() => undefined);
+    try {
+      await secretsClear;
+    } catch (error) {
+      await Promise.all([this.outboundQueue, this.treeQueue]);
+      throw error;
+    }
     this.credentials = null;
     this.accessToken = null;
     this.accessTokenExpiresAtMs = 0;
@@ -649,13 +680,8 @@ export class SyncStore {
       pendingUploads: 0,
     };
     this.changed();
-    const clearSecrets = this.storage.clearSecrets;
     const clearTree = this.storage.clearTree;
     const clearOutbound = this.storage.clearOutbound;
-    const secretsClear =
-      typeof clearSecrets === "function"
-        ? this.secretsQueue.then(() => clearSecrets())
-        : Promise.resolve();
     const treeClear =
       typeof clearTree === "function"
         ? this.treeQueue.then(() => clearTree())
@@ -664,10 +690,6 @@ export class SyncStore {
       typeof clearOutbound === "function"
         ? this.outboundQueue.then(() => clearOutbound())
         : Promise.resolve();
-    this.secretsQueue = secretsClear.then(
-      () => undefined,
-      () => undefined
-    );
     this.treeQueue = treeClear.then(
       () => undefined,
       () => undefined
@@ -676,7 +698,7 @@ export class SyncStore {
       () => undefined,
       () => undefined
     );
-    await Promise.all([secretsClear, treeClear, outboundClear]);
+    await Promise.all([treeClear, outboundClear]);
   }
 
   // -- sync ----------------------------------------------------------------
@@ -684,7 +706,7 @@ export class SyncStore {
   /** Runs one receive → merge → upload cycle. Single flight: concurrent calls
    *  share the in-flight promise (F-G1-1). Returns the classified result. */
   runSync(engine?: OptionalEngine): Promise<SyncResult> {
-    if (!this.credentials) {
+    if (!this.credentials || this.disconnectFlight) {
       // Defensive: no connection, no network (AC-6).
       console.info("sync skip: no credentials");
       return Promise.resolve({

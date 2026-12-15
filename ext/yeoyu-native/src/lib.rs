@@ -1,5 +1,8 @@
 //! Yeoyu's Rust domain core exposed to NSH TSX as an `nshm` module (`yeoyu-native`).
 
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+mod desktop;
+
 use nsh_core::prelude::*;
 use yeoyu_core::browser_package;
 
@@ -8,6 +11,8 @@ use yeoyu_core::browser_package;
 #[native_module("yeoyu-native")]
 fn native(registry: &mut Registry) {
     registry.module::<YeoyuCore>();
+    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+    registry.module::<desktop::YeoyuDesktop>();
 }
 
 /// Yeoyu browser state & archive core.

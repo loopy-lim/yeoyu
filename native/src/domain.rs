@@ -946,6 +946,12 @@ impl BrowserState {
     pub fn restore(&mut self, json: &str) -> Result<Snapshot> {
         let mut candidate: Snapshot = serde_json::from_str(json)
             .map_err(|error| domain_error(&format!("invalid snapshot JSON: {error}")))?;
+        #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+        for workspace in &mut candidate.workspaces {
+            if workspace.context_key.is_empty() {
+                workspace.context_key = uuid::Uuid::new_v4().to_string();
+            }
+        }
         migrate_bookmark_spaces(&mut candidate)?;
         migrate_saved_tabs(&mut candidate);
         strip_private_tabs(&mut candidate);

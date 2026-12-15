@@ -10,7 +10,13 @@ Check [GitHub Releases](https://github.com/loopy-lim/yeoyu/releases) for the tes
 
 Run `bun run desktop`. Linux requires GTK4 and WebKitGTK 6.0. Package on the target OS with `bun run package:linux`, `bun run package:macos`, or `bun run package:windows`. Linux testing covered navigation, switching tabs, find, zoom, secondary windows, dragging to split and resize, and restoring the last URL on restart. CI checks packaging and basic window interaction on macOS and Windows.
 
-Desktop uses NSH WebView instead of GeckoView. Only regular tabs in the original Space share persistent website data. Private tabs and other Spaces use isolated, temporary web views. Switching between regular tabs in the same window keeps visited pages mounted. Moving a tab to another window or closing its view can discard temporary logins and back history. Persistent per-Space logins, Gecko extensions, translation, and Firefox Sync aren't supported on desktop. The following sections describe Android.
+Desktop uses NSH WebView instead of GeckoView. Only regular tabs in the original Space share persistent website data. Private tabs and other Spaces use isolated, temporary web views. Switching between regular tabs in the same window keeps visited pages mounted. Moving a tab to another window or closing its view can discard temporary logins and back history. Gecko add-ons and Firefox translation do not run inside these views.
+
+**Settings → Extensions** opens installed Firefox in a separate window with a persistent profile for the selected Space. Only regular HTTP(S) page addresses can be sent. Firefox does not inherit Yeoyu cookies. To translate the opened page, choose Translate Page from Firefox’s menu. On Linux we verified that two Spaces saw different cookies, a cookie survived a Firefox restart, and the add-ons and translation settings opened. Profiles remain in `ll3.kr.yeoyu/firefox` under the OS local data directory even after a Space is deleted. Clear their data in Firefox before removing a Space.
+
+**Firefox Sync** uses a separate private login window and the OS credential store (Secret Service on Linux, Keychain on macOS, Credential Manager on Windows). This connects Yeoyu, not the separate Firefox profiles. We tested the Mozilla sign-in screen on Linux and callback validation and cancellation in tests, not a live account sync.
+
+The following sections describe Android.
 
 ## Tabs and layout
 

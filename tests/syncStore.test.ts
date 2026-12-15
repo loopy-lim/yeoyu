@@ -877,6 +877,23 @@ describe("load()", () => {
     expect(state.tree).toBeNull(); // next sync rebuilds it
   });
 
+  test("the first snapshot can arrive after a failed unlock without losing subsequent edits", async () => {
+    const { storage, store } = connectedStore();
+    const read = storage.readSecrets;
+    storage.readSecrets = async () => { throw new Error("locked"); };
+    await store.load();
+    const snapshot = (title: string) => localSnapshot([{ id: "existing", title, url: "https://example.org" }]);
+    store.trackBookmarks(snapshot("original"));
+    store.trackBookmarks(snapshot("first edit"));
+    store.trackBookmarks(snapshot("final edit"));
+    expect(storage.outboundWrites).toHaveLength(0);
+    storage.readSecrets = read;
+    await store.load();
+    expect(store.getState().connection).toBe("connected");
+    expect(store.getState().pendingUploads).toBe(1);
+    expect(store.trackBookmarks(snapshot("final edit"))).toBe(false);
+  });
+
   test("an unreadable secrets channel stays disconnected without network (F-G3S-5)", async () => {
     const { storage, http, store } = connectedStore();
     storage.readSecrets = async () => {
@@ -885,6 +902,12 @@ describe("load()", () => {
     await store.load();
     expect(store.getState().connection).toBe("disconnected");
     expect(http.calls.length).toBe(0);
+    expect(store.getState().credentialsUnavailable).toBe(true);
+    storage.readSecrets = async () => storage.secrets;
+    await store.load();
+    expect(store.getState().credentialsUnavailable).toBe(false);
+    expect(store.getState().connection).toBe("connected");
+    expect(store.getState().email).toBe("zen@example.com");
   });
 });
 
@@ -1206,6 +1229,65 @@ describe("connect()", () => {
 });
 
 describe("disconnect()", () => {
+  test("failed credential deletion preserves queued edits across restart", async () => {
+    const { storage, store, http } = connectedStore();
+    await store.load();
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const save = storage.saveOutbound;
+    storage.saveOutbound = async json => { await gate; await save(json); };
+    store.noteLocalChange("one");
+    await Promise.resolve();
+    store.noteLocalChange("two");
+    storage.clearSecrets = async () => { throw new Error("locked"); };
+    let surfaced = false;
+    const disconnect = store.disconnect().catch(error => { surfaced = true; return error; });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(surfaced).toBe(false);
+    release();
+    expect(await disconnect).toEqual(new Error("locked"));
+    const restarted = new SyncStore(storage, http);
+    await restarted.load();
+    expect(restarted.getState().connection).toBe("connected");
+    expect(restarted.getState().pendingUploads).toBe(2);
+  });
+
+  for (const channel of ["clearTree", "clearOutbound"] as const) {
+    test(`retry ${channel} after credentials have already been deleted`, async () => {
+      const { storage, store } = connectedStore();
+      await store.load();
+      await store.runSync();
+      const clear = storage[channel];
+      storage[channel] = async () => { throw new Error("storage unavailable"); };
+      await expect(store.disconnect()).rejects.toThrow("storage unavailable");
+      expect(storage.secrets).toBeNull();
+      expect(store.getState().connection).toBe("disconnected");
+      storage[channel] = clear;
+      await store.disconnect();
+      expect(storage.tree).toBeNull();
+      expect(storage.outbound).toBeNull();
+    });
+  }
+
+  test("a locked credential store keeps the connection and tree available for retry", async () => {
+    const { store, storage } = connectedStore();
+    await store.load();
+    await store.runSync();
+    const before = store.getState();
+    const clear = storage.clearSecrets;
+    storage.clearSecrets = async () => { throw new Error("locked"); };
+    const pending = store.disconnect();
+    expect(store.disconnect()).toBe(pending);
+    await expect(pending).rejects.toThrow("locked");
+    expect(store.getState()).toEqual(before);
+    expect(storage.secrets).not.toBeNull();
+    expect(storage.treeClears).toBe(0);
+    storage.clearSecrets = clear;
+    await store.disconnect();
+    expect(storage.secrets).toBeNull();
+    expect(store.getState().connection).toBe("disconnected");
+  });
+
   test("clears both channels and resets state", async () => {
     const { store, storage } = connectedStore();
     await store.load();

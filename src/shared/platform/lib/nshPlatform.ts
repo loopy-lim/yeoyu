@@ -1,6 +1,7 @@
 import { Clipboard, locale, Storage } from "nsh";
 import { Haptics } from "nsh/mobile";
 import { hostCall, hostPost } from "./nshHost";
+import { desktopRandom, readDesktopSecrets, writeDesktopSecrets } from "./desktopHost";
 import { findDesktopText, isDesktop, loadDesktopPage, zoomDesktopPage } from "./desktopPages";
 import type {
   BrowserExtensionsNative,
@@ -23,14 +24,6 @@ const readFallback = async (bucket: string): Promise<string | null> => {
 const saveFallback = async (bucket: string, value: string): Promise<void> => {
   try {
     await Storage.setItem(storageKey(bucket), value);
-  } catch {
-    // Ignore when storage is unavailable in minimal headless environments.
-  }
-};
-
-const removeFallback = async (bucket: string): Promise<void> => {
-  try {
-    await Storage.removeItem(storageKey(bucket));
   } catch {
     // Ignore when storage is unavailable in minimal headless environments.
   }
@@ -273,25 +266,22 @@ export const nshPlatform: BrowserRuntime = {
     }),
   httpRequest: (requestJson) =>
     hostCall<string>("runtime.httpRequest", { requestJson }),
-  readSyncSecrets: () =>
-    hostCall<string | null>("runtime.readSyncSecrets", {}),
-  saveSyncSecrets: (json) =>
-    hostCall<void>("runtime.saveSyncSecrets", { json }),
-  clearSyncSecrets: () =>
-    hostCall<void>("runtime.clearSyncSecrets", {}, () => removeFallback("syncSecrets")),
+  readSyncSecrets: isDesktop ? readDesktopSecrets : () => hostCall<string | null>("runtime.readSyncSecrets", {}),
+  saveSyncSecrets: isDesktop ? writeDesktopSecrets : json => hostCall<void>("runtime.saveSyncSecrets", { json }),
+  clearSyncSecrets: isDesktop ? () => writeDesktopSecrets("") : () => hostCall<void>("runtime.clearSyncSecrets", {}),
   readSyncTree: () =>
     hostCall<string | null>("runtime.readSyncTree", {}, () => readFallback("syncTree")),
   saveSyncTree: (json) =>
-    hostCall<void>("runtime.saveSyncTree", { json }, () => saveFallback("syncTree", json)),
+    hostCall<void>("runtime.saveSyncTree", { json }, () => Storage.setItem(storageKey("syncTree"), json)),
   clearSyncTree: () =>
-    hostCall<void>("runtime.clearSyncTree", {}, () => removeFallback("syncTree")),
+    hostCall<void>("runtime.clearSyncTree", {}, () => Storage.removeItem(storageKey("syncTree"))),
   loadOutbound: () =>
     hostCall<string | null>("runtime.loadOutbound", {}, () => readFallback("outbound")),
   saveOutbound: (json) =>
-    hostCall<void>("runtime.saveOutbound", { json }, () => saveFallback("outbound", json)),
+    hostCall<void>("runtime.saveOutbound", { json }, () => Storage.setItem(storageKey("outbound"), json)),
   clearOutbound: () =>
-    hostCall<void>("runtime.clearOutbound", {}, () => removeFallback("outbound")),
-  secureRandomB64: (count) =>
+    hostCall<void>("runtime.clearOutbound", {}, () => Storage.removeItem(storageKey("outbound"))),
+  secureRandomB64: isDesktop ? desktopRandom : (count) =>
     hostCall<string>("runtime.secureRandomB64", { count }),
   setSyncLoginCapture: (enabled, tabId) =>
     hostPost("runtime.setSyncLoginCapture", { enabled, tabId: tabId ?? null }),

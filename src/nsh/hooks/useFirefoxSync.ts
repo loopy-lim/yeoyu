@@ -1,6 +1,9 @@
 import { cleanup, computed, effect, lifecycle, platform, signal, type Accessor } from "nsh";
 import type { BrowserController } from "@/app/lib/BrowserController";
 import { history } from "@/domains/navigation/lib/history";
+import { desktopRequest } from "@/domains/sync/lib/desktopTransport";
+import { isDesktop } from "@/shared/platform/lib/desktopPages";
+import { openFirefoxLogin } from "../components/FirefoxLogin";
 import { decodeBase64Url } from "@/domains/sync/lib/base64";
 import {
   buildAuthorizationFlow,
@@ -12,7 +15,7 @@ import {
   createLocalBookmarkAdapter,
   localBookmarkSnapshot,
 } from "@/domains/sync/lib/localBookmarkAdapter";
-import type { LocalBookmarkSnapshot, SyncErrorKind } from "@/domains/sync/lib/model";
+import type { SyncErrorKind } from "@/domains/sync/lib/model";
 import type { OptionalEngine } from "@/domains/sync/lib/optionalUploads";
 import { platformRandomSource } from "@/domains/sync/lib/outbound";
 import type { SpacesApplyHost } from "@/domains/sync/lib/spacesApply";
@@ -47,7 +50,7 @@ export function createFirefoxSync(options: {
   } | null>(null);
 
   const available = Boolean(
-    platform.os === "android" && nshPlatform.httpRequest &&
+    (platform.os === "android" || isDesktop) && nshPlatform.httpRequest &&
       nshPlatform.readSyncSecrets &&
       nshPlatform.saveSyncSecrets &&
       nshPlatform.clearSyncSecrets &&
@@ -61,7 +64,22 @@ export function createFirefoxSync(options: {
       nshPlatform.setSyncLoginCapture
   );
 
-  let prevBookmarks: LocalBookmarkSnapshot | null = null;
+  let closeLogin: (() => void) | undefined;
+  let starting = false;
+  const completeLogin = (code: string, state: string) => {
+    const login = syncLogin();
+    if (!login || !code || state !== login.request.state) return;
+    syncLogin.set(null);
+    if (!isDesktop) nshPlatform.setSyncLoginCapture?.(false, null);
+    const tabId = login.tabId;
+    if (tabId && options.controller.getSnapshot()?.tabs.some(tab => tab.id === tabId)) {
+      options.run(options.controller.close(tabId));
+    }
+    void syncStore.connect(login.request, code)
+      .then(() => syncStore.runSync())
+      .catch(failure => options.onLoginError(classifySyncFailure(failure)));
+  };
+
   let debounceTimer: ReturnType<typeof setTimeout> | null = null;
   let startupSynced = false;
 
@@ -78,7 +96,7 @@ export function createFirefoxSync(options: {
   effect(() => {
     if (!available) return;
     const syncHttp: HttpTransport = {
-      request: async (input) => {
+      request: isDesktop ? desktopRequest : async (input) => {
         const response = JSON.parse(
           await nshPlatform.httpRequest!(JSON.stringify(input))
         ) as { status: number; headers?: Record<string, string>; body: string };
@@ -156,45 +174,20 @@ export function createFirefoxSync(options: {
     };
     syncStore.setSpacesHost(spacesHost);
 
-    const initial = options.controller.getSnapshot();
-    prevBookmarks = initial ? localBookmarkSnapshot(initial) : null;
-
-    const unsubStore = syncStore.subscribe(() => {
-      syncState.set(syncStore.getState());
-    });
-    const unsubController = options.controller.subscribe((receivedBookmark) => {
+    const trackBookmarks = (receivedBookmark = false) => {
       const snap = options.controller.getSnapshot();
-      if (!snap) return;
-      const next = localBookmarkSnapshot(snap);
-      if (prevBookmarks === null) {
-        prevBookmarks = next;
-        return;
-      }
-      const prev = prevBookmarks;
-      prevBookmarks = next;
-      const dirty = syncStore.noteBookmarkChanges(prev, next, receivedBookmark);
-      if (dirty && syncStore.getState().connection === "connected") {
+      if (snap && syncStore.trackBookmarks(localBookmarkSnapshot(snap), receivedBookmark)) {
         scheduleSyncFromLocalChange();
       }
-    });
+    };
+    trackBookmarks();
+    const unsubController = options.controller.subscribe(trackBookmarks);
+    const unsubStore = syncStore.subscribe(() => syncState.set(syncStore.getState()));
 
     const subLogin = onHostEvent<{ code?: string; state?: string }>(
       "BrowserSyncLoginCode",
       (ev) => {
-        const login = syncLogin();
-        if (!login || !ev?.code || ev.state !== login.request.state) return;
-        syncLogin.set(null);
-        nshPlatform.setSyncLoginCapture?.(false, null);
-        const tabId = login.tabId;
-        if (tabId && options.controller.getSnapshot()?.tabs.some((t) => t.id === tabId)) {
-          options.run(options.controller.close(tabId));
-        }
-        void syncStore
-          .connect(login.request, ev.code)
-          .then(() => syncStore.runSync())
-          .catch((failure) => {
-            options.onLoginError(classifySyncFailure(failure));
-          });
+        if (!isDesktop && ev?.code && ev.state) completeLogin(ev.code, ev.state);
       }
     );
 
@@ -204,6 +197,7 @@ export function createFirefoxSync(options: {
       unsubStore();
       unsubController();
       subLogin.remove();
+      closeLogin?.();
       syncStore.setLocalAdapter(null);
       syncStore.setTabsSource(null);
       syncStore.setSpacesHost(null);
@@ -230,7 +224,8 @@ export function createFirefoxSync(options: {
   });
 
   const startConnect = () => {
-    if (!available || syncLogin() || !nshPlatform.secureRandomB64) return;
+    if (!available || starting || syncLogin() || !nshPlatform.secureRandomB64) return;
+    starting = true;
     void nshPlatform
       .secureRandomB64(128)
       .then((poolB64) => {
@@ -244,6 +239,15 @@ export function createFirefoxSync(options: {
           cursor += count;
           return slice;
         });
+        if (isDesktop) {
+          syncLogin.set({ request, tabId: null });
+          closeLogin = openFirefoxLogin(url, request.state, code => {
+            closeLogin = undefined;
+            if (code) completeLogin(code, request.state);
+            else syncLogin.set(null);
+          });
+          return;
+        }
         const stale = (options.controller.getSnapshot()?.tabs ?? []).filter(
           (tab) => tab.id && tab.url.startsWith(`${FXA_ORIGIN}/`)
         );
@@ -260,14 +264,19 @@ export function createFirefoxSync(options: {
             })
         );
       })
-      .catch((failure) => options.onLoginError(classifySyncFailure(failure)));
+      .catch((failure) => {
+        syncLogin.set(null);
+        options.onLoginError(classifySyncFailure(failure));
+      })
+      .finally(() => { starting = false; });
   };
 
   const cancelConnect = () => {
     const login = syncLogin();
     if (!login) return;
     syncLogin.set(null);
-    nshPlatform.setSyncLoginCapture?.(false, null);
+    if (isDesktop) closeLogin?.();
+    else nshPlatform.setSyncLoginCapture?.(false, null);
     if (login.tabId && options.controller.getSnapshot()?.tabs.some((t) => t.id === login.tabId)) {
       options.run(options.controller.close(login.tabId));
     }
@@ -279,8 +288,14 @@ export function createFirefoxSync(options: {
     void syncStore.runSync(engine);
   };
 
-  const disconnect = () => {
-    void syncStore.disconnect();
+  const disconnectFailed = signal(false);
+  const disconnect = async () => {
+    try {
+      await syncStore.disconnect();
+      disconnectFailed.set(false);
+    } catch {
+      disconnectFailed.set(true);
+    }
   };
 
   return {
@@ -291,5 +306,7 @@ export function createFirefoxSync(options: {
     cancelConnect,
     syncNow,
     disconnect,
+    disconnectFailed,
+    retryLoad: () => syncStore.load(),
   };
 }
