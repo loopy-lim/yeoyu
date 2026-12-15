@@ -877,6 +877,23 @@ describe("load()", () => {
     expect(state.tree).toBeNull(); // next sync rebuilds it
   });
 
+  test("the first snapshot can arrive after a failed unlock without losing subsequent edits", async () => {
+    const { storage, store } = connectedStore();
+    const read = storage.readSecrets;
+    storage.readSecrets = async () => { throw new Error("locked"); };
+    await store.load();
+    const snapshot = (title: string) => localSnapshot([{ id: "existing", title, url: "https://example.org" }]);
+    store.trackBookmarks(snapshot("original"));
+    store.trackBookmarks(snapshot("first edit"));
+    store.trackBookmarks(snapshot("final edit"));
+    expect(storage.outboundWrites).toHaveLength(0);
+    storage.readSecrets = read;
+    await store.load();
+    expect(store.getState().connection).toBe("connected");
+    expect(store.getState().pendingUploads).toBe(1);
+    expect(store.trackBookmarks(snapshot("final edit"))).toBe(false);
+  });
+
   test("an unreadable secrets channel stays disconnected without network (F-G3S-5)", async () => {
     const { storage, http, store } = connectedStore();
     storage.readSecrets = async () => {
@@ -1223,9 +1240,12 @@ describe("disconnect()", () => {
     await Promise.resolve();
     store.noteLocalChange("two");
     storage.clearSecrets = async () => { throw new Error("locked"); };
-    await expect(store.disconnect()).rejects.toThrow("locked");
-    release();
+    let surfaced = false;
+    const disconnect = store.disconnect().catch(error => { surfaced = true; return error; });
     await new Promise(resolve => setTimeout(resolve, 0));
+    expect(surfaced).toBe(false);
+    release();
+    expect(await disconnect).toEqual(new Error("locked"));
     const restarted = new SyncStore(storage, http);
     await restarted.load();
     expect(restarted.getState().connection).toBe("connected");

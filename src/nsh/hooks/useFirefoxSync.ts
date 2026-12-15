@@ -15,7 +15,7 @@ import {
   createLocalBookmarkAdapter,
   localBookmarkSnapshot,
 } from "@/domains/sync/lib/localBookmarkAdapter";
-import type { LocalBookmarkSnapshot, SyncErrorKind } from "@/domains/sync/lib/model";
+import type { SyncErrorKind } from "@/domains/sync/lib/model";
 import type { OptionalEngine } from "@/domains/sync/lib/optionalUploads";
 import { platformRandomSource } from "@/domains/sync/lib/outbound";
 import type { SpacesApplyHost } from "@/domains/sync/lib/spacesApply";
@@ -80,7 +80,6 @@ export function createFirefoxSync(options: {
       .catch(failure => options.onLoginError(classifySyncFailure(failure)));
   };
 
-  let prevBookmarks: LocalBookmarkSnapshot | null = null;
   let debounceTimer: ReturnType<typeof setTimeout> | null = null;
   let startupSynced = false;
 
@@ -175,32 +174,15 @@ export function createFirefoxSync(options: {
     };
     syncStore.setSpacesHost(spacesHost);
 
-    const initial = options.controller.getSnapshot();
-    prevBookmarks = initial ? localBookmarkSnapshot(initial) : null;
-
     const trackBookmarks = (receivedBookmark = false) => {
-      if (syncStore.getState().credentialsUnavailable) return;
       const snap = options.controller.getSnapshot();
-      if (!snap) return;
-      const next = localBookmarkSnapshot(snap);
-      if (prevBookmarks === null) {
-        prevBookmarks = next;
-        return;
-      }
-      const prev = prevBookmarks;
-      prevBookmarks = next;
-      const dirty = syncStore.noteBookmarkChanges(prev, next, receivedBookmark);
-      if (dirty && syncStore.getState().connection === "connected") {
+      if (snap && syncStore.trackBookmarks(localBookmarkSnapshot(snap), receivedBookmark)) {
         scheduleSyncFromLocalChange();
       }
     };
+    trackBookmarks();
     const unsubController = options.controller.subscribe(trackBookmarks);
-    const unsubStore = syncStore.subscribe(() => {
-      const wasLocked = syncState().credentialsUnavailable;
-      const next = syncStore.getState();
-      syncState.set(next);
-      if (wasLocked && next.connection === "connected") trackBookmarks();
-    });
+    const unsubStore = syncStore.subscribe(() => syncState.set(syncStore.getState()));
 
     const subLogin = onHostEvent<{ code?: string; state?: string }>(
       "BrowserSyncLoginCode",

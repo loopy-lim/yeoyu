@@ -256,6 +256,8 @@ export class SyncStore {
   private accessTokenExpiresAtMs = 0;
   private tokenserver: TokenserverInfo | null = null;
   private outbound: OutboundState = emptyOutboundState();
+  private bookmarkBaseline: LocalBookmarkSnapshot | null = null;
+  private latestBookmarks: LocalBookmarkSnapshot | null = null;
   /** Incremental boundary for the receive-only tabs collection (in-memory:
    * tabs are ephemeral display data, the first sync after launch refetches). */
   private tabsModifiedSeconds: number | null = null;
@@ -382,6 +384,13 @@ export class SyncStore {
 
   // -- local change hooks (T-4) --------------------------------------------
 
+  trackBookmarks(snapshot: LocalBookmarkSnapshot, received = false): boolean {
+    this.latestBookmarks = snapshot;
+    const previous = this.bookmarkBaseline;
+    if (!previous || this.credentials) this.bookmarkBaseline = snapshot;
+    return !!previous && !!this.credentials && this.noteBookmarkChanges(previous, snapshot, received);
+  }
+
   noteBookmarkChanges(before: LocalBookmarkSnapshot, after: LocalBookmarkSnapshot, received = false): boolean {
     const diff = outboundBookmarkChanges(before, after, received);
     if (!diff.changed.length && !diff.deleted.length) return false;
@@ -467,6 +476,10 @@ export class SyncStore {
             tree: credentials ? readPersistedTree(treeJson) : null,
             pendingUploads: this.pendingUploadCount(),
           };
+          if (this.latestBookmarks) {
+            if (credentials) this.trackBookmarks(this.latestBookmarks);
+            else this.bookmarkBaseline = this.latestBookmarks;
+          }
           this.changed();
         })
         .catch(() => {
@@ -564,6 +577,7 @@ export class SyncStore {
       await this.persistSecrets(credentials, generation);
       if (generation !== this.generation) return;
       this.credentials = credentials;
+      this.bookmarkBaseline = this.latestBookmarks;
       this.accessToken = tokens.accessToken;
       this.accessTokenExpiresAtMs =
         this.nowMs() + tokens.expiresInSeconds * 1000;
@@ -637,7 +651,12 @@ export class SyncStore {
       this.generation += 1;
     });
     this.secretsQueue = secretsClear.catch(() => undefined);
-    await secretsClear;
+    try {
+      await secretsClear;
+    } catch (error) {
+      await Promise.all([this.outboundQueue, this.treeQueue]);
+      throw error;
+    }
     this.credentials = null;
     this.accessToken = null;
     this.accessTokenExpiresAtMs = 0;
