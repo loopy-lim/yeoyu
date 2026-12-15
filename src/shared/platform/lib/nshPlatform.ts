@@ -1,6 +1,7 @@
-import { Clipboard, Storage } from "nsh";
+import { Clipboard, locale, Storage } from "nsh";
 import { Haptics } from "nsh/mobile";
 import { hostCall, hostPost } from "./nshHost";
+import { findDesktopText, isDesktop, loadDesktopPage, zoomDesktopPage } from "./desktopPages";
 import type {
   BrowserExtensionsNative,
   BrowserRuntime,
@@ -36,7 +37,7 @@ const removeFallback = async (bucket: string): Promise<void> => {
 };
 
 export const nshPlatform: BrowserRuntime = {
-  getDeviceLanguage: () => hostCall<string>("runtime.getDeviceLanguage", {}, () => "en"),
+  getDeviceLanguage: () => hostCall<string>("runtime.getDeviceLanguage", {}, () => locale()),
   setAppLanguage: (language) => hostPost("runtime.setAppLanguage", { language }),
   goHome: () => hostCall<void>("runtime.goHome", {}, () => undefined),
   minimizeToCaller: () => hostCall<boolean>("runtime.minimizeToCaller", {}, () => false),
@@ -178,7 +179,7 @@ export const nshPlatform: BrowserRuntime = {
   reconcileTabs: (tabs, workspaces) =>
     hostPost("runtime.reconcileTabs", { tabs, workspaces }),
   setTabMetadataCount: (count) => hostPost("runtime.setTabMetadataCount", { count }),
-  loadTabUrl: (id, url) => hostPost("runtime.loadTabUrl", { id, url }),
+  loadTabUrl: isDesktop ? loadDesktopPage : (id, url) => hostPost("runtime.loadTabUrl", { id, url }),
   resolveNewSession: (requestId, tabId, isPrivate) =>
     hostCall<void>(
       "runtime.resolveNewSession",
@@ -189,10 +190,10 @@ export const nshPlatform: BrowserRuntime = {
   refreshMedia: () => hostPost("runtime.refreshMedia", {}),
   pauseMedia: (id) => hostPost("runtime.pauseMedia", { id }),
   setFullscreen: (enabled) => hostPost("runtime.setFullscreen", { enabled }),
-  findInPage: (tabId, text, backward) =>
+  findInPage: isDesktop ? findDesktopText : (tabId, text, backward) =>
     hostPost("runtime.findInPage", { tabId, text, backward }),
-  findClose: (tabId) => hostPost("runtime.findClose", { tabId }),
-  zoom: (tabId, direction) => hostPost("runtime.zoom", { tabId, direction }),
+  findClose: isDesktop ? id => void findDesktopText(id, "", false) : (tabId) => hostPost("runtime.findClose", { tabId }),
+  zoom: isDesktop ? zoomDesktopPage : (tabId, direction) => hostPost("runtime.zoom", { tabId, direction }),
   setReaderMode: (tabId, enabled) =>
     hostCall<boolean>("runtime.setReaderMode", { tabId, enabled }, () => false),
   translatePage: (tabId, target) =>
@@ -254,27 +255,28 @@ export const nshPlatform: BrowserRuntime = {
       saveFallback("uiPreferences", json)
     ),
   readSnapshot: () =>
-    hostCall<string | null>("runtime.readSnapshot", {}, () => readFallback("snapshot")),
+    hostCall<string | null>("runtime.readSnapshot", {}, () => Storage.getItem(storageKey("snapshot"))),
   saveSnapshot: (json) =>
-    hostCall<void>("runtime.saveSnapshot", { json }, () => saveFallback("snapshot", json)),
+    hostCall<void>("runtime.saveSnapshot", { json }, async () => {
+      const previous = await Storage.getItem(storageKey("snapshot"));
+      if (previous) await Storage.setItem(storageKey("lastGoodSnapshot"), previous);
+      await Storage.setItem(storageKey("snapshot"), json);
+    }),
   readLastGoodSnapshot: () =>
     hostCall<string | null>("runtime.readLastGoodSnapshot", {}, () =>
-      readFallback("lastGoodSnapshot")
+      Storage.getItem(storageKey("lastGoodSnapshot"))
     ),
   quarantineSnapshot: (json) =>
-    hostCall<void>("runtime.quarantineSnapshot", { json }, () =>
-      saveFallback("quarantineSnapshot", json)
-    ),
+    hostCall<void>("runtime.quarantineSnapshot", { json }, async () => {
+      await Storage.setItem(storageKey("quarantineSnapshot"), json);
+      await Storage.removeItem(storageKey("snapshot"));
+    }),
   httpRequest: (requestJson) =>
     hostCall<string>("runtime.httpRequest", { requestJson }),
   readSyncSecrets: () =>
-    hostCall<string | null>("runtime.readSyncSecrets", {}, () =>
-      readFallback("syncSecrets")
-    ),
+    hostCall<string | null>("runtime.readSyncSecrets", {}),
   saveSyncSecrets: (json) =>
-    hostCall<void>("runtime.saveSyncSecrets", { json }, () =>
-      saveFallback("syncSecrets", json)
-    ),
+    hostCall<void>("runtime.saveSyncSecrets", { json }),
   clearSyncSecrets: () =>
     hostCall<void>("runtime.clearSyncSecrets", {}, () => removeFallback("syncSecrets")),
   readSyncTree: () =>

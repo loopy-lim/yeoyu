@@ -6,14 +6,20 @@ Yeoyu runs on **Android 8 or newer** and targets landscape tablets. The `ios/` d
 
 Check [GitHub Releases](https://github.com/loopy-lim/yeoyu/releases) for the tests performed on a particular APK. This page describes the source on `main`.
 
+## Experimental desktop builds
+
+Run `bun run desktop`. Linux requires GTK4 and WebKitGTK 6.0. Package on the target OS with `bun run package:linux`, `bun run package:macos`, or `bun run package:windows`. Linux testing covered navigation, switching tabs, find, zoom, secondary windows, dragging to split and resize, and restoring the last URL on restart. CI checks packaging and basic window interaction on macOS and Windows.
+
+Desktop uses NSH WebView instead of GeckoView. Only regular tabs in the original Space share persistent website data. Private tabs and other Spaces use isolated, temporary web views. Switching between regular tabs in the same window keeps visited pages mounted. Moving a tab to another window or closing its view can discard temporary logins and back history. Persistent per-Space logins, Gecko extensions, translation, and Firefox Sync aren't supported on desktop. The following sections describe Android.
+
 ## Tabs and layout
 
 | Feature | Behavior and limits |
 | --- | --- |
 | Spaces | Pin tabs or organize them in folders. Select several tabs to close or move them. A custom tab name clears when you navigate to a different address. Opt in to archive inactive tabs after 1, 7 or 30 days. |
 | New tab | Keep up to 12 site shortcuts alongside a clock and themed background. Quick Open appears above the dashboard. |
-| Split View | Show up to four tabs from the same Space and browsing mode. [Saved groups](learn.md) hold two tabs. |
-| Web panels | Choose **+ → Add current site as a panel** in the sidebar. Press and hold to reorder. Panels survive restarts but don't participate in tab switching, split rotation, pins, favorites, or tab uploads. |
+| Split View | Show up to four tabs from the same Space and browsing mode. [Saved groups](learn.md) hold two to four non-private tabs. |
+| Web panels | Press and hold a regular web tab in the sidebar and choose **Add current site as a panel**. Panels survive restarts but don't participate in tab switching, split rotation, pins, favorites, or tab uploads. |
 | Windows | A regular tab visible in another window appears as a still preview rather than a second live session. |
 
 ## Pages and Android

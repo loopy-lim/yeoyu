@@ -1,4 +1,6 @@
-import { Scroll, signal, Text, View, type Accessor } from "nsh";
+import { effect, PanResponder, Scroll, signal, Text, View, type Accessor } from "nsh";
+import type { ToolbarLayout } from "@/domains/settings/lib/toolbar";
+import { BrowserSurface, type Navigation } from "@/shared/platform/component/NshBrowserSurface";
 import { Input } from "nsh/base";
 import type { Bookmark, BookmarkFolder, SplitGroup, Tab, Workspace } from "@/shared/core/types";
 import {
@@ -24,6 +26,16 @@ import { useThemeAccessor } from "../ui/theme";
 import { AddressTrigger, Favicon } from "./navigation";
 
 export interface SidebarViewProps {
+  toolbar: ToolbarLayout;
+  rowHeight: number;
+  onReorder: (source: string, target: string) => void;
+  onDropTab?: (source: string, x: number, y: number) => void;
+  panels: readonly Tab[];
+  panelId?: string;
+  onPanel: (id: string | null) => void;
+  onRemovePanel: (id: string) => void;
+  onPanelNavigation: (event: Navigation) => void;
+  onSplit: () => void;
   workspace: Workspace | null;
   workspaces: readonly Workspace[];
   favorites: readonly Tab[];
@@ -63,6 +75,26 @@ export function SidebarExpanded(props: SidebarViewProps) {
   const theme = useThemeAccessor();
   const expandedFolders = signal<Record<string, boolean>>({});
   const archivedOpen = signal(false);
+  const dragTarget = signal<string | null>(null);
+  const reorderHandle = (tab: Accessor<Tab>) => {
+    const destination = (dy: number) => {
+      const rows = props.ordinaryTabs;
+      const from = rows.findIndex(item => item.id === tab().id);
+      const to = Math.max(0, Math.min(rows.length - 1, from + Math.round(dy / props.rowHeight)));
+      return from < 0 || from === to ? null : rows[to]?.id ?? null;
+    };
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderMove: (_, gesture) => dragTarget.set(props.onDropTab && gesture.dx > 48 ? null : destination(gesture.dy)),
+      onPanResponderTerminate: () => dragTarget.set(null),
+      onPanResponderRelease: (_, gesture) => {
+        const target = destination(gesture.dy);
+        dragTarget.set(null);
+        if (props.onDropTab && gesture.dx > 48) props.onDropTab(tab().id, gesture.x0 + gesture.dx, gesture.y0 + gesture.dy);
+        else if (target) props.onReorder(tab().id, target);
+      },
+    }).panHandlers;
+  };
 
   const tabLabel = (tab: Tab) =>
     tab.customTitle ||
@@ -139,18 +171,17 @@ export function SidebarExpanded(props: SidebarViewProps) {
             icon="sidebar"
             onPress={props.onToggleSidebar}
           />
-          <IconButton
-            label={t("common.back")}
-            icon="back"
-            disabled={!props.canGoBack}
-            onPress={props.onBack}
-          />
-          <IconButton
-            label={t("chrome.forward")}
-            icon="forward"
-            disabled={!props.canGoForward}
-            onPress={props.onForward}
-          />
+          <Each of={props.toolbar.filter(item => item.visible)} key={item => item.id}>
+            {item => {
+              switch (item().id) {
+                case "back": return <IconButton label={t("common.back")} icon="back" disabled={!props.canGoBack} onPress={props.onBack} />;
+                case "forward": return <IconButton label={t("chrome.forward")} icon="forward" disabled={!props.canGoForward} onPress={props.onForward} />;
+                case "reload": return <IconButton label={t("chrome.reload")} icon="reload" onPress={props.onReload} />;
+                case "split": return <IconButton label={t("chrome.split")} icon="split" onPress={props.onSplit} />;
+                default: return null;
+              }
+            }}
+          </Each>
           <View class="flex-1" />
           <IconButton
             testID="sidebar-tabs-overview-btn"
@@ -159,16 +190,37 @@ export function SidebarExpanded(props: SidebarViewProps) {
             onPress={props.onOpenTabOverview}
           />
         </View>
-        <AddressTrigger
-          url={props.activeUrl}
-          loading={props.activeLoading}
-          privateTab={props.activePrivate}
-          onPress={props.onOpenAddress}
-          onReload={props.onReload}
-        />
+        <If when={props.toolbar.some(item => item.id === "address" && item.visible)}>
+          <AddressTrigger url={props.activeUrl} loading={props.activeLoading} privateTab={props.activePrivate}
+            onPress={props.onOpenAddress} onReload={props.onReload} />
+        </If>
+        <If when={props.panels.length}>
+          <Scroll class="max-h-[94px]" contentClass="gap-1">
+            <Each of={props.panels} key={panel => panel.id}>
+              {panel => (
+                <View class="flex-row items-center">
+                  <View class="flex-1" role="button" onPress={() => props.onPanel(panel().id)}>
+                    <Text class="text-body text-ink truncate">{t("chrome.panelLabel", { name: panel().title || panel().url })}</Text>
+                  </View>
+                  <IconButton icon="close" label={t("chrome.closePanel", { name: panel().title || panel().url })}
+                    onPress={() => props.onRemovePanel(panel().id)} />
+                </View>
+              )}
+            </Each>
+          </Scroll>
+        </If>
       </View>
 
-      {/* Favorites grid */}
+      <If when={props.panels.find(panel => panel.id === props.panelId)}>
+        {panel => (
+          <View class="absolute inset-0 z-20 bg-surface flex-col">
+            <UiButton label={t("chrome.panelLibrary")} onPress={() => props.onPanel(null)} />
+            <BrowserSurface tabId={panel().id} initialUrl={panel().url} privateTab={!!panel().private} workspaceId={panel().workspaceId} active canEdgeBack={false} canEdgeForward={false}
+              refreshAccentColor={theme().accentStrong} refreshSurfaceColor={theme().surfaceElevated}
+              onNavigation={props.onPanelNavigation} class="flex-1" />
+          </View>
+        )}
+      </If>
       <If when={props.favorites.length > 0}>
         <View class="flex-row flex-wrap gap-1.5 py-0.5">
           <Each of={props.favorites} key={(tab) => tab.id}>
@@ -282,7 +334,7 @@ export function SidebarExpanded(props: SidebarViewProps) {
 
         {/* Today's ordinary tabs */}
         <Each of={props.ordinaryTabs} key={(tab) => tab.id}>
-          {(tab) => (
+          {(tab, index) => (
             <View
               testID={`tab-row-${tab().id}`}
               role="button"
@@ -290,6 +342,9 @@ export function SidebarExpanded(props: SidebarViewProps) {
               onLongPress={() => props.onTabMenu(tab())}
               class={`h-(--spacing-tab-row) pl-2 pr-1 rounded-[8px] flex-row items-center gap-2 ${props.activeTabId === tab().id ? "bg-pill" : "active:bg-field-on-chrome"}`}
             >
+              <View {...reorderHandle(tab)} testID={`drag-tab-${index()}`} class="w-[24px] h-full justify-center items-center">
+                <Text class="text-ink-muted">{dragTarget() === tab().id ? "→" : "⠿"}</Text>
+              </View>
               <Favicon url={tab().url} title={tabLabel(tab())} size={17} />
               <Text class="flex-1 text-body text-ink truncate">
                 {tabLabel(tab())}
@@ -364,6 +419,7 @@ export function SidebarExpanded(props: SidebarViewProps) {
           <Each of={props.privateTabs} key={(tab) => tab.id}>
             {(tab) => (
               <View
+                testID={`private-row-${tab().id}`}
                 role="button"
                 onPress={() => props.onSelectTab(tab().id)}
                 onLongPress={() => props.onTabMenu(tab())}
@@ -480,6 +536,8 @@ export function TabOverview(props: {
   archivedTabs: readonly Tab[];
   activeTabId: string | null;
   viewMode: TabView;
+  workspaces: readonly Workspace[];
+  onMoveTabs: (ids: string[], workspaceId: string) => void;
   onSetViewMode: (view: TabView) => void;
   onSelectTab: (tabId: string) => void;
   onCloseTab: (tabId: string) => void;
@@ -489,6 +547,9 @@ export function TabOverview(props: {
   const { t } = useI18n();
   const query = signal("");
 
+  const selected = signal<string[] | null>(null);
+  const chosen = () => props.tabs.filter(tab => selected()?.includes(tab.id));
+  effect(() => { if (!props.open) selected.set(null); });
   const filtered = (list: readonly Tab[]) => {
     const q = query().trim().toLowerCase();
     if (!q) return list;
@@ -510,6 +571,8 @@ export function TabOverview(props: {
           onClose={props.onClose}
         >
           <View class="flex-row items-center gap-1.5">
+            <UiButton testID="select-tabs" label={t(selected() ? "common.cancel" : "chrome.selectTabs")}
+              onPress={() => selected.set(selected() ? null : [])} />
             <UiButton
               label={props.viewMode === "grid" ? t("tabs.list") : t("tabs.grid")}
               onPress={() =>
@@ -535,6 +598,22 @@ export function TabOverview(props: {
           class="h-[40px] rounded-field bg-sunken px-3 text-body text-ink border border-hairline"
         />
 
+        <If when={selected()}>
+          <View class="flex-row flex-wrap items-center gap-2">
+            <Text class="text-body text-ink">{t("chrome.selectionCount", { count: chosen().length })}</Text>
+            <UiButton label={t("chrome.selectionClose")} variant="destructive" disabled={!chosen().length} onPress={() => {
+              const tabs = chosen();
+              selected.set(null);
+              for (const tab of tabs) props.onCloseTab(tab.id);
+            }} />
+            <Each of={props.workspaces.filter(ws => chosen().length && chosen().every(tab => !tab.private && !tab.favorite && tab.workspaceId !== ws.id))} key={ws => ws.id}>
+              {ws => <UiButton label={`${t("chrome.selectionMove")} · ${ws().name}`} onPress={() => {
+                props.onMoveTabs(chosen().map(tab => tab.id), ws().id);
+                selected.set(null);
+              }} />}
+            </Each>
+          </View>
+        </If>
         <Scroll class="flex-1" contentClass="gap-3 pb-3">
           <View
             class={
@@ -547,11 +626,17 @@ export function TabOverview(props: {
               {(tab) => (
                 <View
                   role="button"
+                  testID={`overview-${tab().id}`}
                   onPress={() => {
+                    const ids = selected();
+                    if (ids) {
+                      selected.set(ids.includes(tab().id) ? ids.filter(id => id !== tab().id) : [...ids, tab().id]);
+                      return;
+                    }
                     props.onClose();
                     props.onSelectTab(tab().id);
                   }}
-                  class={`${props.viewMode === "grid" ? "w-[48%] min-h-[82px] p-3 flex-col justify-between" : "w-full min-h-[46px] px-3 py-2 flex-row items-center"} rounded-tile border gap-2 ${props.activeTabId === tab().id ? "bg-sunken-strong border-accent-strong" : "bg-sunken border-hairline"}`}
+                  class={`${props.viewMode === "grid" ? "w-[48%] min-h-[82px] p-3 flex-col justify-between" : "w-full min-h-[46px] px-3 py-2 flex-row items-center"} rounded-tile border gap-2 ${(selected()?.includes(tab().id) ?? (props.activeTabId === tab().id)) ? "bg-sunken-strong border-accent-strong" : "bg-sunken border-hairline"}`}
                 >
                   <View class="flex-row items-center gap-2 flex-1">
                     <Favicon
@@ -619,6 +704,7 @@ export function SpaceSwitcherDialog(props: {
   onSelect: (id: string) => void;
   onCreate: (name: string) => void;
   onRename: (id: string, name: string) => void;
+  onReorder: (id: string, index: number) => void;
   onRemove: (id: string) => void;
   onSetPalette: (id: string, style: SpaceStyle | null) => void;
   onClose: () => void;
@@ -667,7 +753,7 @@ export function SpaceSwitcherDialog(props: {
 
         <Scroll class="max-h-[340px]" contentClass="gap-1.5">
           <Each of={props.workspaces} key={(ws) => ws.id}>
-            {(ws) => (
+            {(ws, index) => (
               <View class="rounded-control border border-hairline bg-sunken p-2.5 gap-2">
                 <View class="flex-row items-center gap-2">
                   <View
@@ -696,6 +782,10 @@ export function SpaceSwitcherDialog(props: {
                   </View>
                   <If when={ws().id === props.activeWorkspaceId}>
                     <Badge tone="accent">{t("common.selected")}</Badge>
+                  </If>
+                  <If when={props.workspaces.length > 1}>
+                    <UiButton label="↑" disabled={index() === 0} onPress={() => props.onReorder(ws().id, index() - 1)} />
+                    <UiButton label="↓" disabled={index() === props.workspaces.length - 1} onPress={() => props.onReorder(ws().id, index() + 1)} />
                   </If>
                   <IconButton
                     label={t("spaceColor.title")}

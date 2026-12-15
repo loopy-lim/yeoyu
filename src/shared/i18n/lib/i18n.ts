@@ -66,6 +66,10 @@ const en = {
   "sync.lastSynced": "Last synced {{age}} ago",
   "sync.neverSynced": "Nothing synced yet",
   "sync.syncNow": "Sync now",
+  "sync.shareHistory": "Send up to 100 recent non-private visits to Firefox Sync?",
+  "sync.shareSpaces": "Send new Spaces and Space name changes to Firefox Sync?",
+  "sync.sendOnce": "Send once",
+  "keyboard.conflict": "That shortcut is already assigned.",
   "sync.syncing": "Syncing…",
   "sync.disconnectTitle": "Disconnect Firefox Sync?",
   "sync.disconnectConfirm":
@@ -144,6 +148,7 @@ const en = {
   "appearance.sidebarWidthDetail":
     "Drag the sidebar edge to resize it; use these buttons for fine adjustment.",
   "appearance.fittedWidth": "{{width}}dp saved; fitted to leave room for pages",
+  "appearance.compactMode": "Compact mode on wide screens",
   "appearance.hideStatus": "Hide status bar",
   "appearance.hideStatusDetail":
     "Hide the top status bar; keep Android Home visible",
@@ -1091,6 +1096,10 @@ const ko: { [K in keyof typeof en]: string } = {
   "sync.lastSynced": "{{age}} 전에 동기화됨",
   "sync.neverSynced": "아직 동기화된 항목이 없습니다",
   "sync.syncNow": "지금 동기화",
+  "sync.shareHistory": "최근 일반 방문 기록을 최대 100건까지 Firefox Sync에 보낼까요?",
+  "sync.shareSpaces": "새 Space와 Space 이름 변경 사항을 Firefox Sync에 보낼까요?",
+  "sync.sendOnce": "이번만 보내기",
+  "keyboard.conflict": "이미 사용 중인 단축키입니다.",
   "sync.syncing": "동기화 중…",
   "sync.disconnectTitle": "Firefox 동기화를 해제할까요?",
   "sync.disconnectConfirm":
@@ -1169,6 +1178,7 @@ const ko: { [K in keyof typeof en]: string } = {
     "사이드바 가장자리를 끌어 크기를 바꾸거나 버튼으로 세밀하게 조절하세요.",
   "appearance.fittedWidth":
     "{{width}}dp로 저장됨; 페이지 공간을 확보하도록 맞췄습니다",
+  "appearance.compactMode": "넓은 화면에서 컴팩트 모드 사용",
   "appearance.hideStatus": "상태 표시줄 숨기기",
   "appearance.hideStatusDetail":
     "위쪽 상태 표시줄만 숨기고 Android 홈 바는 표시합니다",

@@ -21,7 +21,9 @@
 
 ## 개발에 참여하기
 
-React Native가 사이드바와 화면 배치를 그립니다. Android는 GeckoView로 웹 페이지를 표시하고, Rust는 탭과 Space의 상태를 관리합니다.
+[데스크톱 시험판](docs/project-status.ko.md#데스크톱-시험판)은 `bun run desktop`으로 실행합니다. Linux에서 기본 탐색과 분할을 확인했습니다.
+
+NSH 0.9.0이 사이드바와 분할 화면을 그립니다. Android는 GeckoView로 웹 페이지를 표시하고, Rust는 탭과 Space의 상태를 관리합니다.
 
 - [개발 환경 설정](docs/development.ko.md)에서 첫 APK를 빌드하고 기기에서 실행하세요.
 - [아키텍처](docs/architecture.ko.md)에서 탭을 열 때 각 계층이 하는 일을 따라가세요.

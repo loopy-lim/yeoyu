@@ -1,0 +1,55 @@
+name: Desktop verification
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/desktop.yml'
+      - 'App.tsx'
+      - 'src/**'
+      - 'nsh*'
+      - 'nsh-tests/**'
+      - 'ext/**'
+      - 'native/**'
+      - 'package.json'
+      - 'bun.lock'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [macos, windows]
+    runs-on: ${{ matrix.target }}-latest
+    timeout-minutes: 30
+    env:
+      NSH_VERSION: v0.9.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - name: Install NSH on macOS
+        if: runner.os == 'macOS'
+        run: |
+          curl -fsSL "https://github.com/longbridge/nsh/releases/download/$NSH_VERSION/install.sh" -o "$RUNNER_TEMP/install.sh"
+          sh "$RUNNER_TEMP/install.sh"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Install NSH on Windows
+        if: runner.os == 'Windows'
+        run: |
+          Invoke-WebRequest "https://github.com/longbridge/nsh/releases/download/$env:NSH_VERSION/install.ps1" -OutFile "$env:RUNNER_TEMP/install.ps1"
+          & "$env:RUNNER_TEMP/install.ps1"
+          "$env:LOCALAPPDATA\nsh\bin" >> $env:GITHUB_PATH
+      - run: rustup show active-toolchain
+      - run: bun install --frozen-lockfile
+      - run: nsh check
+      - run: bun run package:${{ matrix.target }}
+      - run: nsh test --target ${{ matrix.target }} nsh-tests/desktop.test.tsx

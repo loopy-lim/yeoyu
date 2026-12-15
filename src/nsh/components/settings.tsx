@@ -12,7 +12,9 @@ import {
   bookmarkHtmlToArchive,
   portablePresentation,
 } from "@/domains/library/lib/workArchive";
-import { SEARCH_ENGINES } from "@/domains/navigation/query/suggestions";
+import { searchEngineOptions } from "@/domains/navigation/query/suggestions";
+import { SiteSearchEditor, ToolbarEditor } from "./PreferenceEditors";
+import type { OptionalEngine } from "@/domains/sync/lib/optionalUploads";
 import {
   ANDROID_PERMISSION_KINDS,
   type AndroidPermissionKind,
@@ -44,6 +46,7 @@ import {
   SIDEBAR_WIDTH_STEP,
 } from "@/domains/workspaces/lib/sidebarSizing";
 import type { SyncStoreState } from "@/domains/sync/lib/syncStore";
+import { isDesktop } from "@/shared/platform/lib/desktopPages";
 import { nshPlatform, nshPortableFiles } from "@/shared/platform/lib/nshPlatform";
 import type {
   BrowserExtensionsState,
@@ -147,7 +150,7 @@ export function SettingsDialog(props: {
   syncState: SyncStoreState;
   onSyncConnect: () => void;
   onSyncCancel: () => void;
-  onSyncNow: () => void;
+  onSyncNow: (engine?: OptionalEngine) => void;
   onSyncDisconnect: () => void;
   pipState: PictureInPictureState;
   onEnterPip: () => void;
@@ -170,6 +173,16 @@ export function SettingsDialog(props: {
   const extQuery = signal("");
   const customHex = signal("#7a7099");
   const dnsUri = signal("");
+  const send = signal<OptionalEngine | null>(null);
+  const privateGrant = signal<string | null>(null);
+  effect(() => {
+    if (!props.open || section() !== "sync" || props.syncState.connection !== "connected") send.set(null);
+    if (!props.open || section() !== "extensions") privateGrant.set(null);
+  });
+  const modifyExtension = (id: string, op: "enabled" | "private" | "update" | "remove", value: boolean) => {
+    privateGrant.set(null);
+    void props.onModifyExtension(id, op, value).catch(error => props.onError(String(error)));
+  };
 
   effect(() => {
     if (props.open) {
@@ -203,8 +216,9 @@ export function SettingsDialog(props: {
 
   const visibleSections = () => {
     const q = query().trim().toLowerCase();
-    if (!q) return sections();
-    return sections().filter(
+    const available = sections().filter(section => !isDesktop || !["extensions", "website", "permissions", "privacy", "media"].includes(section.id));
+    if (!q) return available;
+    return available.filter(
       (s) => s.title.toLowerCase().includes(q) || s.keywords.includes(q)
     );
   };
@@ -299,21 +313,20 @@ export function SettingsDialog(props: {
               <Card class="p-3.5 gap-3">
                 <Text class="text-body-plus font-semibold text-ink">{t("browsing.searchEngine")}</Text>
                 <View class="flex-row flex-wrap gap-2">
-                  {(["google", "naver", "duckduckgo"] as const).map((engine) => (
-                    <UiButton
-                      label={SEARCH_ENGINES[engine].label}
-                      variant={props.ui.searchEngine === engine ? "primary" : "default"}
-                      onPress={() => props.onUpdateUi({ type: "setSearchEngine", searchEngine: engine })}
-                    />
-                  ))}
+                  <Each of={searchEngineOptions(props.ui.siteSearches)} key={engine => engine.id}>
+                    {engine => <UiButton label={engine().label}
+                      variant={props.ui.searchEngine === engine().id ? "primary" : "default"}
+                      onPress={() => props.onUpdateUi({ type: "setSearchEngine", searchEngine: engine().id })} />}
+                  </Each>
                 </View>
                 <View class="flex-row items-center justify-between pt-1">
-                  <Text class="text-body text-ink flex-1">Online search suggestions</Text>
+                  <Text class="text-body text-ink flex-1">{t("browsing.remoteSuggestions")}</Text>
                   <HapticSwitch
                     checked={props.ui.remoteSuggestions}
                     onChange={(enabled) => props.onUpdateUi({ type: "setRemoteSuggestions", enabled })}
                   />
                 </View>
+                <SiteSearchEditor ui={props.ui} update={props.onUpdateUi} />
               </Card>
 
               <Card class="p-3.5 gap-3">
@@ -465,6 +478,11 @@ export function SettingsDialog(props: {
                     onChange={(fullscreen) => props.onUpdateUi({ type: "setFullscreen", fullscreen })}
                   />
                 </View>
+                <View class="flex-row items-center justify-between gap-2">
+                  <Text class="flex-1 text-body text-ink">{t("appearance.compactMode")}</Text>
+                  <HapticSwitch checked={!!props.ui.compactMode} onChange={() => props.onUpdateUi({ type: "toggleCompactMode" })} />
+                </View>
+                <ToolbarEditor ui={props.ui} update={props.onUpdateUi} />
                 <Each of={FRAME_SIDES} key={(side) => side}>
                   {(side) => (
                     <View class="flex-row items-center justify-between">
@@ -660,11 +678,25 @@ export function SettingsDialog(props: {
                         <HapticSwitch
                           checked={ext().enabled}
                           onChange={(enabled) =>
-                            void props.onModifyExtension(ext().id, "enabled", enabled)
+                            modifyExtension(ext().id, "enabled", enabled)
                           }
                         />
                       </View>
-                      <View class="flex-row gap-2">
+                      <View class="flex-row items-center gap-2">
+                        <Text class="flex-1 text-body text-ink">{t("extension.private")}</Text>
+                        <HapticSwitch checked={ext().privateAllowed} onChange={allow => {
+                          if (allow) privateGrant.set(ext().id);
+                          else modifyExtension(ext().id, "private", false);
+                        }} />
+                      </View>
+                      <If when={privateGrant() === ext().id}>
+                        <Text class="text-body text-ink">{t("extension.privateTitle", { name: ext().name })}</Text>
+                        <Text class="text-small text-ink-muted">{t("extension.privateDetail")}</Text>
+                        <UiButton label={t("extension.private")} onPress={() => modifyExtension(ext().id, "private", true)} />
+                        <UiButton label={t("common.cancel")} onPress={() => privateGrant.set(null)} />
+                      </If>
+                      <View class="flex-row flex-wrap gap-2">
+                        <UiButton label={t("extension.updates")} onPress={() => modifyExtension(ext().id, "update", true)} />
                         <If when={ext().hasOptions}>
                           <UiButton
                             label={t("settings.title")}
@@ -674,7 +706,7 @@ export function SettingsDialog(props: {
                         <UiButton
                           label={t("extension.remove")}
                           variant="destructive"
-                          onPress={() => void props.onModifyExtension(ext().id, "remove", true)}
+                          onPress={() => modifyExtension(ext().id, "remove", true)}
                         />
                       </View>
                     </View>
@@ -755,6 +787,7 @@ export function SettingsDialog(props: {
                     : t("sync.connectDetail")}
                 </Text>
                 <View class="flex-row flex-wrap gap-2">
+                  <If when={!props.syncAvailable}><Text class="text-body text-ink-muted">{t("sync.unavailable")}</Text></If>
                   <If when={props.syncState.connection === "disconnected"}>
                     <UiButton
                       label={t("sync.connect")}
@@ -774,13 +807,24 @@ export function SettingsDialog(props: {
                       label={t("sync.syncNow")}
                       variant="primary"
                       disabled={props.syncState.syncing}
-                      onPress={props.onSyncNow}
+                      onPress={() => props.onSyncNow()}
                     />
                     <UiButton
                       label={t("sync.disconnectAction")}
                       variant="destructive"
                       onPress={props.onSyncDisconnect}
                     />
+                    <UiButton label={t("chrome.history")} disabled={props.syncState.syncing} onPress={() => send.set("history")} />
+                    <UiButton label={t("command.spaces")} disabled={props.syncState.syncing} onPress={() => send.set("spaces")} />
+                    <If when={send()}>
+                      <Text class="text-body text-ink">{t(send() === "history" ? "sync.shareHistory" : "sync.shareSpaces")}</Text>
+                      <UiButton label={t("sync.sendOnce")} disabled={props.syncState.syncing} onPress={() => {
+                        const engine = send();
+                        send.set(null);
+                        if (engine) props.onSyncNow(engine);
+                      }} />
+                      <UiButton label={t("common.cancel")} onPress={() => send.set(null)} />
+                    </If>
                   </If>
                 </View>
               </Card>

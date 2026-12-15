@@ -18,7 +18,7 @@ function Root() {
 }
 
 mount(() => (
-  <Window id="main">
+  <Window id="main" title="Yeoyu" defaultSize={{ width: 1200, height: 800 }} restoreBounds>
     <Root />
   </Window>
 ));
