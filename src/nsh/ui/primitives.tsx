@@ -316,13 +316,14 @@ export function ActionMenu(props: {
 }) {
   const theme = useThemeAccessor();
   const win = windowSize;
+  const menuHeight = () => Math.min(win().height * 0.7, 50 + props.items.length * 41);
 
   const pos = () =>
     menuPosition(
       props.anchor,
       { width: win().width, height: win().height },
       280,
-      52 + props.items.length * 38
+      menuHeight()
     );
 
   return (
@@ -333,13 +334,14 @@ export function ActionMenu(props: {
         class="flex-1 bg-transparent"
       >
         <View
-          class="absolute w-[280px] max-h-[70%] rounded-tile bg-surface-elevated border border-hairline shadow-action-menu p-2 gap-1"
-          style={{ left: pos().left, top: pos().top }}
+          testID="action-menu"
+          class="absolute w-[280px] rounded-tile bg-surface-elevated border border-hairline shadow-action-menu p-2 gap-1"
+          style={{ left: pos().left, top: pos().top, height: menuHeight() }}
         >
-          <Text class="px-2 py-1 text-small font-semibold text-ink-faint">
+          <Text class="px-2 py-1 text-small font-semibold text-ink-faint truncate">
             {props.title}
           </Text>
-          <Scroll class="grow-0 shrink" contentClass="gap-0.5 pb-1">
+          <Scroll class="flex-1" contentClass="gap-0.5 pb-1">
             <Each of={props.items} key={(item) => item.id}>
               {(item, idx) => (
                 <View>

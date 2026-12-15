@@ -1,5 +1,7 @@
-import { Scroll, signal, Text, View } from "nsh";
+import { effect, Scroll, signal, Text, View } from "nsh";
+import { parseKeymap, shortcutLabel } from "@/domains/settings/lib/keyboardEditor";
 import { Input } from "nsh/base";
+import { folderDestinations } from "@/domains/workspaces/lib/folderDestinations";
 import type { HistoryEntry } from "@/domains/navigation/lib/history";
 import {
   matchingCommands,
@@ -123,12 +125,28 @@ export function BookmarksDialog(props: {
   onRemoveBookmark: (id: string) => void;
   onCreateFolder: (title: string, parentFolderId: string) => void;
   onRemoveFolder: (id: string) => void;
+  onRenameFolder: (id: string, title: string) => void;
+  onMoveFolder: (id: string, parent: string) => void;
+  onMoveBookmark: (id: string, parent: string) => void;
   onOpenBookmark: (id: string) => void;
   onClose: () => void;
 }) {
   const { t } = useI18n();
   const theme = useThemeAccessor();
   const folderId = signal("");
+  const moving = signal<{ id: string; folder: boolean } | null>(null);
+  const folderTitle = signal("");
+  effect(() => {
+    if (!props.open) moving.set(null);
+    if (folderId() && !props.folders.some(folder => folder.id === folderId())) folderId.set("");
+  });
+  const relocate = (parent: string) => {
+    const item = moving();
+    if (!item) return;
+    if (item.folder) props.onMoveFolder(item.id, parent);
+    else props.onMoveBookmark(item.id, parent);
+    moving.set(null);
+  };
   const titleDraft = signal("");
   const urlDraft = signal("");
   const editingId = signal<string | null>(null);
@@ -232,12 +250,30 @@ export function BookmarksDialog(props: {
         </If>
 
         <Scroll class="max-h-[260px]" contentClass="gap-1">
+          <If when={moving()}>
+            {item => (
+              <View class="gap-2">
+                <If when={item().folder}>
+                  <Input value={folderTitle()} onChange={({ value }) => folderTitle.set(value)} class="h-[38px] bg-sunken text-body text-ink px-2" />
+                  <UiButton label={t("chrome.renameFolder")} disabled={!folderTitle().trim()} onPress={() => {
+                    props.onRenameFolder(item().id, folderTitle().trim());
+                    moving.set(null);
+                  }} />
+                </If>
+                <If when={folderId()}><UiButton label={t("chrome.moveFolderRoot")} onPress={() => relocate("")} /></If>
+                <Each of={folderDestinations(props.folders, item().folder ? item().id : undefined).filter(dest => dest.id !== folderId())} key={dest => dest.id}>
+                  {dest => <UiButton label={t("chrome.moveToFolder", { folder: dest().path })} onPress={() => relocate(dest().id)} />}
+                </Each>
+                <UiButton label={t("common.cancel")} onPress={() => moving.set(null)} />
+              </View>
+            )}
+          </If>
           <Each of={visibleFolders()} key={(f) => f.id}>
             {(folder) => (
               <View class="min-h-[42px] px-2.5 rounded-control bg-sunken flex-row items-center gap-2">
                 <View
                   role="button"
-                  onPress={() => folderId.set(folder().id)}
+                  onPress={() => { moving.set(null); folderId.set(folder().id); }}
                   class="flex-1 flex-row items-center gap-2"
                 >
                   <ChromeIcon name="folder" size={16} color={theme().inkMuted} />
@@ -245,6 +281,10 @@ export function BookmarksDialog(props: {
                     {folder().title}
                   </Text>
                 </View>
+                <IconButton label={t("chrome.folderActions")} icon="edit" size={28} onPress={() => {
+                  folderTitle.set(folder().title);
+                  moving.set({ id: folder().id, folder: true });
+                }} />
                 <IconButton
                   label={t("common.close")}
                   icon="trash"
@@ -277,6 +317,8 @@ export function BookmarksDialog(props: {
                     </Text>
                   </View>
                 </View>
+                <IconButton label={t("chrome.moveBookmarkNamed", { name: bm().title })} icon="folder" size={28}
+                  onPress={() => moving.set({ id: bm().id, folder: false })} />
                 <IconButton
                   label={t("chrome.editBookmarkNamed", { name: bm().title })}
                   icon="edit"
@@ -532,6 +574,28 @@ export function KeyboardSettingsDialog(props: {
   const { t } = useI18n();
   const query = signal("");
 
+  const original = signal<KeyBinding | null>(null);
+  const draft = signal<KeyBinding | null>(null);
+  const conflict = signal(false);
+  const edit = (binding: KeyBinding | null, command: string) => {
+    original.set(binding);
+    draft.set(binding ? { ...binding } : { command, key: "", ctrl: true, alt: false, shift: false, meta: false });
+    conflict.set(false);
+  };
+  effect(() => {
+    if (!props.open) draft.set(null);
+  });
+  const save = () => {
+    const binding = draft();
+    if (!binding?.key.trim()) return;
+    const next = props.bindings.filter(item => item !== original());
+    try {
+      props.onSave(parseKeymap(JSON.stringify([...next, binding])));
+      draft.set(null);
+    } catch {
+      conflict.set(true);
+    }
+  };
   const labelFor = (id: string) =>
     props.commands.find((c) => c.id === id)?.title ?? id;
 
@@ -546,10 +610,6 @@ export function KeyboardSettingsDialog(props: {
     );
   };
 
-  const formatChord = (b: KeyBinding) =>
-    [b.ctrl ? "Ctrl" : "", b.meta ? "⌘" : "", b.alt ? "Alt" : "", b.shift ? "Shift" : "", b.key.toUpperCase()]
-      .filter(Boolean)
-      .join("+");
 
   return (
     <ModalOverlay open={props.open} onClose={props.onClose}>
@@ -559,7 +619,7 @@ export function KeyboardSettingsDialog(props: {
           closeLabel={t("common.close")}
           onClose={props.onClose}
         >
-          <UiButton label={t("toolbar.default")} onPress={props.onDefaults} />
+          <UiButton label={t("toolbar.default")} onPress={() => { draft.set(null); props.onDefaults(); }} />
         </DialogHeader>
         <Text class="text-body text-ink-muted">{t("keyboard.help")}</Text>
         <Input
@@ -568,6 +628,28 @@ export function KeyboardSettingsDialog(props: {
           onChange={({ value }) => query.set(value)}
           class="h-[38px] rounded-control bg-sunken px-3 text-body text-ink border border-hairline"
         />
+        <If when={draft()}>
+          {binding => (
+            <View class="gap-2">
+              <Text class="text-body text-ink">{t("keyboard.keyFor", { action: labelFor(binding().command) })}</Text>
+              <Input testID="shortcut-key" value={binding().key} onChange={({ value }) => {
+                draft.set({ ...binding(), key: value }); conflict.set(false);
+              }} class="h-[38px] rounded-control bg-sunken px-3 text-body text-ink" />
+              <View class="flex-row flex-wrap gap-2">
+                {(["ctrl", "meta", "alt", "shift"] as const).map(modifier => (
+                  <UiButton label={modifier === "meta" ? "⌘" : modifier.toUpperCase()}
+                    variant={binding()[modifier] ? "primary" : "default"}
+                    onPress={() => { draft.set({ ...binding(), [modifier]: !binding()[modifier] }); conflict.set(false); }} />
+                ))}
+              </View>
+              <If when={conflict()}><Text class="text-body text-error-ink">{t("keyboard.conflict")}</Text></If>
+              <View class="flex-row gap-2">
+                <UiButton label={t("common.cancel")} onPress={() => draft.set(null)} />
+                <UiButton testID="shortcut-save" label={t("keyboard.save")} disabled={!binding().key.trim()} variant="primary" onPress={save} />
+              </View>
+            </View>
+          )}
+        </If>
         <Scroll class="max-h-[340px]" contentClass="gap-1">
           <Each
             of={filtered()}
@@ -578,9 +660,11 @@ export function KeyboardSettingsDialog(props: {
                 <Text class="flex-1 text-body text-ink truncate">
                   {labelFor(binding().command)}
                 </Text>
-                <Kbd>{formatChord(binding())}</Kbd>
+                <View role="button" onPress={() => edit(binding(), binding().command)}>
+                  <Kbd>{shortcutLabel(binding())}</Kbd>
+                </View>
                 <IconButton
-                  label={t("keyboard.remove")}
+                  label={t("keyboard.remove", { shortcut: shortcutLabel(binding()) })}
                   icon="close"
                   size={26}
                   iconSize={12}
@@ -592,6 +676,10 @@ export function KeyboardSettingsDialog(props: {
                 />
               </View>
             )}
+          </Each>
+          <Text class="text-body text-ink-muted">{t("keyboard.add")}</Text>
+          <Each of={query().trim() ? matchingCommands(query(), [...props.commands]) : props.commands} key={cmd => cmd.id}>
+            {cmd => <UiButton testID={`shortcut-add-${cmd().id}`} label={`+ ${cmd().title}`} onPress={() => edit(null, cmd().id)} />}
           </Each>
         </Scroll>
       </DialogCard>

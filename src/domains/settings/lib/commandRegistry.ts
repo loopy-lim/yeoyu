@@ -110,6 +110,11 @@ const commandKeys: Record<keyof typeof labels, TranslationKey> = {
 };
 
 /** Native routes stable IDs; product surfaces expose human-readable commands. */
+export const productCommandIds = [
+  ...Object.keys(labels),
+  ...Array.from({ length: 9 }, (_, index) => `tab.activate.${index + 1}`),
+];
+
 export class CommandRegistry {
   private commands = new Map<string, () => void>();
   register(id: string, handler: () => void) {

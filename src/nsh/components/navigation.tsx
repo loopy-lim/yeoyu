@@ -635,10 +635,11 @@ export function NewTabPage(props: {
 
 export function BrowserContentMenu(props: {
   request: ContentContextRequest | null;
-  sourcePrivate: boolean;
   onClose: () => void;
-  onOpenNewTab: (url: string, privateTab: boolean) => void;
-  onOpenSplit: (url: string) => void;
+  onError: (message: string) => void;
+  onOpenNewTab: (tabId: string, url: string, privateTab: boolean) => void;
+  onOpenSplit: (tabId: string, url: string) => void;
+  onPreview: (tabId: string, url: string) => void;
   onDownload: (tabId: string, url: string) => void;
 }) {
   const { t } = useI18n();
@@ -649,43 +650,53 @@ export function BrowserContentMenu(props: {
     const list: MenuItem[] = [];
     const link = req.linkUri ?? req.linkUrl;
     const img = req.imageUri ?? req.imageUrl;
+    const consume = (target: "link" | "image", action: (url: string) => void | Promise<unknown>) => () => {
+      void nshPlatform.consumeContentContext(req.requestId, target).then(url => {
+        if (url) return action(url);
+      }).catch(error => props.onError(String(error)));
+    };
     if (link) {
       list.push(
         {
           id: "open-tab",
           label: t("content.open", { target: "link" }),
           icon: "plus",
-          onPress: () => props.onOpenNewTab(link, props.sourcePrivate),
+          onPress: consume("link", url => props.onOpenNewTab(req.tabId, url, false)),
         },
         {
           id: "open-private",
           label: t("content.privateOpen"),
           icon: "private",
-          onPress: () => props.onOpenNewTab(link, true),
+          onPress: consume("link", url => props.onOpenNewTab(req.tabId, url, true)),
+        },
+        {
+          id: "preview",
+          label: t("content.preview"),
+          onPress: consume("link", url => props.onPreview(req.tabId, url)),
         },
         {
           id: "open-split",
           label: t("content.split"),
           icon: "split",
-          onPress: () => props.onOpenSplit(link),
+          onPress: consume("link", url => props.onOpenSplit(req.tabId, url)),
         },
         {
           id: "copy-link",
           label: t("content.copy", { target: "link" }),
           icon: "copy",
-          onPress: () => nshPlatform.copyToClipboard(link),
+          onPress: consume("link", url => nshPlatform.copyToClipboard(url)),
         },
         {
           id: "share-link",
           label: t("content.share", { target: "link" }),
           icon: "external",
-          onPress: () => void nshPlatform.shareUrl(link),
+          onPress: consume("link", url => nshPlatform.shareUrl(url)),
         },
         {
           id: "download-link",
           label: t("content.download", { target: "link" }),
           icon: "download",
-          onPress: () => props.onDownload(req.tabId, link),
+          onPress: consume("link", url => props.onDownload(req.tabId, url)),
         }
       );
     }
@@ -696,13 +707,13 @@ export function BrowserContentMenu(props: {
           label: t("content.open", { target: "image" }),
           icon: "external",
           dividerBefore: list.length > 0,
-          onPress: () => props.onOpenNewTab(img, props.sourcePrivate),
+          onPress: consume("image", url => props.onOpenNewTab(req.tabId, url, false)),
         },
         {
           id: "download-image",
           label: t("content.download", { target: "image" }),
           icon: "download",
-          onPress: () => props.onDownload(req.tabId, img),
+          onPress: consume("image", url => props.onDownload(req.tabId, url)),
         }
       );
     }

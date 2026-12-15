@@ -1,4 +1,4 @@
-import { cleanup, computed, effect, signal, View, Text } from "nsh";
+import { cleanup, computed, effect, Image, Scroll, signal, View, Text } from "nsh";
 import { nshController } from "@/app/lib/nshControllerRuntime";
 import { NEW_TAB_URL } from "@/domains/tabs/constants/tabDefaults";
 import type { Snapshot } from "@/shared/core/types";
@@ -13,7 +13,7 @@ import { nshPlatform } from "@/shared/platform/lib/nshPlatform";
 import { createBrowserPreferences } from "../hooks/useBrowserPreferences";
 import { createConsentPermissions } from "../hooks/useConsentPermissions";
 import { I18nProvider, useI18n } from "../ui/i18n";
-import { IconButton } from "../ui/primitives";
+import { DialogCard, DialogHeader, IconButton, ModalOverlay, UiButton } from "../ui/primitives";
 import { ThemeScope } from "../ui/theme";
 import { AddressBox, AddressTrigger, FindBar, LoadBar } from "./navigation";
 import { PermissionDialog } from "./dialogs";
@@ -100,6 +100,56 @@ export function YeoyuWindow(props: { windowId: string; initialTabId?: string | n
   });
 
   const activeUrl = computed(() => nav()?.url ?? currentTab()?.url ?? NEW_TAB_URL);
+  const tabsOpen = signal(false);
+  const switchFailed = signal(false);
+  const switching = signal(false);
+  const preview = signal<{ id: string; url: string; image: string; scope: string } | null>(null);
+  const space = () => currentTab()?.favorite ? snapshot()?.activeWorkspaceId : currentTab()?.workspaceId;
+  const scope = () => JSON.stringify([tabId(), space(), snapshot()?.workspaces.find(ws => ws.id === space())?.contextKey, !!currentTab()?.private]);
+  const candidates = computed(() => snapshot()?.tabs.filter(tab => currentTab() && !tab.panel && !tab.suspended &&
+    !!tab.private === !!currentTab()?.private && (tab.favorite ? snapshot()?.activeWorkspaceId : tab.workspaceId) === space()) ?? []);
+  const mirror = computed(() => {
+    const value = preview();
+    return value?.scope === scope() && candidates().some(tab => tab.id === value.id && tab.url === value.url) ? value.image : null;
+  });
+  let ticket = 0;
+  const closeTabs = () => {
+    if (switching()) return;
+    ticket++;
+    tabsOpen.set(false);
+    switchFailed.set(false);
+    preview.set(null);
+  };
+  const selectTab = async (id: string) => {
+    const target = candidates().find(tab => tab.id === id);
+    if (!target || switching() || !nshPlatform.bindWindowTabFor) return;
+    if (id === tabId()) { closeTabs(); return; }
+    const request = ++ticket;
+    const source = scope();
+    tabsOpen.set(true);
+    switchFailed.set(false);
+    preview.set(null);
+    try {
+      const image = await nshPlatform.visibleWindowPreview?.(props.windowId, id);
+      if (request !== ticket || source !== scope() || !candidates().some(tab => tab.id === id && tab.url === target.url)) return;
+      if (image) {
+        if (!target.private) preview.set({ id, image, url: target.url, scope: source });
+        return;
+      }
+      switching.set(true);
+      await nshPlatform.bindWindowTabFor(props.windowId, id);
+      nav.set(null);
+      progress.set({ loading: false, progress: 0 });
+      findOpen.set(false);
+      findResult.set(null);
+      tabId.set(id);
+      tabsOpen.set(false);
+    } catch {
+      if (request === ticket) switchFailed.set(true);
+    } finally {
+      if (request === ticket) switching.set(false);
+    }
+  };
 
   effect(() => {
     const id = tabId();
@@ -124,6 +174,13 @@ export function YeoyuWindow(props: { windowId: string; initialTabId?: string | n
           privateTab={Boolean(currentTab()?.private)}
           prefs={prefs}
           snapshot={snapshot()}
+          candidates={candidates()}
+          tabsOpen={tabsOpen()}
+          mirror={mirror()}
+          switchFailed={switchFailed()}
+          onOpenTabs={() => tabsOpen.set(true)}
+          onCloseTabs={closeTabs}
+          onSelectTab={id => void selectTab(id)}
           addressOpen={addressOpen()}
           findOpen={findOpen()}
           findResult={findResult()}
@@ -132,6 +189,7 @@ export function YeoyuWindow(props: { windowId: string; initialTabId?: string | n
             surfaceRef = ref;
           }}
           onNavigation={(ev) => {
+            if (ev.tabId !== tabId()) return;
             nav.set(ev);
             if (ev.tabId) {
               void nshController.navigated(ev);
@@ -186,6 +244,13 @@ function WindowChrome(props: {
   onCloseFind: () => void;
   onDecidePermission: (allow: boolean, remember: boolean) => void;
   onCloseWindow: () => void;
+  candidates: Snapshot["tabs"];
+  tabsOpen: boolean;
+  mirror: string | null;
+  switchFailed: boolean;
+  onOpenTabs: () => void;
+  onCloseTabs: () => void;
+  onSelectTab: (id: string) => void;
 }) {
   const { t } = useI18n();
   return (
@@ -217,6 +282,7 @@ function WindowChrome(props: {
           onPress={props.onOpenAddress}
           onReload={props.onReload}
         />
+        <IconButton testID="window-tabs" label={t("window.tabs")} icon="tabs" onPress={props.onOpenTabs} />
         <IconButton label={t("find.inPage")} icon="search" onPress={props.onToggleFind} />
         <IconButton label={t("common.close")} icon="close" onPress={props.onCloseWindow} />
       </View>
@@ -264,15 +330,27 @@ function WindowChrome(props: {
         remoteSuggestions={props.prefs.ui().remoteSuggestions}
         activeTab={props.tabId ? { id: props.tabId, private: props.privateTab } : null}
         sources={() => ({
-          favorites: (props.snapshot?.tabs ?? []).filter((t) => t.favorite),
-          tabs: props.snapshot?.tabs ?? [],
+          favorites: props.candidates.filter(tab => tab.favorite),
+          tabs: props.candidates,
           bookmarks: props.snapshot?.bookmarks ?? [],
           history: [],
         })}
         onSubmitUrl={props.onNavigateUrl}
-        onSelectTab={() => undefined}
+        onSelectTab={props.onSelectTab}
         onClose={props.onCloseAddress}
       />
+      <ModalOverlay open={props.tabsOpen} onClose={props.onCloseTabs}>
+        <DialogCard variant="editor">
+          <DialogHeader title={<Text class="text-title text-ink">{t("window.tabs")}</Text>} closeLabel={t("common.close")} onClose={props.onCloseTabs} />
+          <Scroll class="max-h-[280px]" contentClass="gap-1">
+            <Each of={props.candidates} key={tab => tab.id}>
+              {tab => <UiButton label={tab().customTitle || tab().title || tab().url} variant={tab().id === props.tabId ? "primary" : "default"} onPress={() => props.onSelectTab(tab().id)} />}
+            </Each>
+          </Scroll>
+          <If when={props.mirror}>{image => <Image src={image()} style={{ width: "100%", height: 180, opacity: 0.72 }} />}</If>
+          <If when={props.switchFailed}><Text class="text-body text-error-ink">{t("window.tabInUse")}</Text></If>
+        </DialogCard>
+      </ModalOverlay>
       <PermissionDialog prompt={props.prompt} onDecide={props.onDecidePermission} />
     </View>
   );

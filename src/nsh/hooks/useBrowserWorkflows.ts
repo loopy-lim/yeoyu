@@ -86,6 +86,7 @@ export function createBrowserWorkflows(options: {
   onExternalLink: (url: string, requestId: string) => Promise<void>;
   onNewWindow: (req: NewWindowPayload) => void;
   onCommand: (command: string) => void;
+  onPreview: (tabId: string, url: string) => void;
   onInputKey?: (key: string) => void;
   onFocusTab?: (tabId: string) => void;
   onCloseTab?: (tabId: string) => void;
@@ -109,7 +110,6 @@ export function createBrowserWorkflows(options: {
   });
   const textScale = signal<number>(1);
   const windowFocused = signal<boolean>(true);
-  const linkPreviewUrl = signal<string | null>(null);
 
   const toolsStore = new BrowserToolsStore(
     async (next) => {
@@ -262,8 +262,14 @@ export function createBrowserWorkflows(options: {
           imageUrl: imageUri,
         });
       }),
-      onHostEvent<{ linkUri?: string; url?: string }>("BrowserLinkPreview", (ev) => {
-        linkPreviewUrl.set(ev?.linkUri || ev?.url || null);
+      onHostEvent<{ tabId: string; requestId: string; trigger: string }>("BrowserLinkPreview", (ev) => {
+        if (!ev?.tabId || !ev.requestId) return;
+        const eligible = () => options.snapshot()?.tabs.some(tab => tab.id === ev.tabId && !tab.suspended && !tab.panel &&
+          (ev.trigger === "alt" || (ev.trigger === "cross-site" && (tab.favorite || tab.pinned))));
+        if (!eligible()) return;
+        void nshPlatform.consumeContentContext(ev.requestId, "link").then(url => {
+          if (url && eligible()) options.onPreview(ev.tabId, url);
+        }).catch(error => options.onError?.(String(error)));
       }),
       onHostEvent("BrowserDownloadsChanged", () => {
         void refreshDownloads();
@@ -347,6 +353,5 @@ export function createBrowserWorkflows(options: {
     refreshDownloads,
     textScale,
     windowFocused,
-    linkPreviewUrl,
   };
 }

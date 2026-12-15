@@ -12,8 +12,8 @@ Check [GitHub Releases](https://github.com/loopy-lim/yeoyu/releases) for the tes
 | --- | --- |
 | Spaces | Pin tabs or organize them in folders. Select several tabs to close or move them. A custom tab name clears when you navigate to a different address. Opt in to archive inactive tabs after 1, 7 or 30 days. |
 | New tab | Keep up to 12 site shortcuts alongside a clock and themed background. Quick Open appears above the dashboard. |
-| Split View | Show up to four tabs from the same Space and browsing mode. [Saved groups](learn.md) hold two tabs. |
-| Web panels | Choose **+ → Add current site as a panel** in the sidebar. Press and hold to reorder. Panels survive restarts but don't participate in tab switching, split rotation, pins, favorites, or tab uploads. |
+| Split View | Show up to four tabs from the same Space and browsing mode. [Saved groups](learn.md) hold two to four non-private tabs. |
+| Web panels | Press and hold a regular web tab in the sidebar and choose **Add current site as a panel**. Panels survive restarts but don't participate in tab switching, split rotation, pins, favorites, or tab uploads. |
 | Windows | A regular tab visible in another window appears as a still preview rather than a second live session. |
 
 ## Pages and Android
