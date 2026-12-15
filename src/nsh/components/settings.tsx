@@ -47,6 +47,7 @@ import {
 } from "@/domains/workspaces/lib/sidebarSizing";
 import type { SyncStoreState } from "@/domains/sync/lib/syncStore";
 import { isDesktop } from "@/shared/platform/lib/desktopPages";
+import { desktopHost } from "@/shared/platform/lib/desktopHost";
 import { nshPlatform, nshPortableFiles } from "@/shared/platform/lib/nshPlatform";
 import type {
   BrowserExtensionsState,
@@ -214,9 +215,14 @@ export function SettingsDialog(props: {
     { id: "advanced", title: t("category.advanced"), keywords: "memory archive boosts commands keyboard" },
   ];
 
+  const openFirefox = (action: "page" | "addons" | "translations") => {
+    if (!props.activeTabId || props.activePrivate) return;
+    void desktopHost().openFirefox(props.activeTabId, action).catch(error => props.onError(String(error)));
+  };
+
   const visibleSections = () => {
     const q = query().trim().toLowerCase();
-    const available = sections().filter(section => !isDesktop || !["extensions", "website", "permissions", "privacy", "media"].includes(section.id));
+    const available = sections().filter(section => !isDesktop || !["website", "permissions", "privacy", "media"].includes(section.id));
     if (!q) return available;
     return available.filter(
       (s) => s.title.toLowerCase().includes(q) || s.keywords.includes(q)
@@ -632,7 +638,18 @@ export function SettingsDialog(props: {
               </Card>
             </If>
 
-            <If when={section() === "extensions"}>
+            <If when={isDesktop && section() === "extensions"}>
+              <Card class="p-3.5 gap-3">
+                <Text class="text-title text-ink">Firefox</Text>
+                <Text class="text-body text-ink-muted">{t("firefox.detail")}</Text>
+                <If when={!props.activePrivate && props.activeTabId} else={<Text class="text-body text-ink">{t("firefox.private")}</Text>}>
+                  <UiButton testID="firefox-page" disabled={!currentOrigin()} label={t("firefox.open")} onPress={() => openFirefox("page")} />
+                  <UiButton testID="firefox-addons" label={t("firefox.addons")} onPress={() => openFirefox("addons")} />
+                  <UiButton label={t("firefox.translations")} onPress={() => openFirefox("translations")} />
+                </If>
+              </Card>
+            </If>
+            <If when={!isDesktop && section() === "extensions"}>
               <Card class="p-3.5 gap-3">
                 <View class="flex-row gap-2">
                   <Input
@@ -790,7 +807,7 @@ export function SettingsDialog(props: {
                   <If when={!props.syncAvailable}><Text class="text-body text-ink-muted">{t("sync.unavailable")}</Text></If>
                   <If when={props.syncState.connection === "disconnected"}>
                     <UiButton
-                      label={t("sync.connect")}
+                      testID="sync-connect" label={t("sync.connect")}
                       variant="primary"
                       disabled={!props.syncAvailable}
                       onPress={props.onSyncConnect}

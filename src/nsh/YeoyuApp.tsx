@@ -46,6 +46,7 @@ import {
   type Navigation,
 } from "@/shared/platform/component/NshBrowserSurface";
 import { onHostEvent } from "@/shared/platform/lib/nshHost";
+import { desktopHost } from "@/shared/platform/lib/desktopHost";
 import { nshPlatform } from "@/shared/platform/lib/nshPlatform";
 import { phoneSize, size } from "@/shared/ui/constants/theme";
 import { createBrowserExtensions } from "./hooks/useBrowserExtensions";
@@ -1123,6 +1124,7 @@ function MainShell(props: MainShellProps) {
     if (tab.homeUrl) list.push({ id: "reset", label: t("command.resetTab"), onPress: () => props.run(nshController.reset(tab.id)) });
     list.push({ id: "duplicate", label: t("chrome.duplicateTab"), onPress: () => props.run(nshController.createTab(tab.url, props.activeWorkspace?.id, { private: !!tab.private })) });
     if (!tab.private && /^https?:\/\//i.test(tab.url)) {
+      if (isDesktop) list.push({ id: "firefox", label: t("firefox.open"), onPress: () => props.run(desktopHost().openFirefox(tab.id, "page")) });
       list.push({ id: "panel", label: t("chrome.addPanel"), onPress: () => props.run(nshController.createPanelTab(tab.url).then(openPanel)) });
     }
     if (!tab.private && !tab.favorite) {

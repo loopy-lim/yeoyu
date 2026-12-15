@@ -14,6 +14,21 @@ test("Linux opens the desktop surface and dispatches browser shortcuts", async (
   await app.waitFor("id:address-input");
 });
 
+test("desktop Firefox login is isolated from browser tabs and can be cancelled", async () => {
+  const app = await open("../App.tsx", { platform: "linux", width: 1200, height: 800 });
+  await app.waitFor("id:sidebar-settings-btn");
+  await app.press("id:sidebar-settings-btn");
+  await app.press("id:settings-nav-extensions");
+  await app.waitFor("id:firefox-addons");
+  await app.press("id:settings-nav-sync");
+  await app.press("id:sync-connect");
+  await app.waitFor("id:firefox-login-page");
+  expect(app.window("firefox-login").state()?.visible).toBe(true);
+  await app.window("firefox-login").pressClose();
+  await app.waitFor("id:sync-connect");
+  expect(app.window("firefox-login").state()).toBe(null);
+});
+
 test("tablet browser boots, creates tabs, navigates, collapses sidebar, creates Space, and opens settings", async () => {
   const app = await open("../App.tsx", {
     width: 1100,

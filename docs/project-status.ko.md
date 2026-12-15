@@ -10,7 +10,13 @@
 
 `bun run desktop`으로 실행합니다. Linux에서는 GTK4와 WebKitGTK 6.0이 필요합니다. 각 운영체제에서 `bun run package:linux`, `bun run package:macos`, `bun run package:windows` 중 하나로 패키지를 만듭니다. Linux에서 페이지 이동, 탭 전환, 찾기·확대, 보조 창, 분할과 크기 조절, 재실행 후 주소 복원을 확인했습니다. macOS와 Windows는 CI에서 패키징과 기본 창 조작을 검사합니다.
 
-데스크톱은 GeckoView 대신 NSH WebView를 사용합니다. 첫 Space의 일반 탭만 브라우저 저장소를 공유합니다. 다른 Space와 비공개 탭은 탭마다 임시 웹뷰를 씁니다. 같은 창에서 일반 탭을 전환하면 열어 본 페이지를 유지하지만, 창을 옮기거나 웹뷰를 닫으면 임시 로그인과 뒤로 가기 기록이 사라질 수 있습니다. Android의 Space별 영구 로그인, Gecko 확장, 번역과 Firefox Sync는 데스크톱에서 지원하지 않습니다. 아래 표는 Android 기준입니다.
+데스크톱은 GeckoView 대신 NSH WebView를 사용합니다. 첫 Space의 일반 탭만 브라우저 저장소를 공유합니다. 다른 Space와 비공개 탭은 탭마다 임시 웹뷰를 씁니다. 같은 창에서 일반 탭을 전환하면 열어 본 페이지를 유지하지만, 창을 옮기거나 웹뷰를 닫으면 임시 로그인과 뒤로 가기 기록이 사라질 수 있습니다. 여유 탭 안에서는 Gecko 확장과 Firefox 번역이 동작하지 않습니다.
+
+**설정 → 확장 기능**에서 설치된 Firefox를 별도 창으로 열 수 있습니다. Space마다 영구 프로필을 따로 사용합니다. 일반 탭의 HTTP(S) 주소만 전달하며 여유의 쿠키는 복사하지 않습니다. 번역하려면 열린 Firefox 메뉴에서 페이지 번역을 선택하세요. Linux에서 두 Space의 쿠키가 섞이지 않고 Firefox를 재시작해도 쿠키가 유지되는지, 확장 관리 화면과 번역 설정이 열리는지 확인했습니다. Space를 삭제해도 운영체제 로컬 데이터 폴더 아래 `ll3.kr.yeoyu/firefox`에 프로필이 남습니다. 데이터를 지우려면 Space를 삭제하기 전에 Firefox에서 삭제하세요.
+
+**Firefox Sync**는 별도 비공개 로그인 창과 운영체제 자격 증명 저장소(Linux Secret Service, macOS 키체인, Windows 자격 증명 관리자)를 사용합니다. 여유를 연결하는 기능이며 별도 Firefox 프로필은 연결하지 않습니다. Linux에서 Mozilla 로그인 화면을 확인하고 자동 테스트로 콜백 검증과 취소를 확인했습니다. 실제 계정 동기화는 아직 검증하지 않았습니다.
+
+아래 표는 Android 기준입니다.
 
 ## 탭과 화면
 
