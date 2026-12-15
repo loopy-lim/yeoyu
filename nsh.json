@@ -14,9 +14,11 @@
   },
   "capabilities": {
     "network": { "hosts": ["*"] },
+    "webview": { "hosts": ["*"] },
     "clipboard": true,
     "statusBar": true,
     "application": true,
+    "windows": true,
     "openUrl": { "schemes": ["http", "https", "mailto", "tel"] },
     "host": ["yeoyu.*", "runtime.*", "data.*", "extensions.*"]
   },

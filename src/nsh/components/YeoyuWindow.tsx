@@ -1,10 +1,13 @@
-import { cleanup, computed, effect, Image, Scroll, signal, View, Text } from "nsh";
+import { cleanup, computed, effect, Image, Scroll, signal, View, Text, windowSize } from "nsh";
+import { Window } from "nsh/desktop";
+import { claimDesktopTab, desktopWindowTabs, readerCommands } from "../desktopWindows";
 import { nshController } from "@/app/lib/nshControllerRuntime";
 import { NEW_TAB_URL } from "@/domains/tabs/constants/tabDefaults";
 import type { Snapshot } from "@/shared/core/types";
 import {
   BrowserSurface,
   BrowserSurfaceCommands,
+  isDesktop,
   type BrowserSurfaceRef,
   type Navigation,
 } from "@/shared/platform/component/NshBrowserSurface";
@@ -53,7 +56,7 @@ export function YeoyuWindow(props: { windowId: string; initialTabId?: string | n
         }
         if (target) {
           tabId.set(target);
-          await nshPlatform.bindWindowTabFor?.(props.windowId, target).catch(() => undefined);
+          if (!isDesktop) await nshPlatform.bindWindowTabFor?.(props.windowId, target).catch(() => undefined);
         }
       })
       .catch(() => undefined);
@@ -99,6 +102,26 @@ export function YeoyuWindow(props: { windowId: string; initialTabId?: string | n
     return snap.tabs.find((t) => t.id === id) ?? null;
   });
 
+  const closeWindow = () => {
+    if (isDesktop) Window.get(props.windowId)?.close();
+    else void nshPlatform.closeWindowFor?.(props.windowId);
+  };
+  effect(() => {
+    if (isDesktop && snapshot() && (!currentTab() || currentTab()?.suspended || snapshot()?.activeTabId === tabId())) closeWindow();
+  });
+  if (isDesktop) {
+    readerCommands.set(props.windowId, command => {
+      switch (command) {
+        case "location.focus": addressOpen.set(true); break;
+        case "find.open": findOpen.set(true); break;
+        case "browser.back": BrowserSurfaceCommands.goBack(surfaceRef); break;
+        case "browser.forward": BrowserSurfaceCommands.goForward(surfaceRef); break;
+        case "browser.reload": BrowserSurfaceCommands.reload(surfaceRef); break;
+        case "tab.close": closeWindow(); break;
+      }
+    });
+    cleanup(() => readerCommands.delete(props.windowId));
+  }
   const activeUrl = computed(() => nav()?.url ?? currentTab()?.url ?? NEW_TAB_URL);
   const tabsOpen = signal(false);
   const switchFailed = signal(false);
@@ -107,6 +130,7 @@ export function YeoyuWindow(props: { windowId: string; initialTabId?: string | n
   const space = () => currentTab()?.favorite ? snapshot()?.activeWorkspaceId : currentTab()?.workspaceId;
   const scope = () => JSON.stringify([tabId(), space(), snapshot()?.workspaces.find(ws => ws.id === space())?.contextKey, !!currentTab()?.private]);
   const candidates = computed(() => snapshot()?.tabs.filter(tab => currentTab() && !tab.panel && !tab.suspended &&
+    (!isDesktop || tab.id === tabId() || (tab.id !== snapshot()?.activeTabId && !desktopWindowTabs().includes(tab.id))) &&
     !!tab.private === !!currentTab()?.private && (tab.favorite ? snapshot()?.activeWorkspaceId : tab.workspaceId) === space()) ?? []);
   const mirror = computed(() => {
     const value = preview();
@@ -130,14 +154,15 @@ export function YeoyuWindow(props: { windowId: string; initialTabId?: string | n
     switchFailed.set(false);
     preview.set(null);
     try {
-      const image = await nshPlatform.visibleWindowPreview?.(props.windowId, id);
+      const image = isDesktop ? null : await nshPlatform.visibleWindowPreview?.(props.windowId, id);
       if (request !== ticket || source !== scope() || !candidates().some(tab => tab.id === id && tab.url === target.url)) return;
       if (image) {
         if (!target.private) preview.set({ id, image, url: target.url, scope: source });
         return;
       }
       switching.set(true);
-      await nshPlatform.bindWindowTabFor(props.windowId, id);
+      if (isDesktop) claimDesktopTab(props.windowId, id);
+      else await nshPlatform.bindWindowTabFor(props.windowId, id);
       nav.set(null);
       progress.set({ loading: false, progress: 0 });
       findOpen.set(false);
@@ -166,7 +191,8 @@ export function YeoyuWindow(props: { windowId: string; initialTabId?: string | n
       <ThemeScope theme={prefs.theme}>
         <WindowChrome
           windowId={props.windowId}
-          tabId={tabId()}
+          tabId={isDesktop ? currentTab()?.id ?? null : tabId()}
+          workspaceId={space()}
           url={activeUrl()}
           nav={nav()}
           loading={progress().loading}
@@ -186,11 +212,12 @@ export function YeoyuWindow(props: { windowId: string; initialTabId?: string | n
           findResult={findResult()}
           prompt={consent.activePrompt()?.tabId === tabId() ? consent.activePrompt() : null}
           onSurfaceRef={(ref) => {
-            surfaceRef = ref;
+            surfaceRef = ref ?? undefined;
           }}
           onNavigation={(ev) => {
             if (ev.tabId !== tabId()) return;
             nav.set(ev);
+            if (isDesktop) progress.set({ loading: ev.loading, progress: 0 });
             if (ev.tabId) {
               void nshController.navigated(ev);
             }
@@ -211,7 +238,7 @@ export function YeoyuWindow(props: { windowId: string; initialTabId?: string | n
           onToggleFind={() => findOpen.update((v) => !v)}
           onCloseFind={() => findOpen.set(false)}
           onDecidePermission={(allow, remember) => void consent.decidePrompt(allow, remember)}
-          onCloseWindow={() => void nshPlatform.closeWindowFor?.(props.windowId)}
+          onCloseWindow={closeWindow}
         />
       </ThemeScope>
     </I18nProvider>
@@ -226,13 +253,14 @@ function WindowChrome(props: {
   loading: boolean;
   progress: number;
   privateTab: boolean;
+  workspaceId: string | undefined;
   prefs: ReturnType<typeof createBrowserPreferences>;
   snapshot: Snapshot | null;
   addressOpen: boolean;
   findOpen: boolean;
   findResult: { tabId: string; current: number; total: number } | null;
   prompt: ReturnType<typeof createConsentPermissions>["activePrompt"] extends () => infer R ? R : never;
-  onSurfaceRef: (ref: BrowserSurfaceRef) => void;
+  onSurfaceRef: (ref: BrowserSurfaceRef | null) => void;
   onNavigation: (ev: Navigation) => void;
   onBack: () => void;
   onForward: () => void;
@@ -255,8 +283,9 @@ function WindowChrome(props: {
   const { t } = useI18n();
   return (
     <View
-      class="flex-1 bg-chrome"
+      class={isDesktop ? "bg-chrome" : "flex-1 bg-chrome"}
       style={{
+        ...(isDesktop ? Window.get(props.windowId)?.state()?.contentBounds.size ?? windowSize() : {}),
         paddingTop: "env(safe-area-inset-top)",
         paddingBottom: "env(safe-area-inset-bottom)",
       }}
@@ -301,6 +330,7 @@ function WindowChrome(props: {
               ref={props.onSurfaceRef}
               tabId={id()}
               initialUrl={props.url}
+              privateTab={props.privateTab} workspaceId={props.workspaceId}
               active
               canEdgeBack={Boolean(props.nav?.canGoBack)}
               canEdgeForward={Boolean(props.nav?.canGoForward)}

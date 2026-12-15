@@ -148,6 +148,7 @@ const en = {
   "appearance.sidebarWidthDetail":
     "Drag the sidebar edge to resize it; use these buttons for fine adjustment.",
   "appearance.fittedWidth": "{{width}}dp saved; fitted to leave room for pages",
+  "appearance.compactMode": "Compact mode on wide screens",
   "appearance.hideStatus": "Hide status bar",
   "appearance.hideStatusDetail":
     "Hide the top status bar; keep Android Home visible",
@@ -1177,6 +1178,7 @@ const ko: { [K in keyof typeof en]: string } = {
     "사이드바 가장자리를 끌어 크기를 바꾸거나 버튼으로 세밀하게 조절하세요.",
   "appearance.fittedWidth":
     "{{width}}dp로 저장됨; 페이지 공간을 확보하도록 맞췄습니다",
+  "appearance.compactMode": "넓은 화면에서 컴팩트 모드 사용",
   "appearance.hideStatus": "상태 표시줄 숨기기",
   "appearance.hideStatusDetail":
     "위쪽 상태 표시줄만 숨기고 Android 홈 바는 표시합니다",

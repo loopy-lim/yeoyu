@@ -1,4 +1,4 @@
-import { cleanup, computed, effect, lifecycle, signal, type Accessor } from "nsh";
+import { cleanup, computed, effect, lifecycle, platform, signal, type Accessor } from "nsh";
 import type { BrowserController } from "@/app/lib/BrowserController";
 import { history } from "@/domains/navigation/lib/history";
 import { decodeBase64Url } from "@/domains/sync/lib/base64";
@@ -47,7 +47,7 @@ export function createFirefoxSync(options: {
   } | null>(null);
 
   const available = Boolean(
-    nshPlatform.httpRequest &&
+    platform.os === "android" && nshPlatform.httpRequest &&
       nshPlatform.readSyncSecrets &&
       nshPlatform.saveSyncSecrets &&
       nshPlatform.clearSyncSecrets &&

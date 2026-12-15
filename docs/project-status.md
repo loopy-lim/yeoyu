@@ -6,6 +6,12 @@ Yeoyu runs on **Android 8 or newer** and targets landscape tablets. The `ios/` d
 
 Check [GitHub Releases](https://github.com/loopy-lim/yeoyu/releases) for the tests performed on a particular APK. This page describes the source on `main`.
 
+## Experimental desktop builds
+
+Run `bun run desktop`. Linux requires GTK4 and WebKitGTK 6.0. Package on the target OS with `bun run package:linux`, `bun run package:macos`, or `bun run package:windows`. Linux testing covered navigation, switching tabs, find, zoom, secondary windows, dragging to split and resize, and restoring the last URL on restart. CI checks packaging and basic window interaction on macOS and Windows.
+
+Desktop uses NSH WebView instead of GeckoView. Only regular tabs in the original Space share persistent website data. Private tabs and other Spaces use isolated, temporary web views. Switching between regular tabs in the same window keeps visited pages mounted. Moving a tab to another window or closing its view can discard temporary logins and back history. Persistent per-Space logins, Gecko extensions, translation, and Firefox Sync aren't supported on desktop. The following sections describe Android.
+
 ## Tabs and layout
 
 | Feature | Behavior and limits |

@@ -7,8 +7,13 @@ import {
   Text,
   View,
   windowSize,
+  type ViewRef,
 } from "nsh";
 import { BackHandler } from "nsh/mobile";
+import { Menu, Window } from "nsh/desktop";
+import { claimDesktopTab, desktopWindowTabs, focusDesktopTab, releaseDesktopTab } from "./desktopWindows";
+import { YeoyuWindow } from "./components/YeoyuWindow";
+import { desktopMenu } from "./desktopMenu";
 import { nshController } from "@/app/lib/nshControllerRuntime";
 import { history, type HistoryEntry } from "@/domains/navigation/lib/history";
 import { CommandRegistry, productCommandIds } from "@/domains/settings/lib/commandRegistry";
@@ -25,14 +30,18 @@ import {
 } from "@/domains/workspaces/lib/sidebarModel";
 import {
   clampSplitRatio,
+  commitSplitDrop,
+  dropZoneAt,
   paneIds,
   type SplitLayout,
 } from "@/domains/workspaces/lib/splitLayout";
+import { SplitDivider } from "./components/SplitDivider";
 import { sidebarSizing } from "@/domains/workspaces/lib/sidebarSizing";
 import type { SplitGroup, Snapshot, Tab } from "@/shared/core/types";
 import {
   BrowserSurface,
   BrowserSurfaceCommands,
+  isDesktop,
   type BrowserSurfaceRef,
   type Navigation,
 } from "@/shared/platform/component/NshBrowserSurface";
@@ -125,7 +134,7 @@ export function YeoyuApp() {
     void promise.catch(reportError);
   };
 
-  const windowTabs = createWindowTabs();
+  const windowTabs = isDesktop ? desktopWindowTabs : createWindowTabs();
 
   const workflows = createBrowserWorkflows({
     snapshot,
@@ -508,7 +517,27 @@ export function YeoyuApp() {
     }));
   };
 
+  let nextWindow = 0;
+  const openWindow = async (id: string | null) => {
+    if (!isDesktop) return nshPlatform.openInNewWindow?.(id);
+    if (!id || focusDesktopTab(id) || littleArcTabId()) return;
+    const next = await nshController.replaceWindowTab(id, snapshot()?.activeTabId ?? null);
+    if (!next || next.activeTabId === id) return;
+    split.set(null);
+    const windowId = `reader-${++nextWindow}`;
+    claimDesktopTab(windowId, id);
+    try {
+      const reader = Window.open(() => <YeoyuWindow windowId={windowId} initialTabId={id} />,
+        { id: windowId, title: "Yeoyu", defaultSize: { width: 960, height: 720 } });
+      reader.on("close", () => releaseDesktopTab(windowId));
+    } catch (error) {
+      releaseDesktopTab(windowId);
+      throw error;
+    }
+  };
+
   const selectTab = (id: string) => {
+    if (isDesktop && focusDesktopTab(id)) return;
     const layout = liveSplit();
     if (layout && !paneIds(layout).includes(id)) split.set(null);
     focusedPaneId.set(id);
@@ -599,8 +628,13 @@ export function YeoyuApp() {
           );
         }
         break;
+      case "compact.toggle":
+        phoneDrawerOpen.set(false);
+        prefs.update({ type: "toggleCompactMode" });
+        break;
       case "sidebar.toggle":
-        prefs.update({ type: "toggleSidebar" });
+        if (prefs.ui().compactMode || compact()) phoneDrawerOpen.set(!phoneDrawerOpen());
+        else prefs.update({ type: "toggleSidebar" });
         break;
       case "toolbar.toggle":
         prefs.update({ type: "toggleToolbar" });
@@ -682,7 +716,7 @@ export function YeoyuApp() {
         settingsOpen.set(true);
         break;
       case "window.new":
-        run(nshPlatform.openInNewWindow?.(id) ?? Promise.resolve());
+        run(openWindow(id));
         break;
       default:
         break;
@@ -690,6 +724,14 @@ export function YeoyuApp() {
   };
 
   for (const id of productCommandIds) registry.register(id, () => executeCommand(id));
+
+  if (isDesktop) {
+    effect(() => {
+      const bindings = snapshot()?.keyBindings ?? [];
+      Menu.setApplicationMenu(desktopMenu(registry, prefs.language(), bindings));
+      cleanup(() => Menu.setApplicationMenu(null));
+    });
+  }
 
   const compact = computed(() => windowSize().width < COMPACT_WIDTH_THRESHOLD);
   const tierSizes = computed(() => (compact() ? phoneSize : size));
@@ -825,6 +867,8 @@ export function YeoyuApp() {
             showSplit({ first, second, ratio: 0.5, orientation: "horizontal" }, second);
           }}
           onSplitWithUrl={splitUrl}
+          onOpenWindow={id => run(openWindow(id))}
+          onShowSplit={showSplit}
           onSplitWithTab={(second, orientation) => {
             const first = activeTabId();
             if (first) showSplit({ first, second, orientation, ratio: 0.5 }, second);
@@ -865,7 +909,7 @@ export function YeoyuApp() {
           onReload={() => {
             const id = activeTabId();
             if (!id) return;
-            if (workflows.progress()[id]?.loading) {
+            if (workflows.progress()[id]?.loading ?? navMap()[id]?.loading) {
               BrowserSurfaceCommands.stop(surfaceRefs.get(id));
             } else {
               BrowserSurfaceCommands.reload(surfaceRefs.get(id));
@@ -973,6 +1017,8 @@ interface MainShellProps {
   onResize: (cross: boolean, delta: number) => void;
   onDetach: (id: string) => void;
   onRenameTab: (tab: Tab) => void;
+  onOpenWindow: (id: string) => void;
+  onShowSplit: (layout: SplitLayout, focus: string) => void;
   onSplitWithTab: (tabId: string, orientation: "horizontal" | "vertical") => void;
   onCloseSplit: () => void;
   onFocusPane: (tabId: string) => void;
@@ -995,15 +1041,27 @@ function MainShell(props: MainShellProps) {
   const { t, language } = useI18n();
 
   const peek = signal(false);
+  const autoHide = () => !props.compact && !!props.ui.compactMode;
   const activeUrl = () =>
     props.activeNav?.url ?? props.activeTab?.url ?? NEW_TAB_URL;
   const activeProgress = () =>
     props.activeTabId
-      ? props.workflows.progress()[props.activeTabId] ?? { loading: false, progress: 0 }
+      ? props.workflows.progress()[props.activeTabId] ?? { loading: !!props.activeNav?.loading, progress: 0 }
       : { loading: false, progress: 0 };
   const activeReader = () =>
     props.activeTabId ? props.workflows.readerState()[props.activeTabId] : undefined;
 
+  let paneHost: ViewRef | undefined;
+  const paneSize = signal({ width: 0, height: 0 });
+  const dropTab = async (source: string, x: number, y: number) => {
+    const target = props.activeTabId;
+    const measurement = await paneHost?.measure();
+    if (!target || !measurement || props.activeTabId !== target || props.littleArcTab) return;
+    const zone = dropZoneAt({ x, y }, { ...measurement.pagePosition, ...measurement.bounds.size });
+    if (!zone) return;
+    const layout = commitSplitDrop(props.split, source, target, zone);
+    if (layout) props.onShowSplit(layout, source);
+  };
   const paneList = (): Tab[] => {
     const snap = props.snapshot;
     if (!snap) return [];
@@ -1015,6 +1073,18 @@ function MainShell(props: MainShellProps) {
       .map((id) => snap.tabs.find((t) => t.id === id))
       .filter((t): t is Tab => Boolean(t));
   };
+
+  const mountedPanes = computed<Tab[]>((previous) => {
+    const visible = paneList();
+    if (!isDesktop || !previous) return visible;
+    const tabs = new Map(props.snapshot?.tabs.map(tab => [tab.id, tab]));
+    const excluded = new Set([...visible.map(tab => tab.id), ...desktopWindowTabs(), props.littleArcTab?.id]);
+    const retained = previous.flatMap(({ id }) => {
+      const tab = tabs.get(id);
+      return tab && !tab.suspended && !tab.panel && !excluded.has(id) ? [tab] : [];
+    });
+    return [...visible, ...retained];
+  });
 
   const panels = () => props.snapshot?.tabs.filter(tab => tab.panel && tab.workspaceId === props.activeWorkspace?.id && !tab.private) ?? [];
   const openPanel = (id: string | null) => props.onUpdateUi({ type: "setSidebarPanel", id });
@@ -1056,7 +1126,7 @@ function MainShell(props: MainShellProps) {
       }
     }
     if (tab.id === props.activeTabId) {
-      for (const [target, key] of [["ko", "chrome.translateKo"], ["en", "chrome.translateEn"], ["", "chrome.restoreOriginal"]] as const) {
+      if (!isDesktop) for (const [target, key] of [["ko", "chrome.translateKo"], ["en", "chrome.translateEn"], ["", "chrome.restoreOriginal"]] as const) {
         list.push({ id: `translate-${target}`, label: t(key), onPress: () => props.run(nshPlatform.translatePage(tab.id, target)) });
       }
       list.push({ id: "grid", label: t("command.grid"), onPress: () => props.onExecuteCommand("browser.split.grid") });
@@ -1073,7 +1143,7 @@ function MainShell(props: MainShellProps) {
         id: "window",
         label: t("window.open"),
         icon: "window",
-        onPress: () => props.run(nshPlatform.openInNewWindow?.(tab.id) ?? Promise.resolve()),
+        onPress: () => props.onOpenWindow(tab.id),
       },
       {
         id: "close",
@@ -1090,8 +1160,9 @@ function MainShell(props: MainShellProps) {
   return (
     <View
       testID="yeoyu-root"
-      class="flex-1 bg-chrome"
+      class={isDesktop ? "bg-chrome" : "flex-1 bg-chrome"}
       style={{
+        ...(isDesktop ? windowSize() : {}),
         paddingTop: "env(safe-area-inset-top)",
         paddingBottom: "env(safe-area-inset-bottom)",
         paddingLeft: "env(safe-area-inset-left)",
@@ -1111,7 +1182,7 @@ function MainShell(props: MainShellProps) {
         }}
       >
         {/* Tablet sidebar (expanded or collapsed rail) */}
-        <If when={!props.compact}>
+        <If when={!props.compact && !autoHide()}>
           <View
             style={{ width: props.sidebarCollapsed ? 48 : props.sidebarWidth }}
             class="h-full rounded-card overflow-hidden shrink-0"
@@ -1133,6 +1204,7 @@ function MainShell(props: MainShellProps) {
               <SidebarExpanded
                 rowHeight={size.tabRow}
                 onReorder={reorder}
+                onDropTab={dropTab}
                 toolbar={props.ui.toolbarHidden ? [] : props.ui.toolbar}
                 panels={panels()}
                 panelId={props.ui.sidebarPanelId}
@@ -1182,7 +1254,7 @@ function MainShell(props: MainShellProps) {
           class={`flex-1 bg-surface overflow-hidden flex-col ${props.compact ? "" : "ml-1 rounded-card border border-hairline"}`}
         >
           {/* Top toolbar (shown when sidebar is collapsed or on compact-top layout) */}
-          <If when={!props.ui.toolbarHidden && (props.sidebarCollapsed || (props.compact && props.ui.phoneChromeLayout === "top"))}>
+          <If when={!autoHide() && !props.ui.toolbarHidden && (props.sidebarCollapsed || (props.compact && props.ui.phoneChromeLayout === "top"))}>
             <View class="h-(--spacing-toolbar) px-3 gap-1.5 flex-row items-center border-b border-hairline bg-surface-elevated">
               <If when={props.compact}>
                 <IconButton
@@ -1259,20 +1331,23 @@ function MainShell(props: MainShellProps) {
             </View>
           </If>
           <View
+            ref={node => { paneHost = node; }}
+            onLayout={({ bounds }) => paneSize.set(bounds.size)}
             class={`flex-1 bg-canvas relative ${props.split?.orientation === "vertical" ? "flex-col" : "flex-row"}`}
           >
-            <Each of={paneList()} key={(tab) => tab.id}>
+            <Each of={mountedPanes()} key={(tab) => tab.id}>
               {(tab, index) => {
-                const isFocused = () => props.activeTabId === tab().id;
+                const visible = () => !isDesktop || index() < paneList().length;
+                const isFocused = () => visible() && props.activeTabId === tab().id;
                 const isNewTab = () => !tab().url || tab().url === NEW_TAB_URL;
                 const tabErr = () => props.workflows.loadErrors()[tab().id];
                 return (
                   <View
                     testID={`pane-${index()}`}
-                    style={paneStyle(props.split, index())}
+                    style={visible() ? paneStyle(props.split, index()) : { display: "none" }}
                     class={`bg-surface overflow-hidden flex-col border ${props.split ? (isFocused() ? "border-pane-focus" : "border-hairline") : "border-transparent"}`}
                   >
-                    <If when={Boolean(props.split)}>
+                    <If when={visible() && Boolean(props.split)}>
                       <View
                         role="button"
                         onPress={() => props.onFocusPane(tab().id)}
@@ -1299,13 +1374,14 @@ function MainShell(props: MainShellProps) {
                           ref={(node) => props.onSurfaceRef(tab().id, node)}
                           tabId={tab().id}
                           initialUrl={tab().url || NEW_TAB_URL}
+                          privateTab={!!tab().private} workspaceId={tab().favorite ? props.activeWorkspace?.id : tab().workspaceId}
                           active={isFocused()}
                           canEdgeBack={Boolean(props.navMap[tab().id]?.canGoBack)}
                           canEdgeForward={Boolean(props.navMap[tab().id]?.canGoForward)}
                           refreshAccentColor={props.themeColors.accentStrong}
                           refreshSurfaceColor={props.themeColors.surfaceElevated}
                           onNavigation={props.onSurfaceNavigation}
-                          onFocused={() => props.onFocusPane(tab().id)}
+                          onFocused={() => { if (visible()) props.onFocusPane(tab().id); }}
                           onEdgeNavigate={({ direction }) => {
                             if (direction === "back") props.onBack();
                             else if (direction === "forward") props.onForward();
@@ -1353,6 +1429,17 @@ function MainShell(props: MainShellProps) {
               }}
             </Each>
 
+            <If when={props.split}>
+              {layout => (
+                <>
+                  <SplitDivider layout={layout()} size={paneSize()} onResize={props.onResize} />
+                  <If when={layout().gridTail?.length}>
+                    <SplitDivider cross layout={layout()} size={paneSize()} onResize={props.onResize} />
+                  </If>
+                </>
+              )}
+            </If>
+
             {/* Little Arc floating card */}
             <If when={props.littleArcTab}>
               {(laTab) => (
@@ -1379,6 +1466,7 @@ function MainShell(props: MainShellProps) {
                     <BrowserSurface
                       tabId={laTab().id}
                       initialUrl={laTab().url}
+                      privateTab={!!laTab().private} workspaceId={props.activeWorkspace?.id}
                       active
                       canEdgeBack={Boolean(props.navMap[laTab().id]?.canGoBack)}
                       canEdgeForward={Boolean(props.navMap[laTab().id]?.canGoForward)}
@@ -1396,7 +1484,7 @@ function MainShell(props: MainShellProps) {
               )}
             </If>
 
-            <If when={props.ui.toolbarHidden && !props.littleArcTab}>
+            <If when={!autoHide() && props.ui.toolbarHidden && !props.littleArcTab}>
               <View class={`absolute right-2 z-10 flex-row items-center gap-1 rounded-control bg-surface-elevated border border-hairline ${props.compact && props.ui.phoneChromeLayout !== "top" ? "bottom-2" : "top-2"}`}
                 onMouseEnter={() => peek.set(true)} onMouseLeave={() => peek.set(false)}>
                 <If when={peek()}>
@@ -1440,8 +1528,14 @@ function MainShell(props: MainShellProps) {
         </View>
       </View>
 
-      {/* Compact phone sidebar drawer */}
-      <If when={props.compact && props.phoneDrawerOpen}>
+      <If when={autoHide() && !props.phoneDrawerOpen && !props.littleArcTab}>
+        <View class="absolute left-0 top-0 bottom-0 w-[6px] z-20" onMouseEnter={() => props.onSetPhoneDrawer(true)} />
+        <View class="absolute left-0 top-[50%] rounded-control bg-chrome z-20">
+          <IconButton testID="compact-reveal" icon="sidebar" label={t("chrome.expandSidebar")}
+            onPress={() => props.onSetPhoneDrawer(true)} />
+        </View>
+      </If>
+      <If when={(props.compact || autoHide()) && props.phoneDrawerOpen}>
         <View class="absolute inset-0 z-40 flex-row bg-scrim">
           <View
             class="w-[82%] max-w-[320px] h-full bg-chrome shadow-dialog"

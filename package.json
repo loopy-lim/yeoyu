@@ -6,6 +6,10 @@
   "scripts": {
     "dev": "nsh dev App.tsx",
     "run": "nsh run App.tsx",
+    "desktop": "nsh run App.tsx --release",
+    "package:linux": "nsh package App.tsx --target linux --out dist/linux",
+    "package:macos": "nsh package App.tsx --target macos --out dist/macos",
+    "package:windows": "nsh package App.tsx --target windows --out dist/windows",
     "build:nsh": "nsh build App.tsx --release --out android/app/src/main/assets/nsh",
     "build:android": "./scripts/build-android.sh Debug",
     "check": "./scripts/check.sh",

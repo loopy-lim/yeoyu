@@ -238,6 +238,7 @@ export const defaultFramePadding: FramePadding = {
 export interface UiPreferences {
   sidebarCollapsed: boolean;
   toolbarHidden?: boolean;
+  compactMode?: boolean;
   // Expanded sidebar width in dp; user-draggable (Arc's resizable sidebar).
   sidebarWidth: number;
   toolbar: ToolbarLayout;
@@ -280,6 +281,7 @@ export type UiPreferenceAction =
   | { type: "toggleSidebar" }
   | { type: "setSidebarCollapsed"; collapsed: boolean }
   | { type: "toggleToolbar" }
+  | { type: "toggleCompactMode" }
   | { type: "showToolbar" }
   | { type: "setSidebarWidth"; width: number }
   | { type: "setToolbar"; toolbar: ToolbarLayout }
@@ -312,6 +314,7 @@ export type UiPreferenceAction =
 export const defaultUiPreferences: UiPreferences = {
   sidebarCollapsed: false,
   toolbarHidden: false,
+  compactMode: false,
   sidebarWidth: 240,
   toolbar: defaultToolbar,
   appearance: "lavender",
@@ -447,7 +450,7 @@ export function reduceUiPreferences(
     const { phoneChromeLayout: _chrome, ...rest0 } = preferences;
     const { sidebarPanelId: _panel, ...rest } = rest0;
     return { ...rest, toolbar: defaultToolbar, sidebarWidth: defaultUiPreferences.sidebarWidth,
-      sidebarCollapsed: defaultUiPreferences.sidebarCollapsed, toolbarHidden: false, framePx: { ...defaultFramePadding } };
+      sidebarCollapsed: defaultUiPreferences.sidebarCollapsed, toolbarHidden: false, compactMode: false, framePx: { ...defaultFramePadding } };
   }
   if (action.type === "toggleSidebar") {
     return {
@@ -456,6 +459,7 @@ export function reduceUiPreferences(
     };
   }
   if (action.type === "showToolbar") return preferences.toolbarHidden ? { ...preferences, toolbarHidden: false } : preferences;
+  if (action.type === "toggleCompactMode") return { ...preferences, compactMode: !preferences.compactMode };
   if (action.type === "toggleToolbar") return { ...preferences, toolbarHidden: !preferences.toolbarHidden };
   if (action.type === "setSidebarCollapsed") {
     return { ...preferences, sidebarCollapsed: action.collapsed };
@@ -644,6 +648,7 @@ export async function loadUiPreferences(
       return {
         ...existing,
         toolbarHidden: prefs.toolbarHidden === true,
+        compactMode: prefs.compactMode === true,
         externalLinksInLittleArc: prefs.externalLinksInLittleArc !== false,
         colorMode: normalizeColorMode(prefs.colorMode),
         savedTheme: readThemePreset(prefs.savedTheme),

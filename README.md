@@ -21,6 +21,8 @@ Try [Spaces and Split View](docs/learn.md). To learn how logins stay separate an
 
 ## Work on Yeoyu
 
+Run the [experimental desktop app](docs/project-status.md#experimental-desktop-builds) with `bun run desktop`. Basic navigation and split view have been tested on Linux.
+
 NSH 0.9.0 draws the sidebar and lays out the panes. Android displays web pages with GeckoView. Rust manages tabs and Spaces.
 
 - [Build and run](docs/development.md) your first APK on a device.

@@ -51,6 +51,7 @@ const labels = {
     keywords: "reader view article simplify read",
   },
   "toolbar.toggle": { title: "Show or hide navigation toolbar" },
+  "compact.toggle": { title: "Toggle compact mode", keywords: "hide sidebar" },
   "sidebar.toggle": { title: "Show or hide sidebar" },
   "favorites.toggle": {
     title: "Add or remove Favorite",
@@ -98,6 +99,7 @@ const commandKeys: Record<keyof typeof labels, TranslationKey> = {
   "browser.zoomIn": "command.zoomIn", "browser.zoomOut": "command.zoomOut", "browser.zoomReset": "command.zoomReset",
   "browser.readerMode": "command.readerMode",
   "toolbar.toggle": "command.toolbar",
+  "compact.toggle": "appearance.compactMode",
   "sidebar.toggle": "command.sidebar", "favorites.toggle": "command.favorite", "pins.toggle": "command.pin",
   "tab.reset": "command.resetTab", "tabs.clearUnpinned": "command.clearUnpinned",
   "browser.split": "command.split", "browser.split.close": "command.closeSplit",

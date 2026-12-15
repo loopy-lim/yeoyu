@@ -29,6 +29,7 @@ export interface SidebarViewProps {
   toolbar: ToolbarLayout;
   rowHeight: number;
   onReorder: (source: string, target: string) => void;
+  onDropTab?: (source: string, x: number, y: number) => void;
   panels: readonly Tab[];
   panelId?: string;
   onPanel: (id: string | null) => void;
@@ -84,12 +85,13 @@ export function SidebarExpanded(props: SidebarViewProps) {
     };
     return PanResponder.create({
       onStartShouldSetPanResponder: () => true,
-      onPanResponderMove: (_, gesture) => dragTarget.set(destination(gesture.dy)),
+      onPanResponderMove: (_, gesture) => dragTarget.set(props.onDropTab && gesture.dx > 48 ? null : destination(gesture.dy)),
       onPanResponderTerminate: () => dragTarget.set(null),
       onPanResponderRelease: (_, gesture) => {
         const target = destination(gesture.dy);
         dragTarget.set(null);
-        if (target) props.onReorder(tab().id, target);
+        if (props.onDropTab && gesture.dx > 48) props.onDropTab(tab().id, gesture.x0 + gesture.dx, gesture.y0 + gesture.dy);
+        else if (target) props.onReorder(tab().id, target);
       },
     }).panHandlers;
   };
@@ -213,7 +215,7 @@ export function SidebarExpanded(props: SidebarViewProps) {
         {panel => (
           <View class="absolute inset-0 z-20 bg-surface flex-col">
             <UiButton label={t("chrome.panelLibrary")} onPress={() => props.onPanel(null)} />
-            <BrowserSurface tabId={panel().id} initialUrl={panel().url} active canEdgeBack={false} canEdgeForward={false}
+            <BrowserSurface tabId={panel().id} initialUrl={panel().url} privateTab={!!panel().private} workspaceId={panel().workspaceId} active canEdgeBack={false} canEdgeForward={false}
               refreshAccentColor={theme().accentStrong} refreshSurfaceColor={theme().surfaceElevated}
               onNavigation={props.onPanelNavigation} class="flex-1" />
           </View>
@@ -332,7 +334,7 @@ export function SidebarExpanded(props: SidebarViewProps) {
 
         {/* Today's ordinary tabs */}
         <Each of={props.ordinaryTabs} key={(tab) => tab.id}>
-          {(tab) => (
+          {(tab, index) => (
             <View
               testID={`tab-row-${tab().id}`}
               role="button"
@@ -340,7 +342,7 @@ export function SidebarExpanded(props: SidebarViewProps) {
               onLongPress={() => props.onTabMenu(tab())}
               class={`h-(--spacing-tab-row) pl-2 pr-1 rounded-[8px] flex-row items-center gap-2 ${props.activeTabId === tab().id ? "bg-pill" : "active:bg-field-on-chrome"}`}
             >
-              <View {...reorderHandle(tab)} class="w-[24px] h-full justify-center items-center">
+              <View {...reorderHandle(tab)} testID={`drag-tab-${index()}`} class="w-[24px] h-full justify-center items-center">
                 <Text class="text-ink-muted">{dragTarget() === tab().id ? "→" : "⠿"}</Text>
               </View>
               <Favicon url={tab().url} title={tabLabel(tab())} size={17} />

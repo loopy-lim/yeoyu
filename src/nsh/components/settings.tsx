@@ -46,6 +46,7 @@ import {
   SIDEBAR_WIDTH_STEP,
 } from "@/domains/workspaces/lib/sidebarSizing";
 import type { SyncStoreState } from "@/domains/sync/lib/syncStore";
+import { isDesktop } from "@/shared/platform/lib/desktopPages";
 import { nshPlatform, nshPortableFiles } from "@/shared/platform/lib/nshPlatform";
 import type {
   BrowserExtensionsState,
@@ -215,8 +216,9 @@ export function SettingsDialog(props: {
 
   const visibleSections = () => {
     const q = query().trim().toLowerCase();
-    if (!q) return sections();
-    return sections().filter(
+    const available = sections().filter(section => !isDesktop || !["extensions", "website", "permissions", "privacy", "media"].includes(section.id));
+    if (!q) return available;
+    return available.filter(
       (s) => s.title.toLowerCase().includes(q) || s.keywords.includes(q)
     );
   };
@@ -475,6 +477,10 @@ export function SettingsDialog(props: {
                     checked={props.ui.fullscreen}
                     onChange={(fullscreen) => props.onUpdateUi({ type: "setFullscreen", fullscreen })}
                   />
+                </View>
+                <View class="flex-row items-center justify-between gap-2">
+                  <Text class="flex-1 text-body text-ink">{t("appearance.compactMode")}</Text>
+                  <HapticSwitch checked={!!props.ui.compactMode} onChange={() => props.onUpdateUi({ type: "toggleCompactMode" })} />
                 </View>
                 <ToolbarEditor ui={props.ui} update={props.onUpdateUi} />
                 <Each of={FRAME_SIDES} key={(side) => side}>
@@ -781,6 +787,7 @@ export function SettingsDialog(props: {
                     : t("sync.connectDetail")}
                 </Text>
                 <View class="flex-row flex-wrap gap-2">
+                  <If when={!props.syncAvailable}><Text class="text-body text-ink-muted">{t("sync.unavailable")}</Text></If>
                   <If when={props.syncState.connection === "disconnected"}>
                     <UiButton
                       label={t("sync.connect")}

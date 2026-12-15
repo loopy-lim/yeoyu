@@ -1,5 +1,19 @@
 import { expect, open, test } from "nsh/test";
 
+test("Linux opens the desktop surface and dispatches browser shortcuts", async () => {
+  const app = await open("../App.tsx", { platform: "linux", width: 1200, height: 800 });
+  await app.waitFor("id:sidebar-new-tab");
+  await app.press("id:sidebar-new-tab");
+  await app.waitFor("id:desktop-page-tab-2");
+  expect(app.shows("id:desktop-page-tab-1")).toBe(false);
+  await app.keyboard.press("Control+n");
+  expect(app.window("reader-1").state()?.visible).toBe(true);
+  await app.window("reader-1").pressClose();
+  expect(app.window("reader-1").state()).toBe(null);
+  await app.keyboard.press("Control+l");
+  await app.waitFor("id:address-input");
+});
+
 test("tablet browser boots, creates tabs, navigates, collapses sidebar, creates Space, and opens settings", async () => {
   const app = await open("../App.tsx", {
     width: 1100,
@@ -49,6 +63,29 @@ test("tablet browser boots, creates tabs, navigates, collapses sidebar, creates 
   expect(app.shows("id:settings-title")).toBe(false);
 });
 
+test("compact mode reveals the drawer and restores the wide sidebar", async () => {
+  const app = await open("../App.tsx", { width: 1100, height: 760, platform: "android" });
+  await app.waitFor("id:sidebar-new-tab");
+  await app.host.send("BrowserCommand", { command: "compact.toggle" });
+  await app.waitFor("id:compact-reveal");
+  expect(app.shows("id:sidebar-new-tab")).toBe(false);
+  await app.press("id:compact-reveal");
+  await app.press("id:sidebar-new-tab");
+  await app.waitFor("id:compact-reveal");
+  await app.host.send("BrowserCommand", { command: "compact.toggle" });
+  await app.waitFor("id:sidebar-new-tab");
+});
+
+test("dropping a sidebar tab on the content edge opens a split", async () => {
+  const app = await open("../App.tsx", { width: 1100, height: 760, platform: "android" });
+  await app.waitFor("id:sidebar-new-tab");
+  await app.press("id:sidebar-new-tab");
+  await app.waitFor("id:drag-tab-1");
+  await app.drag("id:drag-tab-0", { x: 950 });
+  await app.waitFor("id:split-divider");
+  expect(app.shows("id:pane-1")).toBe(true);
+});
+
 test("host command opens command palette and split view toggles cleanly", async () => {
   const app = await open("../App.tsx", {
     width: 1100,
@@ -65,6 +102,9 @@ test("host command opens command palette and split view toggles cleanly", async 
   await app.keyboard.press("Enter");
   await app.waitFor("id:split-controls");
   await app.waitFor("id:pane-1");
+  const width = app.layout("id:pane-0")!.width;
+  await app.drag("id:split-divider", { x: 90 });
+  expect(app.layout("id:pane-0")!.width > width + 60).toBe(true);
   await app.host.send("BrowserCommand", { command: "browser.split.close" });
   await app.waitFor("id:pane-0");
   expect(app.shows("id:pane-1")).toBe(false);
