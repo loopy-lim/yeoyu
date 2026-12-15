@@ -507,6 +507,16 @@ export function YeoyuApp() {
     if (snapshot()?.activeTabId !== focus) run(nshController.activate(focus));
   };
 
+  const splitPreview = (orientation: SplitLayout["orientation"] = "horizontal") => {
+    const first = previewSource();
+    const second = littleArcTabId();
+    if (!first || !second) return;
+    const layout = { first, second, ratio: 0.5, orientation };
+    if (!compatiblePanes(spaceTabs(), layout)) return;
+    promoteLittleArc();
+    showSplit(layout, second);
+  };
+
   const splitUrl = (first: string, url: string, orientation: SplitLayout["orientation"] = "horizontal") => {
     const source = splitSource(spaceTabs(), first);
     if (!source) return;
@@ -527,7 +537,8 @@ export function YeoyuApp() {
     const windowId = `reader-${++nextWindow}`;
     claimDesktopTab(windowId, id);
     try {
-      const reader = Window.open(() => <YeoyuWindow windowId={windowId} initialTabId={id} />,
+      const reader = Window.open(() => <YeoyuWindow windowId={windowId} initialTabId={id}
+        mainSplit={liveSplit()} previewSource={previewSource()} />,
         { id: windowId, title: "Yeoyu", defaultSize: { width: 960, height: 720 } });
       reader.on("close", () => releaseDesktopTab(windowId));
     } catch (error) {
@@ -661,12 +672,13 @@ export function YeoyuApp() {
       case "browser.split.horizontal":
       case "browser.split.vertical": {
         const orientation = command === "browser.split.vertical" ? "vertical" : "horizontal";
-        if (layout) split.set(command === "browser.split" ? null : { ...layout, orientation });
+        if (littleArcTabId()) splitPreview(orientation);
+        else if (layout) split.set(command === "browser.split" ? null : { ...layout, orientation });
         else if (id) splitUrl(id, NEW_TAB_URL, orientation);
         break;
       }
       case "browser.split.grid": {
-        if (!id || !snap) break;
+        if (!id || !snap || littleArcTabId()) break;
         const grid = gridLayoutFor([...favorites(), ...pinnedTabs(), ...partitioned().open, ...privateTabs()], snap.activeWorkspaceId, id, windowTabs());
         if (grid) showSplit(grid, id);
         break;
@@ -859,13 +871,7 @@ export function YeoyuApp() {
           onOpenSplitGroup={openSplitGroup}
           onPreview={openPreview}
           previewSource={previewSource()}
-          onSplitPreview={() => {
-            const first = previewSource();
-            const second = littleArcTabId();
-            if (!first || !second) return;
-            promoteLittleArc();
-            showSplit({ first, second, ratio: 0.5, orientation: "horizontal" }, second);
-          }}
+          onSplitPreview={() => splitPreview()}
           onSplitWithUrl={splitUrl}
           onOpenWindow={id => run(openWindow(id))}
           onShowSplit={showSplit}

@@ -2,6 +2,7 @@ import { cleanup, computed, effect, Image, Scroll, signal, View, Text, windowSiz
 import { Window } from "nsh/desktop";
 import { claimDesktopTab, desktopWindowTabs, readerCommands } from "../desktopWindows";
 import { nshController } from "@/app/lib/nshControllerRuntime";
+import { paneIds, type SplitLayout } from "@/domains/workspaces/lib/splitLayout";
 import { NEW_TAB_URL } from "@/domains/tabs/constants/tabDefaults";
 import type { Snapshot } from "@/shared/core/types";
 import {
@@ -21,7 +22,12 @@ import { ThemeScope } from "../ui/theme";
 import { AddressBox, AddressTrigger, FindBar, LoadBar } from "./navigation";
 import { PermissionDialog } from "./dialogs";
 
-export function YeoyuWindow(props: { windowId: string; initialTabId?: string | null }) {
+export function YeoyuWindow(props: {
+  windowId: string;
+  initialTabId?: string | null;
+  mainSplit?: SplitLayout | null;
+  previewSource?: string | null;
+}) {
   const snapshot = signal<Snapshot | null>(null);
   const tabId = signal<string | null>(props.initialTabId ?? null);
   const nav = signal<Navigation | null>(null);
@@ -129,8 +135,12 @@ export function YeoyuWindow(props: { windowId: string; initialTabId?: string | n
   const preview = signal<{ id: string; url: string; image: string; scope: string } | null>(null);
   const space = () => currentTab()?.favorite ? snapshot()?.activeWorkspaceId : currentTab()?.workspaceId;
   const scope = () => JSON.stringify([tabId(), space(), snapshot()?.workspaces.find(ws => ws.id === space())?.contextKey, !!currentTab()?.private]);
+  const occupied = computed(() => new Set([
+    snapshot()?.activeTabId, props.previewSource, ...desktopWindowTabs(),
+    ...(props.mainSplit ? paneIds(props.mainSplit) : []),
+  ]));
   const candidates = computed(() => snapshot()?.tabs.filter(tab => currentTab() && !tab.panel && !tab.suspended &&
-    (!isDesktop || tab.id === tabId() || (tab.id !== snapshot()?.activeTabId && !desktopWindowTabs().includes(tab.id))) &&
+    (!isDesktop || tab.id === tabId() || !occupied().has(tab.id)) &&
     !!tab.private === !!currentTab()?.private && (tab.favorite ? snapshot()?.activeWorkspaceId : tab.workspaceId) === space()) ?? []);
   const mirror = computed(() => {
     const value = preview();
@@ -374,7 +384,7 @@ function WindowChrome(props: {
           <DialogHeader title={<Text class="text-title text-ink">{t("window.tabs")}</Text>} closeLabel={t("common.close")} onClose={props.onCloseTabs} />
           <Scroll class="max-h-[280px]" contentClass="gap-1">
             <Each of={props.candidates} key={tab => tab.id}>
-              {tab => <UiButton label={tab().customTitle || tab().title || tab().url} variant={tab().id === props.tabId ? "primary" : "default"} onPress={() => props.onSelectTab(tab().id)} />}
+              {tab => <UiButton testID={`window-candidate-${tab().id}`} label={tab().customTitle || tab().title || tab().url} variant={tab().id === props.tabId ? "primary" : "default"} onPress={() => props.onSelectTab(tab().id)} />}
             </Each>
           </Scroll>
           <If when={props.mirror}>{image => <Image src={image()} style={{ width: "100%", height: 180, opacity: 0.72 }} />}</If>

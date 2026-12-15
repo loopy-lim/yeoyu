@@ -228,6 +228,24 @@ test("closing a focused grid pane keeps the remaining grid even with other tabs"
   expect(app.shows("id:pane-3")).toBe(false);
 });
 
+test("split commands use the preview and its source without creating a blank tab", async () => {
+  const app = await openWithSessions();
+  await app.waitFor("id:sidebar-new-tab");
+  await app.press("id:sidebar-new-tab");
+  const source = sessions(app).at(-1)!.id;
+  for (const command of ["browser.split", "browser.split.vertical", "browser.split.horizontal"]) {
+    await app.host.send("BrowserLinkPreview", { tabId: source, requestId: command, trigger: "alt" });
+    await app.waitFor("id:preview-split");
+    const before = sessions(app).map(tab => tab.id);
+    await app.host.send("BrowserCommand", { command });
+    await app.waitFor("id:split-controls");
+    expect(app.shows("id:preview-split")).toBe(false);
+    expect(sessions(app).map(tab => tab.id)).toEqual(before);
+    await app.host.send("BrowserCommand", { command: "browser.split.close" });
+    await app.press(`id:tab-row-${source}`);
+  }
+});
+
 test("a split survives preview close and a new tab takes over the preview", async () => {
   const app = await openWithSessions();
   await app.waitFor("id:sidebar-new-tab");
