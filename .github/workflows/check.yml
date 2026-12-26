@@ -51,15 +51,14 @@ jobs:
             ext/yeoyu-native/target/
             ~/.nsh/builds/
             ~/.nsh/nshms/
-            .deps/nsh-embed-android/
             ~/.bun/install/cache/
           key: host-${{ runner.os }}-${{ env.NSH_VERSION }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'ext/yeoyu-native/Cargo.lock', 'nsh.lock', 'bun.lock') }}
           restore-keys: |
             host-${{ runner.os }}-${{ env.NSH_VERSION }}-
             host-${{ runner.os }}-
 
-      - name: Bootstrap NSH and JavaScript dependencies
-        run: sh scripts/bootstrap.sh
+      - name: Install JavaScript dependencies
+        run: bun install --frozen-lockfile
 
       - name: Run Rust, NSH, controller, UI, and contrast gates
         run: sh scripts/check.sh
