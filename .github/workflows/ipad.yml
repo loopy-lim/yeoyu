@@ -36,6 +36,7 @@ jobs:
       - name: Open a local page, split a link, rotate and relaunch
         run: |
           device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for r,ds in json.load(sys.stdin)["devices"].items() if ".iOS-" in r for d in ds if "iPad" in d["name"]))')
+          xcrun simctl bootstatus "$device" -b
           python3 scripts/browser-fixture-server.py --port 8765 &
           trap 'kill $!' EXIT
           xcodebuild -workspace ios/Yeoyu.xcworkspace -scheme Yeoyu -configuration Release -destination "id=$device" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test
