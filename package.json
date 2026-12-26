@@ -14,7 +14,7 @@
     "build:android": "./scripts/build-android.sh Debug",
     "check": "./scripts/check.sh",
     "typecheck": "nsh check",
-    "test": "bun test tests",
+    "test": "bun test ./tests",
     "test:nsh": "nsh test nsh-tests/app.test.tsx"
   },
   "dependencies": {
