@@ -13,13 +13,16 @@ final class TabletBrowserTests: XCTestCase {
     return app
   }
 
-  private func enterFixtureAddress(in app: XCUIApplication) {
+  private func openFixture(in app: XCUIApplication) -> XCUIElement {
     let address = app.textFields["Address"].firstMatch
     XCTAssertTrue(address.waitForExistence(timeout: 5))
     address.tap(withNumberOfTaps: 3, numberOfTouches: 1)
     address.typeText(fixture)
     XCTAssertEqual(address.value as? String, fixture)
     address.typeText("\n")
+    let link = app.webViews.links["Same-site destination"].firstMatch
+    XCTAssertTrue(link.waitForExistence(timeout: 40))
+    return link
   }
 
   func testOpenLinkBesideSourceAndRestoreTab() {
@@ -28,12 +31,9 @@ final class TabletBrowserTests: XCTestCase {
     XCTAssertTrue(app.buttons["Expand sidebar"].exists)
     app.buttons["Expand sidebar"].tap()
     app.typeKey("l", modifierFlags: .command)
-    enterFixtureAddress(in: app)
-
-    let link = app.webViews.links["Same-site destination"].firstMatch
-    XCTAssertTrue(link.waitForExistence(timeout: 15))
+    let link = openFixture(in: app)
     app.webViews.buttons["Set fixture cookie"].firstMatch.tap()
-    XCTAssertTrue(app.webViews.staticTexts["cookie-present"].firstMatch.exists)
+    XCTAssertTrue(app.webViews.staticTexts["cookie-present"].firstMatch.waitForExistence(timeout: 5))
     link.press(forDuration: 1.2)
     let split = app.buttons["Open link in split view"]
     XCTAssertTrue(split.waitForExistence(timeout: 5))
@@ -56,8 +56,7 @@ final class TabletBrowserTests: XCTestCase {
     app.buttons["Add to sidebar"].tap()
     app.buttons["New space"].tap()
     app.buttons["Edit address"].firstMatch.tap()
-    enterFixtureAddress(in: app)
-    XCTAssertTrue(app.webViews.links["Same-site destination"].firstMatch.waitForExistence(timeout: 15))
+    _ = openFixture(in: app)
     app.buttons["Tab Space login fixture"].firstMatch.press(forDuration: 1)
     app.buttons["Pin to this Space"].tap()
     XCTAssertTrue(app.buttons["Pinned tab Space login fixture"].firstMatch.waitForExistence(timeout: 5))

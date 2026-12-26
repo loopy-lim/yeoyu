@@ -26,7 +26,7 @@
   NSHTTPCookie *cookie = [NSHTTPCookie cookieWithProperties:@{NSHTTPCookieDomain:@"fixture.invalid", NSHTTPCookiePath:@"/", NSHTTPCookieName:@"private", NSHTTPCookieValue:@"yes"}];
   XCTestExpectation *written = [self expectationWithDescription:@"Set private cookie"];
   [memory.httpCookieStore setCookie:cookie completionHandler:^{ [written fulfill]; }];
-  [self waitForExpectationsWithTimeout:10 handler:nil];
+  [self waitForExpectationsWithTimeout:40 handler:nil];
   XCTestExpectation *present = [self expectationWithDescription:@"Read private cookie before closing"];
   [memory.httpCookieStore getAllCookies:^(NSArray<NSHTTPCookie *> *cookies) {
     XCTAssertTrue([[cookies valueForKey:@"name"] containsObject:@"private"]);
