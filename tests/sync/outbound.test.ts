@@ -1,8 +1,3 @@
-// Outbound state layer tests: record schema fidelity (research-upload §2),
-// children merge, tombstones, unknown-field preservation, LWW matrix
-// (PLAN §2), GUID pool mechanics, ack bookkeeping, and serialization.
-// Pure functions throughout — no network, deterministic random source.
-
 import { describe, expect, test } from "bun:test";
 import { encodeBase64Url } from "../../src/domains/sync/lib/base64";
 import {
@@ -23,9 +18,6 @@ import {
   UploadRecord,
 } from "../../src/domains/sync/lib/outbound";
 import { LocalBookmarkSnapshot, SyncTree } from "../../src/domains/sync/lib/model";
-
-// ---------------------------------------------------------------------------
-// Helpers
 
 /** Deterministic random source serving one fixed pool of `guidCount` 9-byte
  *  blocks (distinct per block); a second request fails the test. */
@@ -85,9 +77,6 @@ function guidOfLocal(records: UploadRecord[], localId: string): UploadRecord {
   if (!record) throw new Error(`no record for ${localId}`);
   return record;
 }
-
-// ---------------------------------------------------------------------------
-// Record assembly
 
 describe("buildUploadSet", () => {
   test("root bookmark + mobile record carry the exact wire fields", async () => {
@@ -380,9 +369,6 @@ describe("buildUploadSet", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// GUID pool
-
 describe("GuidPool", () => {
   test("refills via the re-request loop when the pool is exhausted", async () => {
     const calls: number[] = [];
@@ -434,9 +420,6 @@ function fixedPoolBytes(guidCount: number, firstIndex = 0): Uint8Array {
   }
   return bytes;
 }
-
-// ---------------------------------------------------------------------------
-// Dirty tracking + ack
 
 describe("dirty bookkeeping", () => {
   test("markDirty keeps changedAtMs monotonic per item", () => {
@@ -543,9 +526,6 @@ describe("dirty bookkeeping", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// LWW (PLAN §2 — AC-5 yardstick)
-
 describe("resolveValueConflict", () => {
   test("no remote record → local", () => {
     expect(resolveValueConflict(100, null)).toBe("local");
@@ -563,9 +543,6 @@ describe("resolveValueConflict", () => {
     expect(resolveValueConflict(100, 100)).toBe("remote");
   });
 });
-
-// ---------------------------------------------------------------------------
-// Serialization
 
 describe("outbound serialization", () => {
   test("round-trips a fully populated state", () => {

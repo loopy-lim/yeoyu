@@ -1,10 +1,3 @@
-// Protocol-layer upload tests (T-1): the encryptEnvelope↔decryptEnvelope
-// round trip, storagePost request/response handling (success/failed/missing
-// ids, batch query parameters, Hawk payload hash over the real body), the
-// /info/configuration limits with fallbacks, and the PostQueue batch state
-// machine ported from application-services request.rs (non-batch, batching,
-// unsupported fallback, limit-driven splits, 412 abort, protocol misuse).
-
 import { describe, expect, test } from "bun:test";
 import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -32,9 +25,6 @@ import {
   PostQueue,
   PostQueueError,
 } from "../../src/domains/sync/lib/postQueue";
-
-// ---------------------------------------------------------------------------
-// Fakes (FakeHttp pattern from tests/syncStore.test.ts, adapted locally)
 
 const API_ENDPOINT = "https://sync-1-us-east-1.storage.mozilla.com/1.5/123";
 
@@ -173,9 +163,6 @@ function batchServer(options: {
   };
 }
 
-// ---------------------------------------------------------------------------
-// encryptEnvelope ↔ decryptEnvelope round trip
-
 function randomBundle(): KeyBundle {
   const raw = randomBytes(64);
   return { encKey: raw.slice(0, 32), macKey: raw.slice(32, 64) };
@@ -246,9 +233,6 @@ describe("encryptEnvelope ↔ decryptEnvelope round trip", () => {
     expect(decryptEnvelope(bundle, second)).toBe("same");
   });
 });
-
-// ---------------------------------------------------------------------------
-// storagePost
 
 describe("storagePost", () => {
   test("posts the BSO array with protocol headers and parses the response", async () => {
@@ -355,9 +339,6 @@ describe("storagePost", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// fetchInfoConfiguration
-
 describe("fetchInfoConfiguration", () => {
   test("parses the wire fields", async () => {
     const http = new FakeHttp();
@@ -418,9 +399,6 @@ describe("fetchInfoConfiguration", () => {
     expect(http.calls[0]!.headers?.Authorization).not.toMatch(/hash=/);
   });
 });
-
-// ---------------------------------------------------------------------------
-// PostQueue state machine
 
 function queue(
   http: FakeHttp,
@@ -724,9 +702,6 @@ describe("PostQueue", () => {
     ]);
   });
 });
-
-// ---------------------------------------------------------------------------
-// End-to-end protocol bytes: real envelopes through the queue
 
 describe("PostQueue with real encrypted payloads", () => {
   test("25 records in 3 POSTs; the server decrypts every payload intact", async () => {

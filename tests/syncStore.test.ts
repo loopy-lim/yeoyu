@@ -1,7 +1,3 @@
-// Orchestrator tests (V-2): happy cycle, no-change cycle, every error class
-// of the F-G1-1 matrix, single-flight, 401 auto-recovery, disconnect cleanup,
-// and credential/tree channel isolation (F-G1-5/V-5).
-//
 // The fake server produces real protocol bytes: envelopes are genuine
 // AES-256-CBC + HMAC (over the base64 ciphertext string), the keys_jwe is a
 // genuine ECDH-ES A256GCM compact serialization, so the store exercises the
@@ -45,9 +41,6 @@ import {
   readPersistedCredentials,
   readPersistedTree,
 } from "../src/domains/sync/lib/syncStore";
-
-// ---------------------------------------------------------------------------
-// Protocol byte builders (encrypt direction, mirroring decrypt semantics)
 
 function hex(bytes: Uint8Array): string {
   return Array.from(bytes)
@@ -144,9 +137,6 @@ function keysJweFor(keys: EphemeralKeyPair, scopedKeyJson: string): string {
     encodeBase64Url(tag),
   ].join(".");
 }
-
-// ---------------------------------------------------------------------------
-// Fakes
 
 type HttpRequest = {
   method: "GET" | "POST";
@@ -256,7 +246,6 @@ function chainHandlers(
   };
 }
 
-// ---------------------------------------------------------------------------
 // Scenario fixture: one account, real kSync-sealed crypto/keys envelope,
 // bookmark records sealed with a bookmarks-specific collection key.
 
@@ -807,9 +796,6 @@ function mobileRemoteBookmarkRecords(
   ];
 }
 
-// ---------------------------------------------------------------------------
-// tests
-
 describe("persisted payload readers", () => {
   test("credentials round-trip and reject junk", () => {
     const parsed = readPersistedCredentials(credentialsJson("a@b.c"));
@@ -1271,9 +1257,6 @@ describe("storage channel isolation (V-5)", () => {
     }
   });
 });
-
-// ---------------------------------------------------------------------------
-// Upload orchestration matrix (V-4 / T-6) — SyncStore receive → merge → POST
 
 describe("upload orchestration (V-4)", () => {
   test("D10 initial full upload marks local snapshot dirty and POSTs bookmarks", async () => {
@@ -1807,7 +1790,6 @@ describe("upload orchestration (V-4)", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Protocol hardening — meta/global handshake, pagination, incremental
 // fetches and quota surfacing.
 
@@ -2013,9 +1995,6 @@ describe("protocol hardening (meta/global, pagination, incremental, quota)", () 
     expect(store.getState().lastResult?.kind).toBe("quota");
   });
 });
-
-// ---------------------------------------------------------------------------
-// Synced tabs (receive-only)
 
 describe("synced tabs (receive-only)", () => {
   test("first sync populates tabs state with per-device records", async () => {
@@ -2234,9 +2213,6 @@ describe("synced tabs (receive-only)", () => {
     ]);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Synced history (receive-only)
 
 describe("synced history (receive-only)", () => {
   test("first sync populates history state newest-first with PRTime ms dates", async () => {
